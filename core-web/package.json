@@ -1,0 +1,13 @@
+{
+  "name": "core-web",
+  "version": "1.0.0",
+  "description": "Started OmniLend",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": ""
+  },
+  "keywords": [],
+  "author": "Ahsan Abbas",
+  "license": "ISC"
+}
