@@ -1,0 +1,25 @@
+services:
+  api:
+    build: .
+    container_name: omnilend-api
+    ports:
+      - "4270:4270"
+    env_file:
+      - .env
+    depends_on:
+      - db
+
+  db:
+    image: postgres:17
+    container_name: omnilend-db
+    environment:
+      POSTGRES_USER: fyp_user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: fyp_system
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

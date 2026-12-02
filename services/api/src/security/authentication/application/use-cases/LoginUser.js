@@ -14,6 +14,9 @@ export class LoginUser {
     // 1. Find user by email
     const user = await this.authRepository.findByEmail(email);
 
+    console.log("runing loginuser.execute")
+    console.log(user)
+
     // 2. Check whether user exists
     if (!user) {
       throw new Error("Invalid email or password");
@@ -21,6 +24,7 @@ export class LoginUser {
 
     // 3. Check account status
     if (!user.isActive()) {
+      console.log("is not active")
       throw new Error("INVALID_CREDENTIALS");
     }
 
@@ -31,6 +35,7 @@ export class LoginUser {
     );
 
     if (!isPasswordValid) {
+      console.log("incorrect password")
       throw new Error("INVALID_CREDENTIALS");
     }
 

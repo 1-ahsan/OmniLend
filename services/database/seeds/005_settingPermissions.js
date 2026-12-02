@@ -9,10 +9,14 @@ dotenv.config({
 const { Pool } = pg;
 
 export const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: process.env.DATABASE_URLD2,
 });
 
 const PERMISSIONS = [
+  {
+    name: "tenant:create",
+    description: "Create new Tenant",
+  },
   {
     name: "tenant:view",
     description: "View tenant details and list",
