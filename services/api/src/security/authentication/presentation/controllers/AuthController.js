@@ -28,7 +28,15 @@ export class AuthController {
       ) {
         return res.status(401).json({
           success: false,
-          message: "Invalid email or password",
+          message: "INVALID_CREDENTIALS",
+        });
+      }
+      else if (
+        error.message === "Invalid email or password"
+      ) {
+        return res.status(401).json({
+          success: false,
+          message: "INVALID_CREDENTIALS",
         });
       }
 

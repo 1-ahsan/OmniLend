@@ -202,7 +202,6 @@ export class PostgresTenantRepository extends ITenantRepository {
 
     // ACTIVATE TENANT
     async activate(id) {
-        console.log(id)
         const query = `
             UPDATE tenants
             SET status = 'active',
