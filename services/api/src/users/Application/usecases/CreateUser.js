@@ -1,0 +1,52 @@
+import User from "../../Domain/entities/User.js";
+import CreateUserValidator from "../validators/CreateUserValidator.js";
+
+export default class CreateUser {
+
+    constructor(
+        userRepository,
+        // authorizationService,
+        passwordService
+    ) {
+        this.userRepository = userRepository;
+        // this.authorizationService = authorizationService;
+        this.passwordService = passwordService;
+    }
+
+    async execute(userData) {
+
+        // 1. Validate incoming data
+        CreateUserValidator.validate(userData);
+
+        const {
+            tenantId,
+            employeeId,
+            email,
+            password,
+            roleName
+        } = userData;
+
+        // 2. Find the requested role through Authorization
+        // const role = await this.authorizationService.getRoleByName(roleName);
+
+        // if (!role) {
+        //     throw new Error(`Role '${roleName}' does not exist.`);
+        // }
+
+        // 3. Hash the password
+        const passwordHash = await this.passwordService.hashPassword(password);
+
+        // 4. Create User entity
+        const user = new User({
+            tenantId,
+            employeeId,
+            email: email.trim().toLowerCase(),
+            passwordHash,
+            accountType: "tenant_user",
+            roleId: role.id
+        });
+
+        // 5. Save user
+        return await this.userRepository.create(user);
+    }
+}
