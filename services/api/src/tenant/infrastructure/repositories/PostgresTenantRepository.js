@@ -31,7 +31,7 @@ export class PostgresTenantRepository extends ITenantRepository {
     }
 
     // CREATE TENANT
-    async create(tenant) {
+    async create(tenant,client = this.pool) {
         const query = `
             INSERT INTO tenants (
                 business_name,
@@ -75,7 +75,7 @@ export class PostgresTenantRepository extends ITenantRepository {
 
         // const a = await this.pool.query(q);
         // console.log(a)
-        const result = await this.pool.query(query, values);
+        const result = await client.query(query, values);
 
         return this._mapToEntity(result.rows[0]);
     }
@@ -258,4 +258,17 @@ export class PostgresTenantRepository extends ITenantRepository {
 
         return this._mapToEntity(result.rows[0]);
     }
+    // New
+    async findByIdForUpdate(tenantId, client) {
+    const query = `
+        SELECT *
+        FROM tenants
+        WHERE id = $1
+        FOR UPDATE;
+    `;
+
+    const result = await client.query(query, [tenantId]);
+
+    return result.rows[0] ?? null;
+}
 }
