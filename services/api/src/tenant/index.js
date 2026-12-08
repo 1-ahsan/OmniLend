@@ -15,12 +15,22 @@ import UpdateTenantPayment from "./application/usecases/UpdateTenantPayment.js";
 import { TenantController } from './presentation/controllers/TenantController.js'
 import { createTenantRoutes } from "./presentation/routers/TenantRouter.js"
 
+import {PostgresUnitOfWork} from "../config/PostgresUnitOfWork.js"
+
+import {userService} from "../users/index.js";
+
 
 // Repository instance
 const tenantRepository = new PostgresTenantRepository(pool);
 
+const postgresUnitOfWork = new PostgresUnitOfWork(pool);
+
 // Use case instances
-const createTenant = new CreateTenant(tenantRepository);
+const createTenant = new CreateTenant(
+    tenantRepository,
+    postgresUnitOfWork,
+    userService
+);
 const getTenantById = new SearchById(tenantRepository);
 const getAllTenants = new GetAllTenants(tenantRepository);
 const searchTenantByEmail = new SearchByEmail(tenantRepository);
