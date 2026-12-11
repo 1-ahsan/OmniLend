@@ -11,16 +11,27 @@ import SoftDeleteTenant from "./application/usecases/softDeleteTenant.js";
 import SuspendTenant from "./application/usecases/SuspendTenant.js";
 import ActivateTenant from "./application/usecases/ActivateTenant.js";
 import UpdateTenantPayment from "./application/usecases/UpdateTenantPayment.js";
+import GetTenantOverview from "./application/usecases/GetTenantOverview.js";
 
 import { TenantController } from './presentation/controllers/TenantController.js'
 import { createTenantRoutes } from "./presentation/routers/TenantRouter.js"
+
+import {PostgresUnitOfWork} from "../config/PostgresUnitOfWork.js"
+
+import {userService} from "../users/index.js";
 
 
 // Repository instance
 const tenantRepository = new PostgresTenantRepository(pool);
 
+const postgresUnitOfWork = new PostgresUnitOfWork(pool);
+
 // Use case instances
-const createTenant = new CreateTenant(tenantRepository);
+const createTenant = new CreateTenant(
+    tenantRepository,
+    postgresUnitOfWork,
+    userService
+);
 const getTenantById = new SearchById(tenantRepository);
 const getAllTenants = new GetAllTenants(tenantRepository);
 const searchTenantByEmail = new SearchByEmail(tenantRepository);
@@ -29,6 +40,7 @@ const deleteTenant = new SoftDeleteTenant(tenantRepository);
 const suspendTenant = new SuspendTenant(tenantRepository);
 const activateTenant = new ActivateTenant(tenantRepository);
 const updatePayment = new UpdateTenantPayment(tenantRepository);
+const getTenantOverview = new GetTenantOverview(tenantRepository);
 
 // Controller instance
 const tenantController = new TenantController({
@@ -41,6 +53,7 @@ const tenantController = new TenantController({
     suspendTenant,
     activateTenant,
     updatePayment,
+    getTenantOverview,
 });
 
 // Router

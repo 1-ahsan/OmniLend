@@ -3,6 +3,11 @@ import { User } from "../../domain/entities/User.js";
 
 export class PostgresAuthRepository {
 
+
+  if (pool) {
+    return Error("Database Connection Error")
+  }
+
   async findByEmail(email) {
     const query = `
       SELECT
