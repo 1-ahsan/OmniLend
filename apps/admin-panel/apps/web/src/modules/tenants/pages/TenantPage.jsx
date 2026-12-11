@@ -3,12 +3,28 @@ import { Plus, Search } from "lucide-react";
 
 import TenantTable from "../components/TenantTable.jsx";
 import { getAllTenants } from "../../../services/tenantService.js";
+import AddTenantModal from "../components/AddTenantModal.jsx";
+import ViewTenantModal from "../components/ViewTenantModal.jsx";
+import EditTenantModal from "../components/EditTenantModal.jsx";
+import TenantStatusModal from "../components/TenantStatusModal.jsx";
+import DeleteTenantModal from "../components/DeleteTenantModal.jsx";
 
 export default function TenantPage() {
     const [tenants, setTenants] = useState([]);
     const [search, setSearch] = useState("");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+
+    const [showAddModal, setShowAddModal] = useState(false);
+    const [refreshKey, setRefreshKey] = useState(0);
+
+    const [selectedTenantId, setSelectedTenantId] = useState(null);
+
+    const [editingTenantId, setEditingTenantId] = useState(null);
+
+    const [statusTenant, setStatusTenant] = useState(null);
+
+    const [deletingTenant, setDeletingTenant] = useState(null);
 
     useEffect(() => {
         async function fetchTenants() {
@@ -27,7 +43,7 @@ export default function TenantPage() {
         }
 
         fetchTenants();
-    }, []);
+    }, [refreshKey]);
 
     const filteredTenants = tenants.filter((tenant) =>
         [
@@ -51,7 +67,10 @@ export default function TenantPage() {
                     </p>
                 </div>
 
-                <button className="flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700">
+                <button
+                    onClick={() => setShowAddModal(true)} 
+                    className="flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700"
+                >
                     <Plus size={18} />
                     Add Tenant
                 </button>
@@ -88,13 +107,46 @@ export default function TenantPage() {
                 ) : (
                     <TenantTable
                         tenants={filteredTenants}
-                        onView={(tenant) => console.log("View:", tenant)}
-                        onEdit={(tenant) => console.log("Edit:", tenant)}
-                        onToggleStatus={(tenant) => console.log("Toggle:", tenant)}
-                        onDelete={(tenant) => console.log("Delete:", tenant)}
+                        onView={(tenant) => setSelectedTenantId(tenant.id)}
+                        onEdit={(tenant) => setEditingTenantId(tenant.id)}
+                        onToggleStatus={(tenant) => setStatusTenant(tenant)}
+                        onDelete={(tenant) => setDeletingTenant(tenant)}
                     />
                 )}
             </div>
+            {showAddModal && (
+                <AddTenantModal
+                    onClose={() => setShowAddModal(false)}
+                    onCreated={() => setRefreshKey((previous) => previous + 1)}
+                />
+            )}
+            {selectedTenantId && (
+                <ViewTenantModal
+                    tenantId={selectedTenantId}
+                    onClose={() => setSelectedTenantId(null)}
+                />
+            )}
+            {editingTenantId && (
+                <EditTenantModal
+                    tenantId={editingTenantId}
+                    onClose={() => setEditingTenantId(null)}
+                    onUpdated={() => setRefreshKey((previous) => previous + 1)}
+                />
+            )}
+            {statusTenant && (
+                <TenantStatusModal
+                    tenant={statusTenant}
+                    onClose={() => setStatusTenant(null)}
+                    onUpdated={() => setRefreshKey((previous) => previous + 1)}
+                />
+            )}
+            {deletingTenant && (
+                <DeleteTenantModal
+                    tenant={deletingTenant}
+                    onClose={() => setDeletingTenant(null)}
+                    onDeleted={() => setRefreshKey((previous) => previous + 1)}
+                />
+            )}
         </div>
     );
 }
