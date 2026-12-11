@@ -10,7 +10,8 @@ export class TenantController {
         deleteTenant,
         suspendTenant,
         activateTenant,
-        updatePayment
+        updatePayment,
+        getTenantOverview
     }) {
         this.createTenant = createTenant;
         this.getTenantById = getTenantById;
@@ -21,6 +22,7 @@ export class TenantController {
         this.suspendTenant = suspendTenant;
         this.activateTenant = activateTenant;
         this.updatePayment = updatePayment;
+        this.getTenantOverview = getTenantOverview;
     }
 
     // CREATE TENANT
@@ -182,6 +184,21 @@ export class TenantController {
                 success: true,
                 message: "Tenant payment updated successfully",
                 data: payment
+            });
+
+        } catch (error) {
+            next(error);
+        }
+    };
+
+    getOverview = async (req, res, next) => {
+        try {
+            const overview = await this.getTenantOverview.execute();
+
+            return res.status(200).json({
+                success: true,
+                message: "Tenant overview retrieved successfully",
+                data: overview
             });
 
         } catch (error) {
