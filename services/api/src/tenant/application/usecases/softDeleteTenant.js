@@ -11,7 +11,7 @@ export default class SoftDeleteTenant {
             throw new Error("Tenant not found");
         }
 
-        return await this.tenantRepository.softDelete(id);
+        return await this.tenantRepository.delete(id);
     }
 }
 

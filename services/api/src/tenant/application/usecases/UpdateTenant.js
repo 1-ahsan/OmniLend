@@ -1,3 +1,6 @@
+
+import { TenantValidator } from "../validators/TenantValidator.js";
+
 export default class UpdateTenant {
     constructor(tenantRepository) {
         this.tenantRepository = tenantRepository;
@@ -28,6 +31,14 @@ export default class UpdateTenant {
                 throw new Error("CNIC is already associated with another tenant");
             }
         }
+
+        const validation = TenantValidator.validateCreateTenant(data);
+        
+                console.log(data)
+        
+                if (!validation.isValid) {
+                    throw new Error(JSON.stringify(validation.errors));
+                }
 
         return await this.tenantRepository.update(id, data);
     }

@@ -157,30 +157,30 @@ export class PostgresTenantRepository extends ITenantRepository {
     }
 
     // DELETE TENANT
-    // async delete(id) {
-    //     const query = `
-    //         DELETE FROM tenants
-    //         WHERE id = $1
-    //         RETURNING id;
-    //     `;
-
-    //     const result = await this.pool.query(query, [id]);
-
-    //     return result.rowCount > 0;
-    // }
-
-    async softDelete(id){
+    async delete(id) {
         const query = `
-            UPDATE tenants
-            SET deleted_at = NOW(),
-                updated_at = NOW()
+            DELETE FROM tenants
             WHERE id = $1
-            AND deleted_at IS NULL
-            RETURNING *;
+            RETURNING id;
         `;
 
-        const result = await this.pool.query(query,[id])
+        const result = await this.pool.query(query, [id]);
+
+        return result.rowCount > 0;
     }
+
+    // async softDelete(id){
+    //     const query = `
+    //         UPDATE tenants
+    //         SET deleted_at = NOW(),
+    //             updated_at = NOW()
+    //         WHERE id = $1
+    //         AND deleted_at IS NULL
+    //         RETURNING *;
+    //     `;
+
+    //     const result = await this.pool.query(query,[id])
+    // }
 
     // SUSPEND TENANT
     async suspend(id,reason) {
