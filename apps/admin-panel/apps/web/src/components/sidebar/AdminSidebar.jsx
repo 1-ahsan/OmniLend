@@ -31,26 +31,26 @@ const navigation = [
         path: "/subscriptions",
         icon: CreditCard,
     },
-    {
-        name: "Packages & Plans",
-        path: "/packages",
-        icon: Package,
-    },
-    {
-        name: "Administrators",
-        path: "/administrators",
-        icon: Users,
-    },
-    {
-        name: "Reports & Analytics",
-        path: "/reports",
-        icon: ChartNoAxesCombined,
-    },
-    {
-        name: "System Activity",
-        path: "/activity",
-        icon: Activity,
-    },
+    // {
+    //     name: "Packages & Plans",
+    //     path: "/packages",
+    //     icon: Package,
+    // },
+    // {
+    //     name: "Administrators",
+    //     path: "/administrators",
+    //     icon: Users,
+    // },
+    // {
+    //     name: "Reports & Analytics",
+    //     path: "/reports",
+    //     icon: ChartNoAxesCombined,
+    // },
+    // {
+    //     name: "System Activity",
+    //     path: "/activity",
+    //     icon: Activity,
+    // },
     {
         name: "Settings",
         path: "/settings",

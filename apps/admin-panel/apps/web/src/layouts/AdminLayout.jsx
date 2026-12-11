@@ -6,19 +6,21 @@ import AdminTopbar from "../components/navbar/AdminTopbar.jsx";
 
 export default function AdminLayout() {
     return (
-        <div className="flex min-h-screen bg-slate-50">
+        <div className="flex h-screen overflow-hidden bg-slate-50">
 
-            {/* Persistent sidebar */}
-            <AdminSidebar />
+            {/* Fixed sidebar */}
+            <aside className="fixed inset-y-0 left-0 z-40 h-screen">
+                <AdminSidebar />
+            </aside>
 
             {/* Main application area */}
-            <div className="flex min-w-0 flex-1 flex-col">
+            <div className="ml-64 flex min-w-0 flex-1 flex-col overflow-hidden">
 
                 {/* Persistent topbar */}
                 <AdminTopbar />
 
-                {/* Dynamic page content */}
-                <main className="flex-1 overflow-y-auto p-6">
+                {/* Only this section scrolls */}
+                <main className="min-h-0 flex-1 overflow-y-auto p-6">
                     <Outlet />
                 </main>
 
