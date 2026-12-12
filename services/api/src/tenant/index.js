@@ -20,6 +20,8 @@ import {PostgresUnitOfWork} from "../config/PostgresUnitOfWork.js"
 
 import {userService} from "../users/index.js";
 
+import {TenantService} from "./TenantServices.js"
+
 
 // Repository instance
 const tenantRepository = new PostgresTenantRepository(pool);
@@ -60,4 +62,4 @@ const tenantController = new TenantController({
 
 export const tenant = createTenantRoutes(tenantController);
 
-
+export const tenantService = new TenantService(tenantRepository);

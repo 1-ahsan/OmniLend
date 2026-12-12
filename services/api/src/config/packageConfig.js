@@ -1,7 +1,7 @@
 
 export const PACKAGE_CONFIG = Object.freeze({
     basic: {
-        maxBranches: 1
+        maxBranches: 2
     },
 
     standard: {
