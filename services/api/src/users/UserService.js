@@ -4,12 +4,14 @@ export class UserService {
         createUser,
         getUserById,
         searchUsers,
-        deleteUser
+        deleteUser,
+        permanentlyDeleteUser
     }) {
         this.createUserUseCase = createUser;
         this.getUserByIdUseCase = getUserById;
         this.searchUsersUseCase = searchUsers;
         this.deleteUserUseCase = deleteUser;
+        this.permanentlyDeleteUser = permanentlyDeleteUser;
     }
 
     async createUser(userData,client) {
@@ -27,10 +29,18 @@ export class UserService {
         return await this.searchUsersUseCase.execute(filters);
     }
 
-    async deleteUser(userId, tenantId) {
+    async deleteUser(userId, tenantId,client) {
         return await this.deleteUserUseCase.execute(
             userId,
-            tenantId
+            tenantId,
+            client
+        );
+    }
+    async permanentlyDeleteUser(employeeId, tenantId, client) {
+        return await this.permanentlyDeleteUserUseCase.execute(
+            employeeId,
+            tenantId,
+            client
         );
     }
 }
