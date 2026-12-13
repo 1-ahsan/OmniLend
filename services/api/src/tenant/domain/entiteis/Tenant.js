@@ -9,7 +9,7 @@ export default class Tenant {
         ownerCnic,
         headOfficeAddress,
         packageType,
-        status = "ACTIVE",
+        status = "active",
         subscriptionDue,
         addonModules = [],
         createdAt = new Date(),

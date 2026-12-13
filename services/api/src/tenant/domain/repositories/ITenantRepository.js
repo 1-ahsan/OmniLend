@@ -55,5 +55,9 @@ export class ITenantRepository {
     async suspend(id, reason) {
         throw new Error("Method 'suspend()' must be implemented"); 
     }
+    // Retrieve aggregated tenant dashboard overview
+    async getOverview() {
+        throw new Error("Method 'getOverview()' must be implemented");
+    }
 }
 

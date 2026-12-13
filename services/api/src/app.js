@@ -3,6 +3,8 @@ import { vendorRoutes } from "./vendor/vendor.module.js";
 import { authRoutes, authenticate } from "./security/authentication/index.js";
 // import { authorize } from "./security/authorization/index.js"
 import { tenant } from "./tenant/index.js"
+import cors from "cors";
+import { branch } from './branch&manager/index.js'
 
 
 const app = express();
@@ -17,9 +19,21 @@ app.get("/health", (req, res) => {
   });
 });
 
+app.use(cors({
+    origin: [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+}));
+
+app.use(express.json());
+
 app.use("/api/vendors", authenticate,vendorRoutes); // tocken
 app.use("/api/auth", authRoutes);
-app.use("/api/tenant",tenant);
+app.use("/api/tenant", authenticate,tenant);
+app.use("/api/branch",branch);
 
 // Handle unknown routes.
 app.use((req, res) => {
