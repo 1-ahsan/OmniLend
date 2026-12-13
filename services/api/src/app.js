@@ -4,7 +4,7 @@ import { authRoutes, authenticate } from "./security/authentication/index.js";
 // import { authorize } from "./security/authorization/index.js"
 import { tenant } from "./tenant/index.js"
 import cors from "cors";
-import { branch } from './branch&manager/index.js'
+import { branch,manager } from './branch&manager/index.js'
 
 
 const app = express();
@@ -33,7 +33,8 @@ app.use(express.json());
 app.use("/api/vendors", authenticate,vendorRoutes); // tocken
 app.use("/api/auth", authRoutes);
 app.use("/api/tenant", authenticate,tenant);
-app.use("/api/branch",branch);
+app.use("/api/branch",authenticate,branch);
+app.use("/api/manager",authenticate,manager)
 
 // Handle unknown routes.
 app.use((req, res) => {
