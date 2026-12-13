@@ -8,6 +8,8 @@ export function createTenantRoutes(controller) {
 
   router.use(authenticate)
 
+
+  router.get("/overview",authorize("tenant:overview"),controller.getOverview)
   router.post("/",authorize("tenant:create"), controller.create);
   router.get("/",authorize("tenant:view"),controller.getAll);
   router.get("/:id",authorize("tenant:view"), controller.getById);
