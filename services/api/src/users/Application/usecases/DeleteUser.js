@@ -4,7 +4,7 @@ export default class DeleteUser {
         this.userRepository = userRepository;
     }
 
-    async execute(userId, tenantId) {
+    async execute(userId, tenantId,client=null) {
 
         if (!userId) {
             throw new Error("User ID is required.");
@@ -16,7 +16,8 @@ export default class DeleteUser {
 
         const deletedUser = await this.userRepository.softDelete(
             userId,
-            tenantId
+            tenantId,
+            client
         );
 
         if (!deletedUser) {

@@ -15,9 +15,23 @@ import PostgresBranchRepository from './infrastructure/repositories/PostgresBran
 import { pool } from '../config/database.js';
 
 
+import { createManagerRoutes } from "./presentation/routers/managerRouter.js";
+import ManagerController from "./presentation/controllers/managerController.js"
+
+import CreateManager from "./application/usecases/manager/CreateManager.js";
+import {DeleteManager} from "./application/usecases/manager/DeleteManager.js"
+import {GetAllManagers} from "./application/usecases/manager/GetAllMAnagers.js"
+import {GetManagerById} from "./application/usecases/manager/GetManagerById.js"
+import {UpdateManager} from "./application/usecases/manager/UpdateManager.js"
+import { userService } from '../users/index.js';
+
+import {PostgresManagerRepository} from "./infrastructure/repositories/PostgresManagerRepository.js";
+
 
 const postgresUnitOfWork = new PostgresUnitOfWork(pool);
 const postgresBranchRepository = new PostgresBranchRepository(pool);
+const postgresManagerRepository=  new PostgresManagerRepository(pool);
+
 
 
 
@@ -48,7 +62,7 @@ const getBranchOverview = new GetBranchOverview(
     postgresBranchRepository
 )
 
-const controller = new BranchController(
+const branchController = new BranchController(
     createBranch,
     getAllBranches,
     getBranchById,
@@ -57,4 +71,39 @@ const controller = new BranchController(
     softDeleteBranch,
     getBranchOverview
 );
-export const branch = createTenantRoutes(controller)
+
+
+
+// -------- manager --------
+
+const createManager = new CreateManager(
+    postgresManagerRepository,
+    postgresUnitOfWork,
+    userService
+)
+const deleteManager = new DeleteManager(
+    postgresManagerRepository
+)
+const getAllManagers = new GetAllManagers(
+    postgresManagerRepository
+)
+const getManagerById = new GetManagerById(
+    postgresManagerRepository
+)
+const updateManager = new UpdateManager(
+    postgresManagerRepository
+)
+
+
+const managerController = new ManagerController(
+    createManager,
+    getManagerById,
+    getAllManagers,
+    updateManager,
+    deleteManager
+)
+
+
+export const branch = createTenantRoutes(branchController)
+
+export const manager = createManagerRoutes(managerController);
