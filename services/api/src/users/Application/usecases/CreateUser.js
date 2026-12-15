@@ -36,6 +36,12 @@ export default class CreateUser {
         // 3. Hash the password
         const passwordHash = await this.passwordService.hashPassword(password);
         
+        var accountType = null;
+        if (roleName === "manager"){
+            accountType = "tenant_manager"
+        } else if (roleName === "admin"){
+            accountType = "tenant_owner"
+        }
 
     
         // 4. Create User entity
@@ -44,7 +50,7 @@ export default class CreateUser {
             employeeId,
             email: email.trim().toLowerCase(),
             passwordHash,
-            accountType: "tenant_owner",
+            accountType: accountType,
             roleId: role.id
         });
         console.log(user)

@@ -122,7 +122,7 @@ export default class PostgresUserRepository extends IUserRepository {
         return result.rows.map(row => this.mapToEntity(row));
     }
 
-    async softDelete(userId, tenantId) {
+    async softDelete(userId, tenantId,client=this.pool) {
         const query = `
             UPDATE users
             SET
@@ -134,12 +134,29 @@ export default class PostgresUserRepository extends IUserRepository {
             RETURNING *;
         `;
 
-        const result = await this.pool.query(query, [
+        const result = await client.query(query, [
             userId,
             tenantId
         ]);
 
         return this.mapToEntity(result.rows[0]);
+    }
+
+    async permanentlyDeleteByEmployeeId(employeeId, tenantId, client = this.pool) {
+
+        const query = `
+            DELETE FROM users
+            WHERE employee_id = $1
+            AND tenant_id = $2
+            RETURNING *;
+        `;
+
+        const result = await client.query(query, [
+            employeeId,
+            tenantId
+        ]);
+
+        return result.rows[0] || null;
     }
 
     async getRoleByName(roleName,client= this.pool){
