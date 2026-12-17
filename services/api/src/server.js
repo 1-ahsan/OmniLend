@@ -2,7 +2,7 @@ import "dotenv/config";
 import app from "./app.js";
 import { pool } from "./config/database.js";
 
-const port = Number(process.env.PORT) || 3000;
+const port = Number(process.env.PORT) || 4271;
 
 async function startServer() {
   try {
@@ -13,8 +13,7 @@ async function startServer() {
       console.log(`Server running at http://localhost:${port}`);
     });
   } catch (error) {
-    console.error("Failed to start the server:", error.message);
-    process.exitCode = 1;
+    console.error("Failed to start the server:", error); process.exitCode = 1;
     await pool.end();
   }
 }

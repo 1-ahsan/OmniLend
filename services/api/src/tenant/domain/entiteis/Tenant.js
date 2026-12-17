@@ -1,4 +1,3 @@
-
 export default class Tenant {
     constructor({
         id,
@@ -9,9 +8,12 @@ export default class Tenant {
         ownerCnic,
         headOfficeAddress,
         packageType,
-        status = "ACTIVE",
+        status = "active",
         subscriptionDue,
         addonModules = [],
+        suspensionReason = null,
+        suspendedAt = null,
+        deletedAt = null,
         createdAt = new Date(),
         updatedAt = new Date()
     }) {
@@ -26,8 +28,10 @@ export default class Tenant {
         this.status = status;
         this.subscriptionDue = subscriptionDue;
         this.addonModules = addonModules;
+        this.suspensionReason = suspensionReason;
+        this.suspendedAt = suspendedAt;
+        this.deletedAt = deletedAt;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
 }
-

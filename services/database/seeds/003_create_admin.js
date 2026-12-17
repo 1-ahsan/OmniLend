@@ -19,13 +19,20 @@ async function seed() {
         role_id
       )
       VALUES ($1, $2, $3, $4, $5, $6)
-    `;
+    `
+    const roleResult = await pool.query(
+      `SELECT id FROM roles WHERE name = 'SUPER_ADMIN'`
+    );
 
-    const roleId = await pool.query(`select id from roles where name = 'SUPER_ADMIN';`);
+    const roleId = roleResult.rows[0]?.id;
+
+    if (!roleId) {
+      throw new Error("SUPER_ADMIN role not found. Run the permissions seed first.");
+    }
 
     const values = [
       "ahsanabbas@gmail.com",
-      "$2a$10$$2a$12$ytd19JoRaLN5msryoQPxkuSBsOdBLGzbhhiUM0pDYUBqf8ZRnEjpW", // $2a$12$ytd19JoRaLN5msryoQPxkuSBsOdBLGzbhhiUM0pDYUBqf8ZRnEjpW - 1234
+      "$2a$12$ytd19JoRaLN5msryoQPxkuSBsOdBLGzbhhiUM0pDYUBqf8ZRnEjpW", // 1234
       "platform_admin",
       "active",
       null,

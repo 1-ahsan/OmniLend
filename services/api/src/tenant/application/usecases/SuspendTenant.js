@@ -4,7 +4,6 @@ export default class SuspendTenant {
     }
 
     async execute(id, reason) {
-
         if (!reason || reason.trim().length < 3) {
             throw new Error("A valid suspension reason is required");
         }
@@ -15,7 +14,7 @@ export default class SuspendTenant {
             throw new Error("Tenant not found");
         }
 
-        if (tenant.status !== "active") {
+        if (String(tenant.status).toLowerCase() !== "active") {
             throw new Error("Only active tenants can be suspended");
         }
 
@@ -25,4 +24,3 @@ export default class SuspendTenant {
         );
     }
 }
-

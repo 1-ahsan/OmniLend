@@ -7,10 +7,10 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "migrate:create": "node-pg-migrate create -m ./migrations",
-    "migrate:up": "dotenv -e ../api/.env -- node-pg-migrate up -m ./migrations -d DATABASE_URLD2",
+    "migrate:up": "dotenv run -f ../api/.env -- node-pg-migrate up -m ./migrations",
     "migrate:down": "dotenv -e ../api/.env -- node-pg-migrate down -m ./migrations -d DATABASE_URLD2",
-    "seed:run": "dotenv -e ../api/.env -- node ./seeds/005_settingPermissions.js -d DATABASE_URLD2",
-    "seed:run1": "dotenv -e ../api/.env -- node ./seeds/003_create_admin.js -d DATABASE_URLD2"
+    "seed:run": "dotenv run -f ../api/.env -- node ./seeds/005_settingPermissions.js -d DATABASE_URLD2",
+    "seed:run1": "dotenv run -f ../api/.env -- node ./seeds/003_create_admin.js -d DATABASE_URLD2"
   },
   "keywords": [],
   "author": "",

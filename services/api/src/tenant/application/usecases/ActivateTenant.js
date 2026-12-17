@@ -4,14 +4,13 @@ export default class ActivateTenant {
     }
 
     async execute(id) {
-
         const tenant = await this.tenantRepository.findById(id);
 
         if (!tenant) {
             throw new Error("Tenant not found");
         }
 
-        if (tenant.status !== "SUSPENDED") {
+        if (String(tenant.status).toLowerCase() !== "suspended") {
             throw new Error("Only suspended tenants can be activated");
         }
 
