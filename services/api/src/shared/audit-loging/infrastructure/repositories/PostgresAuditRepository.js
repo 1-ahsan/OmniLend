@@ -1,6 +1,6 @@
 
 import IAuditLogRepository from
-    '../../domain/interfaces/IAuditLogRepository.js';
+    '../../domain/interfaces/IAduditLogRepository.js';
 
 export default class PostgresAuditLogRepository
     extends IAuditLogRepository {
@@ -34,7 +34,7 @@ export default class PostgresAuditLogRepository
 
         const values = [
             auditLog.tenantId,
-            auditLog.actorUserId ?? null,
+            auditLog.userId ?? null,
             auditLog.branchId ?? null,
             auditLog.action,
             auditLog.entityType,
