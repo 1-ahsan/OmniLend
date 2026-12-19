@@ -23,6 +23,7 @@ coverage/
 Thumbs.db
 .vscode/
 .idea/
+AGENTS.md
 
 # Local database backups and dumps
 *.sql.bak
