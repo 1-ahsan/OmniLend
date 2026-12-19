@@ -17,13 +17,12 @@ export default class ManagerController {
 
     // Create Manager
     create = async (req, res, next) => {
-        console.log(req.body)
         try {
             const manager = await this.createManager.execute({
                 ...req.body,
                 branchId: req.body.branchId || null,
                 tenantId: req.user.tenantId
-            });
+            }, req.user);
 
             return res.status(201).json({
                 success: true,
@@ -78,7 +77,7 @@ export default class ManagerController {
         try {
             const manager = await this.updateManager.execute(
                 req.params.id,
-                req.user.tenantId,
+                req.user,
                 req.body
             );
 
