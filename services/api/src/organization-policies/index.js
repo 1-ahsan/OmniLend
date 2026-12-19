@@ -1,0 +1,102 @@
+import { pool } from "../config/database.js";
+import { PostgresUnitOfWork } from "../config/PostgresUnitOfWork.js";
+import { authorize } from "../security/authorization/index.js";
+import { auditLogService } from "../shared/audit-loging/index.js";
+import { notificationService } from "../shared/notifications/index.js";
+import PostgresDesignationRepository from "./infrastructure/repositories/PostgresDesignationRepository.js";
+import OrganizationPolicyService from "./application/services/OrganizationPolicyService.js";
+import DesignationController from "./presentation/controllers/DesignationController.js";
+import { createDesignationRouter } from "./presentation/routers/designationRouter.js";
+import CreateDesignation from "./application/usecases/designation/CreateDesignation.js";
+import UpdateDesignation from "./application/usecases/designation/UpdateDesignation.js";
+import DeactivateDesignation from "./application/usecases/designation/DeactivateDesignation.js";
+import ReactivateDesignation from "./application/usecases/designation/ReactivateDesignation.js";
+import ListDesignations from "./application/usecases/designation/ListDesignations.js";
+import GetDesignationById from "./application/usecases/designation/GetDesignationById.js";
+
+import PostgresPolicyRepository from "./infrastructure/repositories/PostgresPolicyRepository.js";
+import PolicyController from "./presentation/controllers/PolicyController.js";
+import { createPolicyRouter } from "./presentation/routers/policyRouter.js";
+import GetApplicablePolicy from "./application/usecases/policy/GetApplicablePolicy.js";
+import GetSalaryPolicy from "./application/usecases/policy/GetSalaryPolicy.js";
+import ListPolicies from "./application/usecases/policy/ListPolicies.js";
+import PublishPolicy from "./application/usecases/policy/PublishPolicy.js";
+import RemoveBranchOverride from "./application/usecases/policy/RemoveBranchOverride.js";
+
+import PostgresCalendarRepository from "./infrastructure/repositories/PostgresCalendarRepository.js";
+import CalendarController from "./presentation/controllers/CalendarController.js";
+import { createCalendarRouter } from "./presentation/routers/calendarRouter.js";
+import ReadAttendancePolicies from "./application/usecases/calendar/ReadAttendancePolicies.js";
+import PublishAttendancePolicy from "./application/usecases/calendar/PublishAttendancePolicy.js";
+import ReadHolidays from "./application/usecases/calendar/ReadHolidays.js";
+import CreateHoliday from "./application/usecases/calendar/CreateHoliday.js";
+import CancelHoliday from "./application/usecases/calendar/CancelHoliday.js";
+
+import PostgresBonusPolicyRepository from "./infrastructure/repositories/PostgresBonusPolicyRepository.js";
+import BonusPolicyController from "./presentation/controllers/BonusPolicyController.js";
+import { createBonusPolicyRouter } from "./presentation/routers/bonusPolicyRouter.js";
+import GetApplicableBonusPolicies from "./application/usecases/bonus/GetApplicableBonusPolicies.js";
+import GetBonusPolicy from "./application/usecases/bonus/GetBonusPolicy.js";
+import ListBonusPolicies from "./application/usecases/bonus/ListBonusPolicies.js";
+import PublishBonusPolicy from "./application/usecases/bonus/PublishBonusPolicy.js";
+import DiscontinueBonusPolicy from "./application/usecases/bonus/DiscontinueBonusPolicy.js";
+
+const bonuses = new PostgresBonusPolicyRepository(pool);
+const calendar = new PostgresCalendarRepository(pool);
+const policies = new PostgresPolicyRepository(pool);
+const repository = new PostgresDesignationRepository(pool);
+const unitOfWork = new PostgresUnitOfWork(pool);
+export const organizationPolicyService = new OrganizationPolicyService(repository, policies, calendar, bonuses);
+const controller = new DesignationController({
+    create: new CreateDesignation(repository, unitOfWork, auditLogService, notificationService),
+    update: new UpdateDesignation(repository, unitOfWork, auditLogService, notificationService),
+    deactivate: new DeactivateDesignation(repository, unitOfWork, auditLogService, notificationService),
+    reactivate: new ReactivateDesignation(repository, unitOfWork, auditLogService, notificationService),
+    list: new ListDesignations(repository, unitOfWork, auditLogService, notificationService),
+    getById: new GetDesignationById(repository, unitOfWork, auditLogService, notificationService)
+});
+export const designationRouter = createDesignationRouter(controller, authorize);
+
+function policyRouter(resource) {
+    const dependencies = {
+        repository: policies, designations: repository, service: organizationPolicyService,
+        unitOfWork, audit: auditLogService, notifications: notificationService
+    };
+    const handlers = new PolicyController({
+        list: new ListPolicies(resource, dependencies),
+        applicable: new GetApplicablePolicy(resource, dependencies),
+        get: new GetSalaryPolicy(resource, dependencies),
+        publish: new PublishPolicy(resource, dependencies),
+        remove: new RemoveBranchOverride(resource, dependencies)
+    });
+    return createPolicyRouter(resource, handlers, authorize);
+}
+
+export const salaryPolicyRouter = policyRouter("salary-policy");
+export const managerLimitRouter = policyRouter("manager-limit");
+
+const calendarDependencies = {
+    calendar, designations: repository, service: organizationPolicyService,
+    unitOfWork, audit: auditLogService, notifications: notificationService
+};
+const publish = new PublishAttendancePolicy("attendance-policy", calendarDependencies);
+export const attendancePolicyRouter = createCalendarRouter("attendance-policy", new CalendarController(
+    new ReadAttendancePolicies("attendance-policy", calendarDependencies), publish, publish
+), authorize);
+export const holidayRouter = createCalendarRouter("holiday", new CalendarController(
+    new ReadHolidays("holiday", calendarDependencies),
+    new CreateHoliday("holiday", calendarDependencies),
+    new CancelHoliday("holiday", calendarDependencies)
+), authorize);
+
+const bonusDependencies = {
+    repository: bonuses, designations: repository, service: organizationPolicyService,
+    unitOfWork, audit: auditLogService, notifications: notificationService
+};
+export const bonusPolicyRouter = createBonusPolicyRouter(new BonusPolicyController({
+    get: new GetBonusPolicy(bonusDependencies),
+    applicable: new GetApplicableBonusPolicies(bonusDependencies),
+    list: new ListBonusPolicies(bonusDependencies),
+    publish: new PublishBonusPolicy(bonusDependencies),
+    discontinue: new DiscontinueBonusPolicy(bonusDependencies)
+}), authorize);
