@@ -6,15 +6,16 @@ export default class CreateManager {
     constructor(
         managerRepository,
         unitOfWork,
-        userService
+        userService,
+        policies
     ) {
         this.managerRepository = managerRepository;
         this.unitOfWork = unitOfWork;
         this.userService = userService;
+        this.policies = policies;
     }
 
     async execute({
-        tenantId,
         branchId = null,
         name,
         phone,
@@ -24,11 +25,11 @@ export default class CreateManager {
         salary,
         bonus,
         joiningDate
-    }) {
-
+    }, user) {
         return await this.unitOfWork.execute(async (client) => {
-
-            
+            await this.policies.authorizeManagerWrite(user, "create", client);
+            const tenantId = user.tenantId;
+            await this.policies.validateManagerCapacity(tenantId, branchId, null, client);
 
             // Create manager employee record.
             const manager = new Manager({
@@ -45,6 +46,7 @@ export default class CreateManager {
                 password
             });
 
+            await this.policies.validateManagerSalary(tenantId, manager.salary, null, client);
             const createdManager = await this.managerRepository.create(
                 manager,
                 client

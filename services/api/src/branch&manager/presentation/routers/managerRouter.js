@@ -1,7 +1,7 @@
 
 import { Router } from "express";
 import {authenticate} from "../../../security/authentication/index.js"
-// import { requirePermission } from "../../../auth/presentation/middlewares/requirePermission.js";
+import { authorize } from "../../../security/authorization/index.js";
 
 export const createManagerRoutes = (managerController) => {
 
@@ -12,7 +12,7 @@ export const createManagerRoutes = (managerController) => {
     // Create Manager
     router.post(
         "/",
-        // requirePermission("manager:create"),
+        authorize("manager:create"),
         managerController.create
     );
 
@@ -33,7 +33,7 @@ export const createManagerRoutes = (managerController) => {
     // Update Manager
     router.put(
         "/:id",
-        // requirePermission("manager:update"),
+        authorize("manager:update"),
         managerController.update
     );
 
