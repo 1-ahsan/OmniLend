@@ -1,4 +1,6 @@
 import express from "express";
+import { designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./organization-policies/index.js";
+import { notificationRouter } from './shared/notifications/index.js';
 import { vendorRoutes } from "./vendor/vendor.module.js";
 import { authRoutes, authenticate } from "./security/authentication/index.js";
 // import { authorize } from "./security/authorization/index.js"
@@ -33,6 +35,13 @@ app.use(cors({
 
 app.use(express.json());
 
+app.use("/api/organization-policies/bonus-policies", authenticate, bonusPolicyRouter);
+app.use("/api/organization-policies/attendance-policies", authenticate, attendancePolicyRouter);
+app.use("/api/organization-policies/holidays", authenticate, holidayRouter);
+app.use("/api/organization-policies/salary-policies", authenticate, salaryPolicyRouter);
+app.use("/api/organization-policies/manager-limits", authenticate, managerLimitRouter);
+app.use("/api/organization-policies/designations", authenticate, designationRouter);
+app.use("/api/notifications", authenticate, notificationRouter);
 app.use("/api/vendors", authenticate,vendorRoutes); // tocken
 app.use("/api/auth", authRoutes);
 app.use("/api/tenant", authenticate,tenant);
