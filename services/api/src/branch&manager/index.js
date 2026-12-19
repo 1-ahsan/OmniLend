@@ -15,6 +15,7 @@ import PostgresBranchRepository from './infrastructure/repositories/PostgresBran
 import { pool } from '../config/database.js';
 
 
+import { organizationPolicyService } from "../organization-policies/index.js";
 import { createManagerRoutes } from "./presentation/routers/managerRouter.js";
 import ManagerController from "./presentation/controllers/managerController.js"
 
@@ -79,7 +80,8 @@ const branchController = new BranchController(
 const createManager = new CreateManager(
     postgresManagerRepository,
     postgresUnitOfWork,
-    userService
+    userService,
+    organizationPolicyService
 )
 const deleteManager = new DeleteManager(
     postgresManagerRepository
@@ -91,7 +93,9 @@ const getManagerById = new GetManagerById(
     postgresManagerRepository
 )
 const updateManager = new UpdateManager(
-    postgresManagerRepository
+    postgresManagerRepository,
+    postgresUnitOfWork,
+    organizationPolicyService
 )
 
 

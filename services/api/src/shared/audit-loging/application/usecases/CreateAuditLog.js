@@ -9,6 +9,9 @@ export default class CreateAuditLog {
 
         this.validate(auditLog);
 
+        console.log("createAuditLog is tuning")
+        console.log(typeof(auditLogRepository))
+
         return await this.auditLogRepository.create(
             auditLog,
             client
