@@ -41,6 +41,10 @@ export default class CreateUser {
             accountType = "tenant_manager"
         } else if (roleName === "admin"){
             accountType = "tenant_owner"
+        } else if (roleName === "OWNER"){
+            accountType = "tenant_owner"
+        } else {
+            accountType = "tenant_user"
         }
 
     

@@ -1,11 +1,11 @@
 
 export default class AuditLogService {
 
-    constructor({
+    constructor(
         createAuditLog,
         getAuditLogById,
         getAuditLogsByTenant
-    }) {
+    ) {
         this.createAuditLog = createAuditLog;
         this.getAuditLogById = getAuditLogById;
         this.getAuditLogsByTenant = getAuditLogsByTenant;

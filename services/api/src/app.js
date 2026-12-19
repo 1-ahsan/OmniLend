@@ -5,6 +5,7 @@ import { authRoutes, authenticate } from "./security/authentication/index.js";
 import { tenant } from "./tenant/index.js"
 import cors from "cors";
 import { branch,manager } from './branch&manager/index.js'
+import { productRouter, installmentPlanRouter } from './product-installment/index.js';
 
 
 const app = express();
@@ -21,8 +22,10 @@ app.get("/health", (req, res) => {
 
 app.use(cors({
     origin: [
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
+        "http://localhost:4271",
+        "http://127.0.0.1:4271",
+        "http://localhost:4272",
+        "http://127.0.0.1:4272"
     ],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
@@ -34,7 +37,9 @@ app.use("/api/vendors", authenticate,vendorRoutes); // tocken
 app.use("/api/auth", authRoutes);
 app.use("/api/tenant", authenticate,tenant);
 app.use("/api/branch",authenticate,branch);
-app.use("/api/manager",authenticate,manager)
+app.use("/api/manager",authenticate,manager);
+app.use("/api", installmentPlanRouter);
+app.use("/api/product", productRouter);
 
 // Handle unknown routes.
 app.use((req, res) => {
