@@ -42,9 +42,11 @@ const apiRequest = async (endpoint, options = {}) => {
         const result = await response.json();
 
         if (!response.ok || result.success === false) {
-            throw new Error(
+            const error = new Error(
                 result.message || 'Something went wrong.'
             );
+            error.status = response.status;
+            throw error;
         }
 
         return result;

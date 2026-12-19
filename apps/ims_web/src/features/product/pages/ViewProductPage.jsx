@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import AppLayout from '../../../shared/layouts/AppLayout';
 import productService from '../services/productService.js';
+import InstallmentPlans from '../components/InstallmentPlans.jsx';
 
 export default function ViewProductPage() {
     const { id } = useParams();
@@ -147,6 +148,7 @@ export default function ViewProductPage() {
 
                         </div>
 
+                        <InstallmentPlans key={id} productId={id} productName={product.name} isActive={product.isActive} />
                     </div>
                 ) : (
                     <p className="text-sm text-gray-500">
