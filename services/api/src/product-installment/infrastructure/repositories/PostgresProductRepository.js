@@ -18,6 +18,7 @@ export default class PostgresProductRepository extends IProductRepository {
             id: row.id,
             tenantId: row.tenant_id,
             name: row.name,
+            isActive: row.is_active,
             company: row.company,
             model: row.model,
             description: row.description,
@@ -146,6 +147,23 @@ export default class PostgresProductRepository extends IProductRepository {
         return this.mapToEntity(result.rows[0]);
     }
 
+
+    async isUsed(productId, tenantId, client) {
+        const { rows } = await client.query(`
+            SELECT 1 FROM installment_plans WHERE product_id = $1 AND tenant_id = $2
+            UNION ALL SELECT 1 FROM sale_items WHERE product_id = $1 AND tenant_id = $2
+            UNION ALL SELECT 1 FROM purchase_items WHERE product_id = $1 AND tenant_id = $2
+            UNION ALL SELECT 1 FROM branch_inventory WHERE product_id = $1 AND tenant_id = $2
+            LIMIT 1`, [productId, tenantId]);
+        return rows.length > 0;
+    }
+
+    async deactivate(productId, tenantId, client) {
+        const { rows } = await client.query(`
+            UPDATE products SET is_active = FALSE, updated_at = NOW()
+            WHERE id = $1 AND tenant_id = $2 RETURNING *`, [productId, tenantId]);
+        return this.mapToEntity(rows[0]);
+    }
 
     // Delete a product
     async delete(productId, tenantId, client = this.pool) {

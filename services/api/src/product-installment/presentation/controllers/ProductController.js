@@ -140,14 +140,14 @@ export default class ProductController {
     delete = async (req, res, next)=>{
         try {
 
-            const product = await this.deleteProduct.execute({
+            const { product, deactivated } = await this.deleteProduct.execute({
                 productId: req.params.id,
                  tenantId: req.user.tenantId,
                   userId: req.user.id
             });
             return res.status(200).json({
                 success: true,
-                message: "Product Deleted",
+                message: deactivated ? "Product is in use and was deactivated." : "Product Deleted",
                 data: product
             })
         } catch (error) {

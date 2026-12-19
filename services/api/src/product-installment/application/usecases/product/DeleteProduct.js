@@ -33,36 +33,21 @@ export default class DeleteProduct {
                 throw new Error("Product not found.");
             }
 
-            // Delete product
-            const deletedProduct =
-                await this.productRepository.delete(
-                    productId,
-                    tenantId,
-                    client
-                );
+            const deactivated = await this.productRepository.isUsed(productId, tenantId, client);
+            const product = deactivated
+                ? await this.productRepository.deactivate(productId, tenantId, client)
+                : await this.productRepository.delete(productId, tenantId, client);
 
-            if (!deletedProduct) {
-                throw new Error("Product could not be deleted.");
-            }
-
-            // Create audit log within the same transaction
-            if (this.auditLogService) {
-                await this.auditLogService.log({
-                    tenantId,
-                    userId,
-                    action: "PRODUCT_DELETED",
-                    entityType: "PRODUCT",
-                    entityId: deletedProduct.id,
-                    description: `Product '${deletedProduct.cname}' was deleted.`,
-                    metadata: {
-                        productName: deletedProduct.cname,
-                        company: deletedProduct.company,
-                        model: deletedProduct.model
-                    }
-                }, client);
-            }
-
-            return deletedProduct;
+            await this.auditLogService.log({
+                tenantId, userId,
+                action: deactivated ? "PRODUCT_DEACTIVATED" : "PRODUCT_DELETED",
+                entityType: "PRODUCT",
+                entityId: product.id,
+                oldValues: existingProduct,
+                newValues: deactivated ? product : null,
+                metadata: { productName: product.name, important: true }
+            }, client);
+            return { product, deactivated };
         });
     }
 }

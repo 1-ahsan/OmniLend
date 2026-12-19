@@ -1,4 +1,17 @@
 
+import { authenticate } from "../security/authentication/index.js";
+import { authorize } from "../security/authorization/index.js";
+import PostgresInstallmentPlanRepository from "./infrastructure/repositories/PostgresInstallmentPlanRepository.js";
+import InstallmentPlanService from "./application/services/InstallmentPlanService.js";
+import InstallmentPlanController from "./presentation/controllers/InstallmentPlanController.js";
+import { createInstallmentPlanRoutes } from "./presentation/routers/InstallmentPlanRouter.js";
+import CreateInstallmentPlan from "./application/usecases/installment-plan/CreateInstallmentPlan.js";
+import GetInstallmentPlansByProduct from "./application/usecases/installment-plan/GetInstallmentPlansByProduct.js";
+import GetInstallmentPlanById from "./application/usecases/installment-plan/GetInstallmentPlanById.js";
+import UpdateInstallmentPlan from "./application/usecases/installment-plan/UpdateInstallmentPlan.js";
+import DeleteInstallmentPlan from "./application/usecases/installment-plan/DeleteInstallmentPlan.js";
+import ApproveInstallmentPlan from "./application/usecases/installment-plan/ApproveInstallmentPlan.js";
+import RejectInstallmentPlan from "./application/usecases/installment-plan/RejectInstallmentPlan.js";
 import { pool } from "../config/database.js";
 import {PostgresUnitOfWork} from "../config/PostgresUnitOfWork.js";
 
@@ -49,4 +62,22 @@ const productController = new ProductController(
 
 const productRouter = createProductRoutes(productController);
 
-export { productRouter };
+const installmentPlanService = new InstallmentPlanService({
+    repository: new PostgresInstallmentPlanRepository(),
+    productRepository: postgresProductRepository,
+    auditLogService,
+    unitOfWork: postgresUnitOfWork,
+    operations: {
+        create: new CreateInstallmentPlan(),
+        list: new GetInstallmentPlansByProduct(),
+        view: new GetInstallmentPlanById(),
+        update: new UpdateInstallmentPlan(),
+        delete: new DeleteInstallmentPlan(),
+        approve: new ApproveInstallmentPlan(),
+        reject: new RejectInstallmentPlan()
+    }
+});
+const installmentPlanController = new InstallmentPlanController(installmentPlanService);
+const installmentPlanRouter = createInstallmentPlanRoutes(installmentPlanController, authenticate, authorize);
+
+export { productRouter, installmentPlanRouter, installmentPlanService };

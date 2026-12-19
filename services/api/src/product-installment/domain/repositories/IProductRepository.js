@@ -17,6 +17,14 @@ export default class IProductRepository {
         throw new Error("Method 'update()' must be implemented.");
     }
 
+    async isUsed(productId, tenantId, client) {
+        throw new Error("Method 'isUsed()' must be implemented.");
+    }
+
+    async deactivate(productId, tenantId, client) {
+        throw new Error("Method 'deactivate()' must be implemented.");
+    }
+
     async delete(productId, tenantId, client) {
         throw new Error("Method 'delete()' must be implemented.");
     }
