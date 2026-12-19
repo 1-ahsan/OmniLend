@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+input {
+  @apply mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal outline-teal-600;
+}
+button:enabled { cursor: pointer; }
