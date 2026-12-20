@@ -28,11 +28,14 @@ export default class PublishPolicy extends PolicyOperation {
         });
     }
 
-    async record(actor, branch, previous, row, at, client) {
-        const action = this.resource + (row ? (previous ? ".updated" : ".created") : ".removed");
+    async record(actor, branch, previous, row, at, client, reset) {
+        const operation = reset ? "reset" : !row ? "removed" : previous ? "updated" : "created";
+        const action = this.resource + "." + operation;
+        const { effectivePolicy, ...details } = reset ?? {};
         const event = { tenantId: actor.tenantId, entityType: this.resource, entityId: (row ?? previous).id };
         await this.audit.log({ ...event, userId: actor.id, branchId: branch, action,
-            oldValues: previous, newValues: row, metadata: { important: true, effectiveFrom: at } }, client);
+            oldValues: previous, newValues: effectivePolicy ?? row,
+            metadata: { important: true, effectiveFrom: at, ...details } }, client);
         const recipientUserIds = await this.repository.recipients(actor.tenantId, branch, this.resource, client);
         if (recipientUserIds.length) {
             await this.notifications.notifyMany({ ...event, actorUserId: actor.id, recipientUserIds,

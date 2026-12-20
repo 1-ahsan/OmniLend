@@ -30,7 +30,7 @@ test("account lifecycle", async t => {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
         migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|024|025|026|027)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|024|025|026|027|028|029|030)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -264,7 +264,7 @@ test("account lifecycle", async t => {
         assert.equal(result.rowCount,1);
     });
     await t.test("migration 024 rollback", async () => {
-        await runner({ ...migration,direction:"down",count:4 });
+        await runner({ ...migration,direction:"down",count:7 });
         assert.equal((await pool.query("SELECT id FROM audit_logs WHERE tenant_id IS NULL")).rowCount,1);
         await assert.rejects(pool.query(`INSERT INTO audit_logs(action,entity_type,entity_id)
             VALUES ('invalid','test',gen_random_uuid())`), { code: "23514" });

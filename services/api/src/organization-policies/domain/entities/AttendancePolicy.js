@@ -25,6 +25,7 @@ export default class AttendancePolicy {
     }
 
     static arrival(schedule, instant) {
+        if (schedule.schedule_enforced === false) return null;
         check(schedule.isWorkingDay, 409, "Attendance closed for this date");
         return instant <= schedule.cutoff ? "present" : "late";
     }

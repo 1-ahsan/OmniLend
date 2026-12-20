@@ -29,7 +29,7 @@ test("employee operations", async t => {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
         migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -91,9 +91,9 @@ test("employee operations", async t => {
     const range={minSalary:"10.01",maxSalary:"50.05"};
     const operatorData={...data,cnic:"1111111111111",email,designationId:systems.DATA_OPERATOR};
     const linked=async id=>(await pool.query("SELECT id,status,token_version,role_id,account_type FROM users WHERE employee_id=$1",[id])).rows;
-    await post(staff,data,422);
+    await post(staff,{...data,salary:"-1"},400);
     await post(org+"salary-policies",range);
-    await post(staff,operatorData,422,manager);
+    await post(staff,{...operatorData,salary:"1"},422,manager);
     const policy=await post(org+"salary-policies",{...range,designationId:systems.DATA_OPERATOR});
     await post(org+"salary-policies",{...range,designationId:systems.BRANCH_MANAGER});
     const clerk=await post(staff,data);
@@ -251,6 +251,6 @@ test("employee operations", async t => {
             await exit;
         }
     });
-    await runner({...migration,direction:"down",count:2});
+    await runner({...migration,direction:"down",count:5});
     assert.equal((await pool.query("SELECT to_regclass('employee_transfers') AS table_name")).rows[0].table_name,null);
 });

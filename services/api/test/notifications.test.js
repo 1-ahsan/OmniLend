@@ -129,7 +129,7 @@ test("notification integration", async t => {
         assert.equal(await count(admin), 1);
     });
     await t.test("migration rollback", async () => {
-        await runner({ ...migration, direction: "down", count: 11 });
+        await runner({ ...migration, direction: "down", count: 14 });
         assert.equal((await pool.query("SELECT to_regclass('notifications') AS relation")).rows[0].relation, null);
     });
 });

@@ -21,12 +21,14 @@ import GetApplicablePolicy from "./application/usecases/policy/GetApplicablePoli
 import GetSalaryPolicy from "./application/usecases/policy/GetSalaryPolicy.js";
 import ListPolicies from "./application/usecases/policy/ListPolicies.js";
 import PublishPolicy from "./application/usecases/policy/PublishPolicy.js";
+import ResetSalaryPolicy from "./application/usecases/policy/ResetSalaryPolicy.js";
 import RemoveBranchOverride from "./application/usecases/policy/RemoveBranchOverride.js";
 
 import PostgresCalendarRepository from "./infrastructure/repositories/PostgresCalendarRepository.js";
 import CalendarController from "./presentation/controllers/CalendarController.js";
 import { createCalendarRouter } from "./presentation/routers/calendarRouter.js";
 import ReadAttendancePolicies from "./application/usecases/calendar/ReadAttendancePolicies.js";
+import ResetAttendancePolicy from "./application/usecases/calendar/ResetAttendancePolicy.js";
 import PublishAttendancePolicy from "./application/usecases/calendar/PublishAttendancePolicy.js";
 import ReadHolidays from "./application/usecases/calendar/ReadHolidays.js";
 import CreateHoliday from "./application/usecases/calendar/CreateHoliday.js";
@@ -39,6 +41,7 @@ import GetApplicableBonusPolicies from "./application/usecases/bonus/GetApplicab
 import GetBonusPolicy from "./application/usecases/bonus/GetBonusPolicy.js";
 import ListBonusPolicies from "./application/usecases/bonus/ListBonusPolicies.js";
 import PublishBonusPolicy from "./application/usecases/bonus/PublishBonusPolicy.js";
+import ResetBonusPolicy from "./application/usecases/bonus/ResetBonusPolicy.js";
 import DiscontinueBonusPolicy from "./application/usecases/bonus/DiscontinueBonusPolicy.js";
 
 const bonuses = new PostgresBonusPolicyRepository(pool);
@@ -62,12 +65,14 @@ function policyRouter(resource) {
         repository: policies, designations: repository, service: organizationPolicyService,
         unitOfWork, audit: auditLogService, notifications: notificationService
     };
+    const remove = new RemoveBranchOverride(resource, dependencies);
     const handlers = new PolicyController({
         list: new ListPolicies(resource, dependencies),
         applicable: new GetApplicablePolicy(resource, dependencies),
         get: new GetSalaryPolicy(resource, dependencies),
         publish: new PublishPolicy(resource, dependencies),
-        remove: new RemoveBranchOverride(resource, dependencies)
+        reset: resource === "salary-policy" ? new ResetSalaryPolicy(resource, dependencies) : remove,
+        remove
     });
     return createPolicyRouter(resource, handlers, authorize);
 }
@@ -81,7 +86,8 @@ const calendarDependencies = {
 };
 const publish = new PublishAttendancePolicy("attendance-policy", calendarDependencies);
 export const attendancePolicyRouter = createCalendarRouter("attendance-policy", new CalendarController(
-    new ReadAttendancePolicies("attendance-policy", calendarDependencies), publish, publish
+    new ReadAttendancePolicies("attendance-policy", calendarDependencies), publish, publish,
+    new ResetAttendancePolicy("attendance-policy", calendarDependencies)
 ), authorize);
 export const holidayRouter = createCalendarRouter("holiday", new CalendarController(
     new ReadHolidays("holiday", calendarDependencies),
@@ -98,5 +104,6 @@ export const bonusPolicyRouter = createBonusPolicyRouter(new BonusPolicyControll
     applicable: new GetApplicableBonusPolicies(bonusDependencies),
     list: new ListBonusPolicies(bonusDependencies),
     publish: new PublishBonusPolicy(bonusDependencies),
+    reset: new ResetBonusPolicy(bonusDependencies),
     discontinue: new DiscontinueBonusPolicy(bonusDependencies)
 }), authorize);
