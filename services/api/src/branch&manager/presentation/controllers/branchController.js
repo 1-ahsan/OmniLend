@@ -22,7 +22,7 @@ export class BranchController {
     // CREATE TENANT
     create = async (req, res, next) => {
         try {
-            const branch = await this.createBranch.execute(req.body, req.user.tenantId);
+            const branch = await this.createBranch.execute(req.body, req.user);
 
             return res.status(201).json({
                 success: true,
@@ -77,11 +77,10 @@ export class BranchController {
         try {
 
             const branchId = req.params.id;
-            const tenantId = req.user.tenantId;
 
             const updatedBranch = await this.updateBranch.execute(
                 branchId,
-                tenantId,
+                req.user,
                 req.body
             );
             
@@ -100,13 +99,13 @@ export class BranchController {
     changeStatus = async (req, res, next) => {
         try {
             const branchId = req.params.id;
-            const tenantId = req.user.tenantId;
             const status = req.params.status;
 
             const branch = await this.changeBranchStatus.execute(
                 branchId,
-                tenantId,
-                status
+                req.user,
+                status,
+                req.body?.reason
             );
 
             return res.status(200).json({
@@ -123,11 +122,11 @@ export class BranchController {
     delete = async (req, res, next) => {
         try {
             const branchId = req.params.id;
-            const tenantId = req.user.tenantId;
 
             const branch = await this.softDeleteBranch.execute(
                 branchId,
-                tenantId
+                req.user,
+                req.body?.reason
             );
 
             return res.status(200).json({
