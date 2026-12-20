@@ -26,6 +26,30 @@ export function salaryRange(row) {
   return row.min_salary + ' – ' + (row.max_salary ?? 'Unlimited (amounts up to 9999999999.99)')
 }
 
+export function salaryPayload({ scope, designationId, minSalary, maxSalary, timing, date }) {
+  if (!['default', 'designation'].includes(scope)) throw new Error('Choose a policy scope.')
+  const body = {}
+  if (scope === 'designation') {
+    if (!validId(designationId)) throw new Error('Choose an active designation.')
+    body.designationId = designationId
+  }
+  for (const [field, value] of Object.entries({ minSalary, maxSalary })) {
+    if (typeof value !== 'string' || !isMoney(value.trim())) {
+      throw new Error('Enter both amounts from 0 to 9999999999.99 with up to two decimal places.')
+    }
+    body[field] = value.trim()
+  }
+  if (Number(body.minSalary) > Number(body.maxSalary)) throw new Error('Minimum salary cannot exceed maximum salary.')
+  if (timing === 'date') {
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date.startsWith('0000') ||
+      !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
+      throw new Error('Enter a valid calendar date in YYYY-MM-DD format.')
+    }
+    body.effectiveFrom = date
+  } else if (timing !== 'now') throw new Error('Choose when this policy takes effect.')
+  return body
+}
+
 export function checkPolicy(row) {
   const start = Date.parse(row?.effective_from)
   const end = Date.parse(row?.effective_to)
@@ -38,6 +62,40 @@ export function checkPolicy(row) {
     throw new Error('Unexpected salary policy.')
   }
   return row
+}
+
+export function policyStatus(row, now = Date.now()) {
+  if (row.cancelled_at) return 'Cancelled'
+  if (now < Date.parse(row.effective_from)) return 'Scheduled'
+  if (row.effective_to && now >= Date.parse(row.effective_to)) return 'Ended'
+  return 'Current'
+}
+
+export function canManageSalary(session) {
+  const user = session?.user
+  return user?.accountType === 'tenant_owner' && !session.mustChangePassword &&
+    (user.permissions == null || (Array.isArray(user.permissions) && user.permissions.includes('salary-policy:manage')))
+}
+
+export function versionActions(row, effective) {
+  const now = Date.parse(effective?.effectiveAt)
+  if (!validId(row?.id) || !Number.isFinite(now) || row.cancelled_at || row.reset_mode) return {}
+  const status = policyStatus(row, now)
+  const current = status === 'Current' && effective.row?.id === row.id
+  const scheduled = status === 'Scheduled'
+  return { reset: current, publish: (current || scheduled) && row.effective_to === null, scheduled }
+}
+
+export function successorPayload(form) {
+  return salaryPayload({ ...form, scope: 'default' })
+}
+
+export function resetPayload({ scheduled = 'preserve', reason = '' }) {
+  if (!['preserve', 'cancel'].includes(scheduled)) throw new Error('Choose how to handle scheduled policies.')
+  if (typeof reason !== 'string' || (reason && !reason.trim()) || reason.length > 500) {
+    throw new Error('Leave the reason empty or enter up to 500 nonblank characters.')
+  }
+  return reason ? { scheduled, reason: reason.trim() } : { scheduled }
 }
 
 export function resolvedPolicy(row, designationId) {

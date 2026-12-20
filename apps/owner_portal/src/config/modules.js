@@ -5,6 +5,7 @@ export const modules = [
   ['Managers', UserCog, '/managers'],
   ['Designations', IdCard, '/designations'],
   ['Employees', Users, '/employees'],
+  ['Organization Policies', ScrollText, '/organization-policies'],
   ['Salary & Bonuses', Wallet],
   ['Products & Installment Plans', Package],
   ['Audit Logs', ScrollText],
