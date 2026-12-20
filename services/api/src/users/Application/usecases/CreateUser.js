@@ -41,6 +41,10 @@ export default class CreateUser {
             accountType = "tenant_manager"
         } else if (roleName === "admin"){
             accountType = "tenant_owner"
+        } else if (roleName === "OWNER"){
+            accountType = "tenant_owner"
+        } else {
+            accountType = "tenant_user"
         }
 
     
@@ -53,7 +57,6 @@ export default class CreateUser {
             accountType: accountType,
             roleId: role.id
         });
-        console.log(user)
 
         // 5. Save user
         return await this.userRepository.create(user, client);

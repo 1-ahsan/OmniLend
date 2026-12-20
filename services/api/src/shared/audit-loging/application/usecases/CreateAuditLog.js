@@ -9,6 +9,7 @@ export default class CreateAuditLog {
 
         this.validate(auditLog);
 
+
         return await this.auditLogRepository.create(
             auditLog,
             client
@@ -22,7 +23,9 @@ export default class CreateAuditLog {
         }
 
         const requiredFields = [
-            'tenantId',
+            ...(auditLog.tenantId === null && auditLog.entityType === "platform_account"
+                && auditLog.action === "account.password_changed" && auditLog.userId === auditLog.entityId
+                ? [] : ["tenantId"]),
             'action',
             'entityType',
             'entityId'

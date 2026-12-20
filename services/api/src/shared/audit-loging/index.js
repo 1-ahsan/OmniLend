@@ -1,6 +1,6 @@
 
-import auditLogRepository from "./infrastructure/repositories/PostgresAuditRepository.js";
-import pool from "../../config/database.js";
+import PostgresAuditLogRepository from "./infrastructure/repositories/PostgresAuditRepository.js";
+import {pool} from "../../config/database.js";
 
 import CreateAuditLog from "./application/usecases/CreateAuditLog.js";
 import GetAuditLogById from "./application/usecases/GetAusitLogById.js";
@@ -8,8 +8,7 @@ import GetAuditLogsByTenant from "./application/usecases/GetAuditLogsByTenant.js
 
 import AuditLogService from "./AuditLogService.js";
 
-const auditLogRepository =
-    new PostgresAuditLogRepository(pool);
+const auditLogRepository = new PostgresAuditLogRepository(pool);
 
 const createAuditLog =
     new CreateAuditLog(auditLogRepository);
@@ -20,11 +19,11 @@ const getAuditLogById =
 const getAuditLogsByTenant =
     new GetAuditLogsByTenant(auditLogRepository);
 
-export const auditLogService = new AuditLogService({
+export const auditLogService = new AuditLogService(
     createAuditLog,
     getAuditLogById,
     getAuditLogsByTenant
-});
+);
 
 
 /*const auditLog = await auditLogService.log({
