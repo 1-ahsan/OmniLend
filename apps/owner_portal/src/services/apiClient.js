@@ -1,7 +1,7 @@
 import { apiBase } from '../config/api.js'
 import { checkExpiry, expire, snapshot } from '../modules/auth/session.js'
 
-export async function apiRequest(path, { token, body, ...options } = {}) {
+export async function apiRequest(path, { token, body, onServerDate, ...options } = {}) {
   checkExpiry()
   const session = snapshot().session
   if (token === undefined) {
@@ -30,7 +30,8 @@ export async function apiRequest(path, { token, body, ...options } = {}) {
         : result?.message || 'Request failed. Try again.'
       throw Object.assign(new Error(message), { status: response.status, reason: result?.message })
     }
-    return result.data
+    onServerDate?.(response.headers?.get('date'))
+  return result.data
   } finally {
     clearTimeout(timer)
     options.signal?.removeEventListener('abort', cancel)

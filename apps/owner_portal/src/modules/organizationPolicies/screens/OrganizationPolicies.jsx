@@ -1,10 +1,12 @@
 import { Pressable, Text, View } from 'react-native'
 import { router } from 'expo-router'
-import { ChevronRight, Users, Wallet } from 'lucide-react-native'
+import { CalendarDays, ChevronRight, Clock, Users, Wallet } from 'lucide-react-native'
 
 const policies = [
   ['Salary Policies', Wallet, '/organization-policies/salary'],
   ['Manager Capacity Policies', Users, '/organization-policies/manager-limits'],
+  ['Attendance Policies', Clock, '/organization-policies/attendance'],
+  ['Holidays', CalendarDays, '/organization-policies/holidays'],
 ]
 
 export default function OrganizationPolicies() {
