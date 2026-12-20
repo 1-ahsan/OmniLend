@@ -1,3 +1,6 @@
+
+import { TenantValidator } from "../validators/TenantValidator.js";
+
 export default class UpdateTenant {
     constructor(tenantRepository) {
         this.tenantRepository = tenantRepository;
@@ -29,8 +32,6 @@ export default class UpdateTenant {
             }
         }
 
-<<<<<<< ours
-=======
         const validation = TenantValidator.validateCreateTenant(data);
         
         
@@ -38,7 +39,6 @@ export default class UpdateTenant {
                     throw new Error(JSON.stringify(validation.errors));
                 }
 
->>>>>>> theirs
         return await this.tenantRepository.update(id, data);
     }
 }

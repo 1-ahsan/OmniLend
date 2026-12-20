@@ -2,8 +2,14 @@ import Tenant from "../../domain/entiteis/Tenant.js";
 import {TenantValidator} from "../validators/TenantValidator.js";
 
 export default class CreateTenant {
-    constructor(tenantRepository) {
+    constructor(
+        tenantRepository,
+        unitOfWork,
+        userService
+    ) {
         this.tenantRepository = tenantRepository;
+        this.unitOfWork = unitOfWork;
+        this.userService = userService;
     }
 
     async execute(data, actor) {
@@ -35,9 +41,6 @@ export default class CreateTenant {
 
         const tenant = new Tenant(data);
 
-<<<<<<< ours
-        return await this.tenantRepository.create(tenant);
-=======
         // return await this.tenantRepository.create(tenant);
 
         // Start transaction
@@ -54,6 +57,5 @@ export default class CreateTenant {
             }, client, actor);
             return { ...tenant, ...credentials };
         });
->>>>>>> theirs
     }
 }
