@@ -6,24 +6,24 @@ export default class ManagerController {
         getManagerById,
         getAllManagers,
         updateManager,
-        deleteManager
+        managerLifecycle
     ) {
         this.createManager = createManager;
         this.getManagerById = getManagerById;
         this.getAllManagers = getAllManagers;
         this.updateManager = updateManager;
-        this.deleteManager = deleteManager;
+        this.managerLifecycle = managerLifecycle;
     }
 
     // Create Manager
     create = async (req, res, next) => {
-        console.log(req.body)
         try {
+            res.set("Cache-Control", "no-store");
             const manager = await this.createManager.execute({
                 ...req.body,
-                branchId: req.body.branchId || null,
+                branchId: req.body?.branchId ?? null,
                 tenantId: req.user.tenantId
-            });
+            }, req.user);
 
             return res.status(201).json({
                 success: true,
@@ -78,7 +78,7 @@ export default class ManagerController {
         try {
             const manager = await this.updateManager.execute(
                 req.params.id,
-                req.user.tenantId,
+                req.user,
                 req.body
             );
 
@@ -93,22 +93,9 @@ export default class ManagerController {
         }
     };
 
-    // Permanently Delete Manager
-    delete = async (req, res, next) => {
-        try {
-            const manager = await this.deleteManager.execute(
-                req.params.id,
-                req.user.tenantId
-            );
-
-            return res.status(200).json({
-                success: true,
-                message: "Manager deleted successfully.",
-                data: manager
-            });
-
-        } catch (error) {
-            next(error);
-        }
+    lifecycle = action => async (req, res) => {
+        if (action === "reset-password" || action === "reactivate") res.set("Cache-Control", "no-store");
+        const data = await this.managerLifecycle.execute(req.user, req.params.id, action);
+        res.json({ success: true, data });
     };
 }

@@ -12,12 +12,14 @@ export default class CreateTenant {
         this.userService = userService;
     }
 
-    async execute(data) {
+    async execute(data, actor) {
+        if (actor?.accountType !== "platform_admin") {
+            throw Object.assign(new Error("Platform access required"), { statusCode: 403 });
+        }
 
         // Validate input
         const validation = TenantValidator.validateCreateTenant(data);
 
-        console.log(data)
 
         if (!validation.isValid) {
             throw new Error(JSON.stringify(validation.errors));
@@ -50,19 +52,10 @@ export default class CreateTenant {
                 client
             );
 
-            // Create owner user account
-            await this.userService.createUser({
-                tenantId: tenant.id,
-                name: data.ownerName,
-                email: data.email,
-                password: `${tenant.ownerPhone}147`,
-                phone: data.ownerPhone,
-                cnic: data.ownerCnic,
-                roleName: "OWNER"
-            }, client);
-
-            return tenant;
+            const credentials = await this.userService.createUser({
+                tenantId: tenant.id, email: tenant.email, roleName: "OWNER"
+            }, client, actor);
+            return { ...tenant, ...credentials };
         });
     }
 }
-

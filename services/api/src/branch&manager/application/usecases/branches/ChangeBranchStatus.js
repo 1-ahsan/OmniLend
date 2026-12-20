@@ -1,42 +1,12 @@
+import BranchMutation, { check } from "./BranchMutation.js";
 
-export default class ChangeBranchStatus {
-
-    constructor(branchRepository) {
-        this.branchRepository = branchRepository;
-    }
-
-    async execute(branchId, tenantId, status) {
-
-        // Validate status
-        const allowedStatuses = ["active", "inactive"];
-
-        console.log(status)
-        if (!allowedStatuses.includes(status)) {
-            throw new Error("Invalid branch status");
-        }
-
-        // Check whether branch exists
-        const branch = await this.branchRepository.findById(
-            branchId,
-            tenantId
-        );
-
-        if (!branch) {
-            throw new Error("Branch not found");
-        }
-
-        // Avoid unnecessary database updates
-        if (branch.status === status) {
-            return branch;
-        }
-
-        // Update branch status
-        const updatedBranch = await this.branchRepository.updateStatus(
-            branchId,
-            tenantId,
-            status
-        );
-
-        return updatedBranch;
+export default class ChangeBranchStatus extends BranchMutation {
+    async execute(branchId, actor, status, reason) {
+        check(["active", "inactive"].includes(status), 400, "Invalid branch status");
+        const action = status === "active" ? "activated" : "deactivated";
+        return this.mutate(actor, branchId, action, (client, branch) => {
+            if (branch.status === status) return branch;
+            return this.branchRepository.updateStatus(branchId, actor.tenantId, status, client);
+        }, status === "inactive" ? reason : undefined);
     }
 }

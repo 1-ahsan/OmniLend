@@ -27,9 +27,9 @@ test("policy integration", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "(016|023)_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|023)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "016_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -47,20 +47,22 @@ test("policy integration", async t => {
 
     async function account(tenantId, accountType, role, branchId) {
         const id = randomUUID();
-        const employee = role === "MANAGER" ? randomUUID() : null;
-        if (employee) await pool.query(`INSERT INTO employees(id,tenant_id,branch_id,name,role)
-            VALUES ($1,$2,$3,'Manager','manager')`, [employee, tenantId, branchId]);
+        const employee = ["MANAGER", "DATA_OPERATOR"].includes(role) ? randomUUID() : null;
+        if (employee) await pool.query(`INSERT INTO employees(id,tenant_id,branch_id,name,role,designation_id)
+            SELECT $1,$2,$3,'Staff',$4::varchar,d.id FROM employee_designations d
+            WHERE d.tenant_id=$2 AND d.system_code=CASE WHEN $4::varchar='manager'
+                THEN 'BRANCH_MANAGER' ELSE 'DATA_OPERATOR' END`, [employee, tenantId, branchId, role === "MANAGER" ? "manager" : "operator"]);
         await pool.query(`INSERT INTO users(id,tenant_id,email,password_hash,account_type,role_id,employee_id)
             SELECT $1,$2,$3,'unused',$4,id,$6 FROM roles WHERE name = $5`,
             [id,tenantId,id + "@example.test",accountType,role,employee]);
-        return { id, tenantId, accountType };
+        return { id, tenantId, accountType, token_version: 0, purpose: "access" };
     }
     const owner = await account(tenant, "tenant_owner", "OWNER");
     const outsider = await account(other, "tenant_owner", "OWNER");
     const manager = await account(tenant, "tenant_manager", "MANAGER", branch);
     const unassigned = await account(tenant, "tenant_manager", "MANAGER", null);
     const admin = await account(null, "platform_admin", "SUPER_ADMIN");
-    const operator = await account(tenant, "tenant_user", "DATA_OPERATOR");
+    const operator = await account(tenant, "tenant_user", "DATA_OPERATOR", branch);
     async function api(user, path = "", method = "GET", body, status = 200) {
         const response = await fetch(base + path, { method, body: JSON.stringify(body),
             headers: { Authorization: "Bearer " + new TokenService().generateAccessToken(user),
@@ -75,7 +77,7 @@ test("policy integration", async t => {
     const designations = "/organization-policies/designations";
     const post = (path, body, status = 201) => api(owner, path, "POST", body, status);
     const update = (path, body, status = 200) => api(owner, path, "PUT", body, status);
-    const assign = (employee, branchId, status) => update("/manager/" + employee, { branchId }, status);
+    const assign = (employee, branchId, status) => api(owner,"/employees/"+employee+"/assign-branch","PATCH",{branchId},status);
     const employee = async user => (await pool.query("SELECT employee_id FROM users WHERE id=$1", [user.id])).rows[0].employee_id;
     const managerId = await employee(manager);
     const managerRole = await policy.resolveSystemDesignation(tenant, "BRANCH_MANAGER");
@@ -86,8 +88,10 @@ test("policy integration", async t => {
     const managerData = () => ({ branchId: second, salary: "15.00", name: "Test",
         password: randomUUID(), email: randomUUID() + "@example.test" });
 
-    await t.test("unconfigured manager compatibility and mandatory policy service", async () => {
-        await update("/manager/" + managerId, { salary: "2.00" });
+    await t.test("unconfigured manager rejection and mandatory policy service", async () => {
+        await pool.query("UPDATE employees SET salary=2 WHERE id=$1",[managerId]);
+        await update("/manager/" + managerId, { salary: "2.00" },400);
+        await post("/manager",managerData(),422);
         await assert.rejects(policy.validateSalary(tenant, custom.id, 10), { statusCode: 422 });
         await api(outsider, salaries, "POST", range, 201);
     });
@@ -136,8 +140,8 @@ test("policy integration", async t => {
         const flags = await policy.listManagerSalaryViolations(tenant);
         assert.ok(flags.some(flag => flag.employeeId === managerId && flag.violation === "below_minimum"));
         assert.deepEqual(await policy.listManagerSalaryViolations(other), []);
-        await update("/manager/" + managerId, { salary: "20.16" }, 422);
-        await update("/manager/" + managerId, { salary: "10.01" });
+        await api(owner,"/employees/"+managerId+"/salary","PATCH",{salary:"20.16",reason:"Review"},422);
+        await api(owner,"/employees/"+managerId+"/salary","PATCH",{salary:"10.01",reason:"Review"});
         await post("/manager", { ...managerData(), salary: 0 }, 422);
     });
     const cap = await post(limits, limit(1));
@@ -160,10 +164,10 @@ test("policy integration", async t => {
         await post("/manager", managerData(), 409);
         await update(limits + "/" + override.id, limit(1), 409);
         await api(owner, removal, "DELETE", undefined, 409);
-        await update("/manager/" + a.id, { employmentStatus: "inactive" });
+        await api(owner, "/manager/" + a.id + "/deactivate", "PATCH", {});
         assert.equal((await api(owner, removal, "DELETE")).id, cap.id);
-        await update("/manager/" + a.id, { employmentStatus: "active" }, 409);
-        await update("/manager/" + b.id, { employmentStatus: "inactive" });
+        await api(owner, "/manager/" + a.id + "/reactivate", "PATCH", {}, 409);
+        await api(owner, "/manager/" + b.id + "/deactivate", "PATCH", {});
     });
     await t.test("competing assignments and tenant-wide reduction serialize", async () => {
         const first = await employee(unassigned);
@@ -196,7 +200,7 @@ test("policy integration", async t => {
         assert.equal((await policy.getDefaultSalaryPolicy(tenant)).id, prior.id);
     });
     await t.test("both policy migrations roll back", async () => {
-        await runner({ ...migration, direction: "down", count: 4 });
+        await runner({ ...migration, direction: "down", count: 9 });
         const result = await pool.query("SELECT to_regclass('salary_policies') AS salary, to_regclass('manager_limit_policies') AS limits");
         assert.deepEqual(result.rows[0], { salary: null, limits: null });
     });

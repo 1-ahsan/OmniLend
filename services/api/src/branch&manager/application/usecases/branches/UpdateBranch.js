@@ -1,30 +1,11 @@
-export default class UpdateBranch {
+import BranchMutation, { check } from "./BranchMutation.js";
 
-    constructor(branchRepository) {
-        this.branchRepository = branchRepository;
-    }
-
-    async execute(branchId, tenantId, branchData) {
-
-        // Check whether branch exists
-        const existingBranch = await this.branchRepository.findById(
-            branchId,
-            tenantId
-        );
-
-        if (!existingBranch) {
-            throw new Error("Branch not found");
-        }
-        console.log("branchData")
-        console.log(branchData)
-
-        // Update branch
-        const updatedBranch = await this.branchRepository.update(
-            branchId,
-            tenantId,
-            branchData
-        );
-
-        return updatedBranch;
+export default class UpdateBranch extends BranchMutation {
+    async execute(branchId, actor, branchData) {
+        return this.mutate(actor, branchId, "updated", client => {
+            check(typeof branchData?.branchName === "string" && branchData.branchName.trim(),
+                400, "Branch name required");
+            return this.branchRepository.update(branchId, actor.tenantId, branchData, client);
+        });
     }
 }

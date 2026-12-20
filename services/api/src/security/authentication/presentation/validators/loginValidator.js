@@ -1,5 +1,5 @@
 export function loginValidator(req, res, next) {
-  const { email, password } = req.body;
+  const { email, password } = req.body ?? {};
 
   if (!email || typeof email !== "string") {
     return res.status(400).json({
@@ -26,7 +26,7 @@ export function loginValidator(req, res, next) {
     });
   }
 
-  if (password.length > 72) {
+  if (Buffer.byteLength(password) > 72) {
     return res.status(400).json({
       success: false,
       message: "Invalid password",

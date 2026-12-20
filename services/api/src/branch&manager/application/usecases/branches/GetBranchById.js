@@ -12,7 +12,7 @@ export default class GetBranchById {
         );
 
         if (!branch) {
-            throw new Error("Branch not found");
+            throw Object.assign(new Error("Branch not found"), { statusCode: 404 });
         }
 
         return branch;
