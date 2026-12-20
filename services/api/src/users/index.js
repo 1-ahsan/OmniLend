@@ -1,4 +1,15 @@
+<<<<<<< ours
 import UserService from './UserService';
+=======
+import { organizationPolicyService } from "../organization-policies/index.js";
+import { auditLogService } from "../shared/audit-loging/index.js";
+import { notificationService } from "../shared/notifications/index.js";
+import { PostgresUnitOfWork } from "../config/PostgresUnitOfWork.js";
+import AccountEvents from "./Application/AccountEvents.js";
+import TemporaryPassword from "./Infrastructure/Security/TemporaryPassword.js";
+import AccountLifecycle from "./Application/usecases/AccountLifecycle.js";
+import {UserService} from './UserService.js';
+>>>>>>> theirs
 
 import CreateUser from './Application/usecases/CreateUser.js';
 import GetUserById from "./Application/usecases/GetUserById.js";
@@ -14,17 +25,32 @@ const createUser = new CreateUser(
     PasswordService
 )
 const getUserById = new GetUserById(
-    PostgresUserRepository
+    postgresUserRepository
 )
 const searchUsers = new SearchUsers(
-    PostgresUserRepository
+    postgresUserRepository
 )
 const deleteUser = new DeleteUser(
-    PostgresUserRepository
+    postgresUserRepository
 )
+<<<<<<< ours
+=======
+const permanentlyDeleteUser = new PermanentlyDeleteUser(
+    postgresUserRepository
+)
+>>>>>>> theirs
+
+export const accountPasswords = passwordService;
+export const accountEvents = new AccountEvents(postgresUserRepository, auditLogService, notificationService);
+const lifecycle = new AccountLifecycle(postgresUserRepository, createUser, passwordService,
+    new TemporaryPassword(), accountEvents, organizationPolicyService, new PostgresUnitOfWork(pool));
 
 export const userService = new UserService(
+<<<<<<< ours
     createUser,
+=======
+    {lifecycle, events: accountEvents, repository: postgresUserRepository,
+>>>>>>> theirs
     getUserById,
     searchUsers,
     deleteUser
