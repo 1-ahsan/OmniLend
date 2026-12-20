@@ -5,7 +5,9 @@ import { modules } from '../src/config/modules'
 
 export default function Placeholder() {
   const { title } = useLocalSearchParams()
-  if (!modules.some(([name]) => name === title)) return <Redirect href="/more" />
+  const item = modules.find(([name]) => name === title)
+  if (!item) return <Redirect href="/more" />
+  if (item[2]) return <Redirect href={item[2]} />
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, padding: 24, backgroundColor: '#f8fafc' }}>
       <Text accessibilityRole="header" className="text-2xl font-bold text-slate-900">{title}</Text>

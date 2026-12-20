@@ -1,7 +1,7 @@
 import { Building2, UserCog, IdCard, Users, Wallet, Package, ScrollText, Settings } from 'lucide-react-native'
 
 export const modules = [
-  ['Branches', Building2],
+  ['Branches', Building2, '/branches'],
   ['Managers', UserCog],
   ['Designations', IdCard],
   ['Employees', Users],

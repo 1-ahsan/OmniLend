@@ -40,6 +40,10 @@ export default function RootLayout() {
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="branches/index" options={{ headerShown: true, title: 'Branches', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="branches/create" options={{ headerShown: true, title: 'Create branch', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="branches/edit" options={{ headerShown: true, title: 'Edit branch', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="branches/[id]" options={{ headerShown: true, title: 'Branch details', headerTintColor: '#0f766e' }} />
           <Stack.Screen name="module" options={{ headerShown: true, title: 'Owner Portal', headerTintColor: '#0f766e' }} />
         </Stack.Protected>
       </Stack>

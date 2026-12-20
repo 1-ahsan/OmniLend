@@ -28,7 +28,7 @@ export async function apiRequest(path, { token, body, ...options } = {}) {
       const message = response.status === 403
         ? 'You do not have permission to perform this action.'
         : result?.message || 'Request failed. Try again.'
-      throw Object.assign(new Error(message), { status: response.status })
+      throw Object.assign(new Error(message), { status: response.status, reason: result?.message })
     }
     return result.data
   } finally {
