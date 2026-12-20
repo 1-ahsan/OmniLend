@@ -1,27 +1,38 @@
-import { restoreSession } from '../modules/auth/session'
+import { apiBase } from '../config/api.js'
+import { checkExpiry, expire, snapshot } from '../modules/auth/session.js'
 
-const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
-
-export async function apiRequest(path, { token = restoreSession()?.accessToken, body, ...options } = {}) {
+export async function apiRequest(path, { token, body, ...options } = {}) {
+  checkExpiry()
+  const session = snapshot().session
+  if (token === undefined) {
+    if (!session || session.mustChangePassword) throw new Error('Sign in to continue.')
+    token = session.accessToken
+  }
   const headers = new Headers(options.headers)
   if (token) headers.set('Authorization', 'Bearer ' + token)
   if (body) headers.set('Content-Type', 'application/json')
 
-  const response = await fetch(base + path, {
-    ...options, headers, body: JSON.stringify(body),
-  }).catch(() => { throw new Error('Unable to reach the server. Try again.') })
-
-  const result = await response.json().catch(() => null)
-  if (!response.ok || !result?.success) {
-    if (response.status === 401 && token) {
-      window.dispatchEvent(new CustomEvent('owner:unauthorized', { detail: token }))
+  const url = apiBase() + path
+  const controller = new AbortController()
+  const cancel = () => controller.abort()
+  if (options.signal?.aborted) cancel()
+  options.signal?.addEventListener('abort', cancel)
+  const timer = setTimeout(cancel, 20000)
+  try {
+    const response = await fetch(url, {
+      ...options, headers, signal: controller.signal, body: JSON.stringify(body),
+    }).catch(() => { throw new Error('Unable to reach the server. Check your connection and try again.') })
+    if (response.status === 401 && token) expire(token)
+    const result = await response.json().catch(() => null)
+    if (!response.ok || !result?.success) {
+      const message = response.status === 403
+        ? 'You do not have permission to perform this action.'
+        : result?.message || 'Request failed. Try again.'
+      throw Object.assign(new Error(message), { status: response.status })
     }
-    const message = response.status === 403
-      ? 'You do not have permission to perform this action.'
-      : result?.message || 'Request failed. Try again.'
-    const error = new Error(message)
-    error.status = response.status
-    throw error
+    return result.data
+  } finally {
+    clearTimeout(timer)
+    options.signal?.removeEventListener('abort', cancel)
   }
-  return result.data
 }

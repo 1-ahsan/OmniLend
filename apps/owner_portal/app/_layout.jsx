@@ -1,0 +1,48 @@
+import '../global.css'
+import { useEffect, useSyncExternalStore } from 'react'
+import { ActivityIndicator, AppState, View } from 'react-native'
+import { Stack } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { checkExpiry, restoreSession, snapshot, subscribe } from '../src/modules/auth/session'
+
+export default function RootLayout() {
+  const { ready, session } = useSyncExternalStore(subscribe, snapshot)
+  useEffect(() => { restoreSession() }, [])
+  useEffect(() => {
+    if (!session) return
+    let timer
+    function schedule() {
+      clearTimeout(timer)
+      checkExpiry()
+      const left = session.expiresAt - Date.now()
+      if (left > 0) timer = setTimeout(schedule, Math.min(left, 2147483647))
+    }
+    schedule()
+    const listener = AppState.addEventListener('change', schedule)
+    return () => {
+      listener.remove()
+      clearTimeout(timer)
+    }
+  }, [session])
+
+  if (!ready) return (
+    <View className="flex-1 items-center justify-center bg-slate-50">
+      <ActivityIndicator size="large" color="#0f766e" accessibilityLabel="Restoring session" />
+    </View>
+  )
+  const signedIn = !!session && !session.mustChangePassword
+  return (
+    <>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="login" />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="module" options={{ headerShown: true, title: 'Owner Portal', headerTintColor: '#0f766e' }} />
+        </Stack.Protected>
+      </Stack>
+    </>
+  )
+}
