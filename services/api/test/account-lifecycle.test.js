@@ -119,7 +119,10 @@ test("account lifecycle", async t => {
         assert.ok(await bcrypt.compare(first.temporaryPassword,row.password_hash));
         assert.ok(row.must_change_password && row.temporary_password_expires_at > new Date());
         const details = await request(path,owner);
-        assert.ok(!/password/i.test(JSON.stringify(details)));
+        const { must_change_password, ...profile } = details;
+        assert.equal(must_change_password, true);
+        assert.ok(!/password/i.test(JSON.stringify(profile)));
+        assert.ok(!JSON.stringify(profile).includes(first.temporaryPassword));
         assert.ok(!JSON.stringify(await userService.getUserById(row.id,tenant)).includes(row.password_hash));
         await login(first.email,initial,401);
         await inbox(new TokenService().generateAccessToken({ id: ownerId, tenantId: tenant, accountType: "tenant_owner" }),401);

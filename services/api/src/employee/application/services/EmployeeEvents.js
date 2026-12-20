@@ -8,7 +8,7 @@ export default class EmployeeEvents {
         const type = "employee."+action;
         const metadata = { important: action !== "updated" };
         const snapshot = e => e && ({ branchId:e.branch_id,designationId:e.designation_id,role:e.role,
-            employmentStatus:e.employment_status,salary:e.salary,
+            employmentStatus:e.employment_status,salary:e.salary,bonus:e.bonus,
             ...(action==="updated" && {cnicChanged:old.cnic!==row.cnic,name:e.name,phone:e.phone,email:e.email,joiningDate:e.joining_date}) });
         await this.audit.log({ ...event,userId:actor.id,action:type,branchId:row.branch_id,
             oldValues:snapshot(old),newValues:{...snapshot(row),...(transfer && {transferId:transfer.id,

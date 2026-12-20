@@ -1,6 +1,18 @@
 import Employee from "../../domain/entities/Employee.js";
 import IEmployeeRepository from "../../domain/repositories/IEmployeeRepository.js";
 
+import { authenticationContext } from "../../../security/authentication/infrastructure/repositories/PostgresAuthRepository.js";
+
+const accountFields = `, account.status AS account_status, account.must_change_password,
+    EXISTS (SELECT 1 ${authenticationContext}
+        AND u.id=account.id AND u.tenant_id=account.tenant_id
+        AND u.employee_id=account.employee_id) AS login_eligible`;
+
+const accountJoin = `LEFT JOIN (users account JOIN roles account_role ON account_role.id=account.role_id)
+    ON account.tenant_id=e.tenant_id AND account.employee_id=e.id AND account.deleted_at IS NULL
+    AND ((e.role='operator' AND account.account_type='tenant_user' AND account_role.name='DATA_OPERATOR')
+      OR (e.role='manager' AND account.account_type='tenant_manager' AND account_role.name='MANAGER'))`;
+
 export default class PostgresEmployeeRepository extends IEmployeeRepository {
     constructor(pool) {
         super();
@@ -8,8 +20,10 @@ export default class PostgresEmployeeRepository extends IEmployeeRepository {
     }
 
     async find(actor, employeeId, client = this.pool, lock = false) {
+        const details = actor.permission === "employee:view" && !lock;
         const { rows } = await client.query(`
-            SELECT e.* FROM employees e
+            SELECT e.* ${details ? accountFields : ""} FROM employees e
+            ${details ? accountJoin : ""}
             JOIN users u ON u.tenant_id=e.tenant_id AND u.id=$3
             JOIN roles r ON r.id=u.role_id
             WHERE e.tenant_id=$1 AND e.id=$2 AND e.role <> 'owner'
@@ -65,7 +79,7 @@ export default class PostgresEmployeeRepository extends IEmployeeRepository {
     async actor(user, permission, client, worker = false) {
         const { rows } = await client.query(`
             SELECT u.id,u.tenant_id AS "tenantId",u.account_type AS "accountType",u.token_version,
-                r.name='OWNER' AS owner,m.branch_id AS "branchId"
+                p.code AS permission,r.name='OWNER' AS owner,m.branch_id AS "branchId"
             FROM users u JOIN roles r ON r.id=u.role_id JOIN tenants t ON t.id=u.tenant_id
             JOIN role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id
             LEFT JOIN employees m ON m.tenant_id=u.tenant_id AND m.id=u.employee_id

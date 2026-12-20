@@ -10,7 +10,7 @@ export default class EmployeeOperation {
         Object.assign(this,dependencies,{action,permission});
     }
 
-    async execute(user, employeeId, input = {}, transferId, legacy = false) {
+    async execute(user, employeeId, input = {}, transferId, legacy = false, project) {
         requireState(user?.tenantId && !user.mustChangePassword,"Access denied",403);
         const data = validate(this.action,input,legacy);
         return this.uow.execute(async c => {
@@ -22,7 +22,8 @@ export default class EmployeeOperation {
                 legacy ? await this.employees.managerForUpdate(a,id(employeeId),c)
                     : await this.employees.getEmployee(a,id(employeeId),c,write);
             if (legacy && !row) data.designationId = await this.employees.managerDesignation(a.tenantId,data.branchId,c);
-            return this.run(a,row,data,c,transferId && id(transferId));
+            const result = await this.run(a,row,data,c,transferId && id(transferId));
+            return project ? project(result, c) : result;
         }).catch(error => {
             if (error.code==="23505") throw Object.assign(new Error("Duplicate employee, account or pending transfer"),{statusCode:409});
             throw error;
