@@ -67,7 +67,7 @@ export async function loadManagers(id, signal, editing = false) {
       id: row.id, name: row.name, phone: row.phone, email: row.email,
       accountStatus: row.account_status ?? null, loginEligible: row.login_eligible === true,
       mustChangePassword: row.must_change_password ?? null,
-      ...(detail && { cnic: row.cnic, salary: row.salary, bonus: row.bonus }),
+      ...(detail && { cnic: row.cnic, salary: row.salary, bonus: row.bonus, role: row.role, designationId: row.designation_id }),
       employment: row.employment_status, joined: row.joining_date?.slice(0, 10),
       designation: row.designation_id ? names?.get(row.designation_id) || 'Designation unavailable' : 'Unresolved',
       branch: assignment(row.branch_id),

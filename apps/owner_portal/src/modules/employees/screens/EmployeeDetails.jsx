@@ -1,3 +1,4 @@
+import Compensation from '../components/Compensation'
 import OperatorAccount from '../components/OperatorAccount'
 import EmployeeEmployment from '../components/EmployeeEmployment'
 import EmployeeTransfers from '../components/EmployeeTransfers'
@@ -81,6 +82,10 @@ export default function EmployeeDetails() {
           <Section title="Employment">
             <Text className="font-semibold text-teal-800">{categories[person.role]} · {person.employment}</Text>
             <Text>Joined · {person.joined || 'Unavailable'}</Text>
+          </Section>
+          <Section title="Compensation">
+            <Compensation key={person.id} person={person} state={state} designation={designation(person.designationId)}
+              branch={branch(person.branchId).name} busy={busy} lock={lock} unlock={unlock} />
           </Section>
           <Section title={person.employment === 'terminated' ? 'Rehire' : 'Employment actions'}>
             <EmployeeEmployment key={[person.id, person.employment, person.role, person.branchId, person.designationId].join()}

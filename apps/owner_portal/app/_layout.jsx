@@ -55,6 +55,7 @@ export default function RootLayout() {
           <Stack.Screen name="employees/index" options={{ headerShown: true, title: 'Employees', headerTintColor: '#0f766e' }} />
           <Stack.Screen name="employees/create" options={{ headerShown: true, title: 'Create employee', headerTintColor: '#0f766e' }} />
           <Stack.Screen name="employees/edit" options={{ headerShown: true, title: 'Edit employee', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="employees/salary-history" options={{ headerShown: true, title: 'Salary History', headerTintColor: '#0f766e' }} />
           <Stack.Screen name="employees/[id]" options={{ headerShown: true, title: 'Employee details', headerTintColor: '#0f766e' }} />
           <Stack.Screen name="organization-policies/index" options={{ headerShown: true, title: "Organization Policies", headerTintColor: "#0f766e" }} />
           <Stack.Screen name="organization-policies/manager-limits" options={{ headerShown: true, title: "Manager Capacity Policies", headerTintColor: "#0f766e" }} />

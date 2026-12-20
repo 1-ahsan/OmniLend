@@ -1,3 +1,4 @@
+import Compensation from '../../employees/components/Compensation'
 import AccountActions from '../components/AccountActions'
 import BranchAssignment from '../components/BranchAssignment'
 import EmploymentActions from '../components/EmploymentActions'
@@ -89,6 +90,10 @@ export default function ManagerDetails() {
           </Section>
           <Section title="Account Management">
             <AccountActions manager={manager} disabled={actions.disabled} onAction={actions.lifecycle} />
+          </Section>
+          <Section title="Compensation">
+            <Compensation key={manager.id} person={manager} state={state} designation={manager.designation}
+              branch={manager.branch.name} busy={actions.busy} lock={actions.lockSalary} unlock={actions.release} />
           </Section>
           <Section title="Branch assignment">
             <Text className="font-medium text-slate-600">Current branch</Text>

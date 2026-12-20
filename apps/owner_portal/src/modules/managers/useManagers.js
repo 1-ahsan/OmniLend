@@ -118,6 +118,12 @@ export function useManagerActions(manager, state) {
 
   return {
     busy, disabled, presentation, release,
+    lockSalary() {
+      if (disabled || locked.current) return false
+      locked.current = true
+      setBusy('salary')
+      return true
+    },
     lifecycle: (action, reason) => run(action, () => changeManagerLifecycle(manager.id, action, reason)),
     assign: (action, target, reason) => run(action, () => changeAssignment(manager.id, action, target, reason),
       action === 'cancel' ? null : target),
