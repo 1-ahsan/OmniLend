@@ -23,6 +23,8 @@ const context = `
         ))
       )`;
 
+export { context as authenticationContext };
+
 export class PostgresAuthRepository {
     async findByEmail(email) {
         const { rows } = await pool.query(`

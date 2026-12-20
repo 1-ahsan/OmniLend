@@ -134,7 +134,10 @@ test("policy integration", async t => {
     });
     await t.test("manager salary preserved and flagged, changes constrained", async () => {
         await post(salaries, { ...range, designationId: managerRole.id });
-        const row = await update("/manager/" + managerId, { name: "Updated" });
+        const updated = await update("/manager/" + managerId, { name: "Updated" });
+        assert.equal(updated.name, "Updated");
+        assert.ok(!("salary" in updated));
+        const row = await api(owner, "/manager/" + managerId);
         assert.equal(row.salary, "2.00");
         assert.equal(await policy.salaryViolation(tenant, managerRole.id, row.salary), "below_minimum");
         const flags = await policy.listManagerSalaryViolations(tenant);
