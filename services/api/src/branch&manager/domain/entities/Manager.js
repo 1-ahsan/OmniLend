@@ -4,6 +4,7 @@ export class Manager {
         id = null,
         tenantId,
         branchId = null,
+        designationId,
         name,
         phone = null,
         cnic = null,
@@ -17,6 +18,7 @@ export class Manager {
         this.id = id;
         this.tenantId = tenantId;
         this.branchId = branchId;
+        this.designationId = designationId;
         this.name = name;
         this.phone = phone;
         this.cnic = cnic;

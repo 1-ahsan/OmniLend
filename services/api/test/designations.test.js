@@ -27,9 +27,9 @@ test("designation integration", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "(016|019|020|021|022|023)_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|018|019|020|021|022|023)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|018|019|020|021|022|023|024|025|026|027)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -47,20 +47,22 @@ test("designation integration", async t => {
 
     async function account(tenantId, accountType, role, branchId) {
         const id = randomUUID();
-        const employee = role === "MANAGER" ? randomUUID() : null;
-        if (employee) await pool.query(`INSERT INTO employees(id,tenant_id,branch_id,name,role)
-            VALUES ($1,$2,$3,'Manager','manager')`, [employee, tenantId, branchId]);
+        const employee = ["MANAGER", "DATA_OPERATOR"].includes(role) ? randomUUID() : null;
+        if (employee) await pool.query(`INSERT INTO employees(id,tenant_id,branch_id,name,role,designation_id)
+            SELECT $1,$2,$3,'Staff',$4::varchar,d.id FROM employee_designations d
+            WHERE d.tenant_id=$2 AND d.system_code=CASE WHEN $4::varchar='manager'
+                THEN 'BRANCH_MANAGER' ELSE 'DATA_OPERATOR' END`, [employee, tenantId, branchId, role === "MANAGER" ? "manager" : "operator"]);
         await pool.query(`INSERT INTO users(id,tenant_id,email,password_hash,account_type,role_id,employee_id)
             SELECT $1,$2,$3,'unused',$4,id,$6 FROM roles WHERE name = $5`,
             [id,tenantId,id + "@example.test",accountType,role,employee]);
-        return { id, tenantId, accountType };
+        return { id, tenantId, accountType, token_version: 0, purpose: "access" };
     }
     const owner = await account(tenant, "tenant_owner", "OWNER");
     const outsider = await account(other, "tenant_owner", "OWNER");
     const manager = await account(tenant, "tenant_manager", "MANAGER", branch);
     const unassigned = await account(tenant, "tenant_manager", "MANAGER", null);
     const admin = await account(null, "platform_admin", "SUPER_ADMIN");
-    const operator = await account(tenant, "tenant_user", "DATA_OPERATOR");
+    const operator = await account(tenant, "tenant_user", "DATA_OPERATOR", branch);
     async function api(user, path = "", method = "GET", body, status = 200) {
         const response = await fetch(base + path, { method, body: JSON.stringify(body),
             headers: { Authorization: "Bearer " + new TokenService().generateAccessToken(user),
@@ -146,7 +148,7 @@ test("designation integration", async t => {
         assert.deepEqual(await counts(), before);
     });
     await t.test("rollback migration 018 only", async () => {
-        await runner({ ...migration, direction: "down", count: 1 });
+        await runner({ ...migration, direction: "down", count: 10 });
         assert.equal((await pool.query("SELECT to_regclass('employee_designations') AS d")).rows[0].d, null);
     });
 });

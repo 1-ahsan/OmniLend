@@ -34,7 +34,6 @@ export default class UpdateTenant {
 
         const validation = TenantValidator.validateCreateTenant(data);
         
-                console.log(data)
         
                 if (!validation.isValid) {
                     throw new Error(JSON.stringify(validation.errors));

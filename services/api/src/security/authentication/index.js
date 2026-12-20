@@ -1,3 +1,7 @@
+import { pool } from "../../config/database.js";
+import { PostgresUnitOfWork } from "../../config/PostgresUnitOfWork.js";
+import { accountEvents, accountPasswords } from "../../users/index.js";
+import { ChangePassword } from "./application/use-cases/ChangePassword.js";
 import { PostgresAuthRepository } from "./infrastructure/repositories/PostgresAuthRepository.js";
 
 import { PasswordService } from "./infrastructure/security/PasswordService.js";
@@ -30,11 +34,11 @@ const loginUser = new LoginUser({
 
 
 // Presentation
-const authController = new AuthController(loginUser);
+const changePassword = new ChangePassword(authRepository, accountPasswords, tokenService,
+  new PostgresUnitOfWork(pool), accountEvents);
+const authController = new AuthController(loginUser, changePassword);
 
 
-// Export routes
-export const authRoutes = createAuthRoutes(authController);
-
-// Expoet middlewares
-export const authenticate = authenticateToken(tokenService);
+export const authenticate = authenticateToken(tokenService, authRepository);
+const restricted = authenticateToken(tokenService, authRepository, true);
+export const authRoutes = createAuthRoutes(authController, authenticate, restricted);

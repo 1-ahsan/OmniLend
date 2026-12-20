@@ -9,8 +9,6 @@ export default class CreateAuditLog {
 
         this.validate(auditLog);
 
-        console.log("createAuditLog is tuning")
-        console.log(typeof(auditLogRepository))
 
         return await this.auditLogRepository.create(
             auditLog,
@@ -25,7 +23,9 @@ export default class CreateAuditLog {
         }
 
         const requiredFields = [
-            'tenantId',
+            ...(auditLog.tenantId === null && auditLog.entityType === "platform_account"
+                && auditLog.action === "account.password_changed" && auditLog.userId === auditLog.entityId
+                ? [] : ["tenantId"]),
             'action',
             'entityType',
             'entityId'

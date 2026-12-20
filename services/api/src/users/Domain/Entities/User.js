@@ -16,7 +16,7 @@ export default class User {
         this.tenantId = tenantId;
         this.employeeId = employeeId;
         this.email = email;
-        this.passwordHash = passwordHash;
+        if (passwordHash !== undefined) this.passwordHash = passwordHash;
         this.accountType = accountType;
         this.roleId = roleId;
         this.status = status;

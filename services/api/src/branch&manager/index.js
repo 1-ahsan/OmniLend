@@ -15,16 +15,15 @@ import PostgresBranchRepository from './infrastructure/repositories/PostgresBran
 import { pool } from '../config/database.js';
 
 
-import { organizationPolicyService } from "../organization-policies/index.js";
+import { employeeOperations } from "../employee/index.js";
 import { createManagerRoutes } from "./presentation/routers/managerRouter.js";
 import ManagerController from "./presentation/controllers/managerController.js"
 
 import CreateManager from "./application/usecases/manager/CreateManager.js";
-import {DeleteManager} from "./application/usecases/manager/DeleteManager.js"
+import ManagerLifecycle from "./application/usecases/manager/ManagerLifecycle.js"
 import {GetAllManagers} from "./application/usecases/manager/GetAllMAnagers.js"
 import {GetManagerById} from "./application/usecases/manager/GetManagerById.js"
 import {UpdateManager} from "./application/usecases/manager/UpdateManager.js"
-import { userService } from '../users/index.js';
 
 import {PostgresManagerRepository} from "./infrastructure/repositories/PostgresManagerRepository.js";
 
@@ -77,34 +76,21 @@ const branchController = new BranchController(
 
 // -------- manager --------
 
-const createManager = new CreateManager(
-    postgresManagerRepository,
-    postgresUnitOfWork,
-    userService,
-    organizationPolicyService
-)
-const deleteManager = new DeleteManager(
-    postgresManagerRepository
-)
+const createManager = new CreateManager(employeeOperations.create);
+const managerLifecycle = new ManagerLifecycle(employeeOperations);
 const getAllManagers = new GetAllManagers(
     postgresManagerRepository
 )
 const getManagerById = new GetManagerById(
     postgresManagerRepository
 )
-const updateManager = new UpdateManager(
-    postgresManagerRepository,
-    postgresUnitOfWork,
-    organizationPolicyService
-)
-
-
+const updateManager = new UpdateManager(employeeOperations.update);
 const managerController = new ManagerController(
     createManager,
     getManagerById,
     getAllManagers,
     updateManager,
-    deleteManager
+    managerLifecycle
 )
 
 

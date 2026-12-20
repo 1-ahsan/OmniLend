@@ -27,7 +27,7 @@ test("notification integration", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "(016|018|019|020|021|022|023)_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
     };
     await runner({ ...migration, direction: "up" });
     ({ pool } = await import("../src/config/database.js"));
@@ -40,16 +40,23 @@ test("notification integration", async t => {
     await pool.query(`INSERT INTO tenants (id, business_name, owner_name)
         VALUES ($1,'One','A'), ($2,'Two','B')`, [tenant, other]);
 
-    async function account(tenantId, accountType, role) {
+    const branch = randomUUID();
+    await pool.query("INSERT INTO branches(id,tenant_id,branch_name,code) VALUES ($1,$2,'First','A')", [branch,tenant]);
+    async function account(tenantId, accountType, role, branchId) {
         const id = randomUUID();
-        await pool.query(`INSERT INTO users(id, tenant_id, email, password_hash, account_type, role_id)
-            SELECT $1, $2, $3, 'unused', $4, id FROM roles WHERE name = $5`,
-            [id, tenantId, id + "@example.test", accountType, role]);
-        return { id, tenantId, accountType };
+        const employee = ["MANAGER", "DATA_OPERATOR"].includes(role) ? randomUUID() : null;
+        if (employee) await pool.query(`INSERT INTO employees(id,tenant_id,branch_id,name,role,designation_id)
+            SELECT $1,$2,$3,'Staff',$4::varchar,d.id FROM employee_designations d
+            WHERE d.tenant_id=$2 AND d.system_code=CASE WHEN $4::varchar='manager'
+                THEN 'BRANCH_MANAGER' ELSE 'DATA_OPERATOR' END`, [employee, tenantId, branchId, role === "MANAGER" ? "manager" : "operator"]);
+        await pool.query(`INSERT INTO users(id,tenant_id,email,password_hash,account_type,role_id,employee_id)
+            SELECT $1,$2,$3,'unused',$4,id,$6 FROM roles WHERE name = $5`,
+            [id,tenantId,id + "@example.test",accountType,role,employee]);
+        return { id, tenantId, accountType, token_version: 0, purpose: "access" };
     }
     const owner = await account(tenant, "tenant_owner", "OWNER");
     const manager = await account(tenant, "tenant_manager", "MANAGER");
-    const operator = await account(tenant, "tenant_user", "DATA_OPERATOR");
+    const operator = await account(tenant, "tenant_user", "DATA_OPERATOR", branch);
     const outsider = await account(other, "tenant_owner", "OWNER");
     const admin = await account(null, "platform_admin", "SUPER_ADMIN");
     const secondAdmin = await account(null, "platform_admin", "SUPER_ADMIN");
@@ -122,7 +129,7 @@ test("notification integration", async t => {
         assert.equal(await count(admin), 1);
     });
     await t.test("migration rollback", async () => {
-        await runner({ ...migration, direction: "down", count: 1 });
+        await runner({ ...migration, direction: "down", count: 11 });
         assert.equal((await pool.query("SELECT to_regclass('notifications') AS relation")).rows[0].relation, null);
     });
 });

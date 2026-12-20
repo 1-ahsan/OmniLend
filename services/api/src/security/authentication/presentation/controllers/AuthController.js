@@ -1,11 +1,19 @@
 export class AuthController {
 
-  constructor(loginUser) {
+  constructor(loginUser, changePassword) {
+    this.changePassword = changePassword;
     this.loginUser = loginUser;
   }
 
+  change = async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const data = await this.changePassword.execute(req.user, req.body ?? {});
+    res.json({ success: true, message: "Password changed", data });
+  };
+
   login = async (req, res, next) => {
     try {
+      res.set("Cache-Control", "no-store");
       const { email, password } = req.body;
 
       const result = await this.loginUser.execute({
