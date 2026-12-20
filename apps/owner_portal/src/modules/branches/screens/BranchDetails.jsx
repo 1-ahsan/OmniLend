@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import BranchActions from '../components/BranchActions'
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
-import { Pencil } from 'lucide-react-native'
+import { Pencil, ChevronRight } from 'lucide-react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { BranchFeedback, BranchHeading } from '../components/BranchInfo'
+import { validId } from '../services/branchService'
 import { useBranches } from '../useBranches'
 
 function timestamp(value) {
@@ -33,7 +34,16 @@ function Details({ branch, disabled }) {
       </Pressable>}
       <View className="mt-4 border-t border-slate-100 pt-3">
         <Text className="font-medium text-slate-500">Assigned manager</Text>
-        <Text className="mt-1 text-base text-slate-900">{branch.manager}</Text>
+        {branch.assignedManagers?.length ? branch.assignedManagers.map(person =>
+          validId(person.id) ? (
+            <Pressable accessibilityRole="link" disabled={disabled} key={person.id}
+              onPress={() => router.navigate({ pathname: '/managers/[id]', params: { id: person.id } })}
+              className="flex-row items-center gap-2 py-3">
+              <Text className="flex-1 text-base font-semibold text-teal-700">{person.name}</Text>
+              <ChevronRight size={18} color="#0f766e" />
+            </Pressable>
+          ) : <Text key={person.name}>{person.name}</Text>
+        ) : <Text className="mt-1 text-base text-slate-900">{branch.manager}</Text>}
       </View>
       {fields.map(([label, value]) => (
         <View key={label} className="mt-4 gap-1 border-t border-slate-100 pt-3">
