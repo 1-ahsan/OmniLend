@@ -58,6 +58,9 @@ export default function RootLayout() {
           <Stack.Screen name="employees/[id]" options={{ headerShown: true, title: 'Employee details', headerTintColor: '#0f766e' }} />
           <Stack.Screen name="organization-policies/index" options={{ headerShown: true, title: "Organization Policies", headerTintColor: "#0f766e" }} />
           <Stack.Screen name="organization-policies/manager-limits" options={{ headerShown: true, title: "Manager Capacity Policies", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="organization-policies/configure-bonus" options={{ headerShown: true, title: "Configure Bonus Policy", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="organization-policies/bonus" options={{ headerShown: true, title: "Bonus Policies", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="organization-policies/bonus-details" options={{ headerShown: true, title: "Bonus policy details", headerTintColor: "#0f766e" }} />
           <Stack.Screen name="organization-policies/holidays" options={{ headerShown: true, title: "Holidays", headerTintColor: "#0f766e" }} />
           <Stack.Screen name="organization-policies/holiday-details" options={{ headerShown: true, title: "Holiday details", headerTintColor: "#0f766e" }} />
           <Stack.Screen name="organization-policies/add-holiday" options={{ headerShown: true, title: "Add Holiday", headerTintColor: "#0f766e" }} />
