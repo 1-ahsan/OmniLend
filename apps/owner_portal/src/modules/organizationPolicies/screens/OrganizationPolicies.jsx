@@ -1,9 +1,10 @@
 import { Pressable, Text, View } from 'react-native'
 import { router } from 'expo-router'
-import { ChevronRight, Wallet } from 'lucide-react-native'
+import { ChevronRight, Users, Wallet } from 'lucide-react-native'
 
 const policies = [
   ['Salary Policies', Wallet, '/organization-policies/salary'],
+  ['Manager Capacity Policies', Users, '/organization-policies/manager-limits'],
 ]
 
 export default function OrganizationPolicies() {
