@@ -1,6 +1,9 @@
 <<<<<<< ours
+<<<<<<< ours
 import UserService from './UserService';
 =======
+=======
+>>>>>>> theirs
 import { organizationPolicyService } from "../organization-policies/index.js";
 import { auditLogService } from "../shared/audit-loging/index.js";
 import { notificationService } from "../shared/notifications/index.js";
@@ -45,9 +48,18 @@ export const accountEvents = new AccountEvents(postgresUserRepository, auditLogS
 const lifecycle = new AccountLifecycle(postgresUserRepository, createUser, passwordService,
     new TemporaryPassword(), accountEvents, organizationPolicyService, new PostgresUnitOfWork(pool));
 
+export const accountPasswords = passwordService;
+export const accountEvents = new AccountEvents(postgresUserRepository, auditLogService, notificationService);
+const lifecycle = new AccountLifecycle(postgresUserRepository, createUser, passwordService,
+    new TemporaryPassword(), accountEvents, organizationPolicyService, new PostgresUnitOfWork(pool));
+
 export const userService = new UserService(
 <<<<<<< ours
+<<<<<<< ours
     createUser,
+=======
+    {lifecycle, events: accountEvents, repository: postgresUserRepository,
+>>>>>>> theirs
 =======
     {lifecycle, events: accountEvents, repository: postgresUserRepository,
 >>>>>>> theirs

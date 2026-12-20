@@ -15,9 +15,12 @@ export default class UserService {
     }
 
 <<<<<<< ours
+<<<<<<< ours
     async createUser(userData) {
         return await this.createUserUseCase.execute(userData);
 =======
+=======
+>>>>>>> theirs
     async createUser(userData, client, actor) {
         if (userData.roleName !== "OWNER" || actor?.accountType !== "platform_admin" || !client) {
             throw Object.assign(new Error("Authorized tenant creation required"), { statusCode: 403 });
@@ -71,6 +74,9 @@ export default class UserService {
 
     async invalidateSessions(actor, employeeId, client) {
         return this.lifecycle.execute(actor, employeeId, "invalidate-sessions", null, client);
+<<<<<<< ours
+>>>>>>> theirs
+=======
 >>>>>>> theirs
     }
 

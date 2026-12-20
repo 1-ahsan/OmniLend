@@ -260,4 +260,7 @@ export default class PostgresUserRepository extends IUserRepository {
         return rows.map(row => row.id);
     }
 }
+<<<<<<< ours
+>>>>>>> theirs
+=======
 >>>>>>> theirs
