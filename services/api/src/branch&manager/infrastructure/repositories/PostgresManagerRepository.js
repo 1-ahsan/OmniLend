@@ -21,11 +21,12 @@ export class PostgresManagerRepository {
                 salary,
                 bonus,
                 employment_status,
-                joining_date
+                joining_date,
+                designation_id
             )
             VALUES (
                 $1, $2, $3, $4, $5, $6,
-                'manager', $7, $8, $9, $10
+                'manager', $7, $8, $9, $10, $11
             )
             RETURNING *;
         `;
@@ -40,7 +41,8 @@ export class PostgresManagerRepository {
             manager.salary,
             manager.bonus,
             manager.employmentStatus,
-            manager.joiningDate
+            manager.joiningDate,
+            manager.designationId
         ];
 
         const result = await client.query(query, values);
@@ -49,7 +51,7 @@ export class PostgresManagerRepository {
     }
 
 
-    async findById(managerId, tenantId, client = this.pool) {
+    async findById(managerId, tenantId, client = this.pool, lock = false) {
 
         const query = `
             SELECT *
@@ -57,7 +59,7 @@ export class PostgresManagerRepository {
             WHERE id = $1
             AND tenant_id = $2
             AND role = 'manager'
-            LIMIT 1;
+            LIMIT 1 ${lock ? "FOR UPDATE" : ""};
         `;
 
         const values = [managerId, tenantId];
@@ -97,10 +99,9 @@ export class PostgresManagerRepository {
                 cnic = $4,
                 salary = $5,
                 bonus = $6,
-                employment_status = $7,
-                joining_date = $8
-            WHERE id = $9
-            AND tenant_id = $10
+                joining_date = $7
+            WHERE id = $8
+            AND tenant_id = $9
             AND role = 'manager'
             RETURNING *;
         `;
@@ -112,7 +113,6 @@ export class PostgresManagerRepository {
             manager.cnic,
             manager.salary,
             manager.bonus,
-            manager.employmentStatus,
             manager.joiningDate,
             managerId,
             tenantId
@@ -123,24 +123,11 @@ export class PostgresManagerRepository {
         return result.rows[0] || null;
     }
 
-    async delete(managerId, tenantId, client = this.pool) {
-
-        const query = `
-            DELETE FROM employees
-            WHERE id = $1
-            AND tenant_id = $2
-            AND role = 'manager'
-            RETURNING *;
-        `;
-
-        const result = await client.query(query, [
-            managerId,
-            tenantId
-        ]);
-
-        return result.rows[0] || null;
+    async changeStatus(managerId, tenantId, status, client) {
+        const { rows } = await client.query(`
+            UPDATE employees SET employment_status=$3
+            WHERE id=$1 AND tenant_id=$2 AND role='manager'
+            AND employment_status <> 'terminated' RETURNING *`, [managerId, tenantId, status]);
+        return rows[0];
     }
-
-
-
 }

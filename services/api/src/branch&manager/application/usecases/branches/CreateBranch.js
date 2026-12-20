@@ -17,7 +17,6 @@ export class CreateBranch {
 
         return await this.unitOfWork.execute(async (client) => {
 
-            console.log("runing")
             // 1. Retrieve and lock tenant.
             const tenant =
                 await this.tenantService.getTenantDetails(
@@ -30,7 +29,6 @@ export class CreateBranch {
                 error.statusCode = 404;
                 throw error;
             }
-            console.log(tenant)
 
             // 2. Retrieve package configuration.
             const packageConfig =
@@ -68,8 +66,6 @@ export class CreateBranch {
                 tenantId
             });
 
-            console.log("branch")
-            console.log(branch)
 
             // 6. Save branch.
             return await this.branchRepository.create(

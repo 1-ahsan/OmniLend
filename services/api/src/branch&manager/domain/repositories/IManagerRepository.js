@@ -4,7 +4,7 @@ export class IManagerRepository {
         throw new Error("Method 'create()' must be implemented.");
     }
 
-    async findById(managerId, tenantId, client) {
+    async findById(managerId, tenantId, client, lock = false) {
         throw new Error("Method 'findById()' must be implemented.");
     }
 
@@ -16,7 +16,7 @@ export class IManagerRepository {
         throw new Error("Method 'update()' must be implemented.");
     }
 
-    async softDelete(managerId, tenantId, client) {
-        throw new Error("Method 'softDelete()' must be implemented.");
+    async changeStatus(managerId, tenantId, status, client) {
+        throw new Error("Method 'changeStatus()' must be implemented.");
     }
 }

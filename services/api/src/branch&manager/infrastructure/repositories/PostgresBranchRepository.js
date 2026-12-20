@@ -8,8 +8,6 @@ export default class PostgresBranchRepository extends IBranchRepository {
     }
 
     async create(branch, client = this.pool) {
-        console.log("branch")
-        console.log(branch)
         const query = `
             INSERT INTO branches (
                 tenant_id,
@@ -122,7 +120,6 @@ export default class PostgresBranchRepository extends IBranchRepository {
             AND tenant_id = $7
             RETURNING *;
         `;
-        console.log(branch)
 
         const values = [
             branch.branchName,
@@ -182,7 +179,6 @@ export default class PostgresBranchRepository extends IBranchRepository {
             tenantId
         ]);
 
-        console.log("Soft delete result:", result.rows);
 
         return result.rows[0] || null;
     }
@@ -208,7 +204,7 @@ export default class PostgresBranchRepository extends IBranchRepository {
                         FROM employees e
                         WHERE e.tenant_id = b.tenant_id
                         AND e.branch_id = b.id
-                        AND e.role = 'manager'
+                        AND e.role = 'manager' AND e.employment_status = 'active'
                     )
                 ) AS unassigned_branches,
 
@@ -219,7 +215,7 @@ export default class PostgresBranchRepository extends IBranchRepository {
                         ON assigned_branch.id = e.branch_id
                         AND assigned_branch.tenant_id = e.tenant_id
                     WHERE e.tenant_id = $1
-                    AND e.role = 'manager'
+                    AND e.role = 'manager' AND e.employment_status = 'active'
                     AND assigned_branch.deleted_at IS NULL
                 ) AS assigned_managers
 

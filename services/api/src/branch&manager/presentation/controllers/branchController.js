@@ -22,8 +22,6 @@ export class BranchController {
     // CREATE TENANT
     create = async (req, res, next) => {
         try {
-            console.log("body")
-            console.log(req.body)
             const branch = await this.createBranch.execute(req.body, req.user.tenantId);
 
             return res.status(201).json({
@@ -81,8 +79,6 @@ export class BranchController {
             const branchId = req.params.id;
             const tenantId = req.user.tenantId;
 
-            console.log("body")
-            console.log(req.body)
             const updatedBranch = await this.updateBranch.execute(
                 branchId,
                 tenantId,

@@ -15,8 +15,6 @@ export default class UpdateBranch {
         if (!existingBranch) {
             throw new Error("Branch not found");
         }
-        console.log("branchData")
-        console.log(branchData)
 
         // Update branch
         const updatedBranch = await this.branchRepository.update(
