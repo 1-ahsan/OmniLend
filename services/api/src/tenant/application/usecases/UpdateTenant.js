@@ -29,6 +29,16 @@ export default class UpdateTenant {
             }
         }
 
+<<<<<<< ours
+=======
+        const validation = TenantValidator.validateCreateTenant(data);
+        
+        
+                if (!validation.isValid) {
+                    throw new Error(JSON.stringify(validation.errors));
+                }
+
+>>>>>>> theirs
         return await this.tenantRepository.update(id, data);
     }
 }

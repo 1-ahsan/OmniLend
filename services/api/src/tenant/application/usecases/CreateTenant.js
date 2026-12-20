@@ -6,12 +6,14 @@ export default class CreateTenant {
         this.tenantRepository = tenantRepository;
     }
 
-    async execute(data) {
+    async execute(data, actor) {
+        if (actor?.accountType !== "platform_admin") {
+            throw Object.assign(new Error("Platform access required"), { statusCode: 403 });
+        }
 
         // Validate input
         const validation = TenantValidator.validateCreateTenant(data);
 
-        console.log(data)
 
         if (!validation.isValid) {
             throw new Error(JSON.stringify(validation.errors));
@@ -33,7 +35,25 @@ export default class CreateTenant {
 
         const tenant = new Tenant(data);
 
+<<<<<<< ours
         return await this.tenantRepository.create(tenant);
+=======
+        // return await this.tenantRepository.create(tenant);
+
+        // Start transaction
+        return await this.unitOfWork.execute(async (client) => {
+
+            // Create tenant
+            const tenant = await this.tenantRepository.create(
+                new Tenant(data),
+                client
+            );
+
+            const credentials = await this.userService.createUser({
+                tenantId: tenant.id, email: tenant.email, roleName: "OWNER"
+            }, client, actor);
+            return { ...tenant, ...credentials };
+        });
+>>>>>>> theirs
     }
 }
-
