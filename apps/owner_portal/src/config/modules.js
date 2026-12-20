@@ -3,7 +3,7 @@ import { Building2, UserCog, IdCard, Users, Wallet, Package, ScrollText, Setting
 export const modules = [
   ['Branches', Building2, '/branches'],
   ['Managers', UserCog],
-  ['Designations', IdCard],
+  ['Designations', IdCard, '/designations'],
   ['Employees', Users],
   ['Salary & Bonuses', Wallet],
   ['Products & Installment Plans', Package],

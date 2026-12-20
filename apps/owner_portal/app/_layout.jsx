@@ -44,6 +44,10 @@ export default function RootLayout() {
           <Stack.Screen name="branches/create" options={{ headerShown: true, title: 'Create branch', headerTintColor: '#0f766e' }} />
           <Stack.Screen name="branches/edit" options={{ headerShown: true, title: 'Edit branch', headerTintColor: '#0f766e' }} />
           <Stack.Screen name="branches/[id]" options={{ headerShown: true, title: 'Branch details', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="designations/index" options={{ headerShown: true, title: 'Designations', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="designations/create" options={{ headerShown: true, title: 'Create designation', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="designations/edit" options={{ headerShown: true, title: 'Edit designation', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="designations/[id]" options={{ headerShown: true, title: 'Designation details', headerTintColor: '#0f766e' }} />
           <Stack.Screen name="module" options={{ headerShown: true, title: 'Owner Portal', headerTintColor: '#0f766e' }} />
         </Stack.Protected>
       </Stack>
