@@ -4,7 +4,7 @@ export const modules = [
   ['Branches', Building2, '/branches'],
   ['Managers', UserCog, '/managers'],
   ['Designations', IdCard, '/designations'],
-  ['Employees', Users],
+  ['Employees', Users, '/employees'],
   ['Salary & Bonuses', Wallet],
   ['Products & Installment Plans', Package],
   ['Audit Logs', ScrollText],

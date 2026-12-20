@@ -52,6 +52,10 @@ export default function RootLayout() {
           <Stack.Screen name="designations/create" options={{ headerShown: true, title: 'Create designation', headerTintColor: '#0f766e' }} />
           <Stack.Screen name="designations/edit" options={{ headerShown: true, title: 'Edit designation', headerTintColor: '#0f766e' }} />
           <Stack.Screen name="designations/[id]" options={{ headerShown: true, title: 'Designation details', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="employees/index" options={{ headerShown: true, title: 'Employees', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="employees/create" options={{ headerShown: true, title: 'Create employee', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="employees/edit" options={{ headerShown: true, title: 'Edit employee', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="employees/[id]" options={{ headerShown: true, title: 'Employee details', headerTintColor: '#0f766e' }} />
           <Stack.Screen name="module" options={{ headerShown: true, title: 'Owner Portal', headerTintColor: '#0f766e' }} />
         </Stack.Protected>
       </Stack>
