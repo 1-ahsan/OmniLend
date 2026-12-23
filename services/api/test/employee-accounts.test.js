@@ -28,7 +28,11 @@ test("employee accounts", async t => {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
         migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
     };
+<<<<<<< Updated upstream
     await runner({ ...migration, direction: "up", ignorePattern: "(016|024|025|026|027)_.*" });
+=======
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|024|025|026|027|028|029|030|031)_.*" });
+>>>>>>> Stashed changes
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(

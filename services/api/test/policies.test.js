@@ -202,8 +202,73 @@ test("policy integration", async t => {
         assert.deepEqual(await counts(), before);
         assert.equal((await policy.getDefaultSalaryPolicy(tenant)).id, prior.id);
     });
+<<<<<<< Updated upstream
     await t.test("both policy migrations roll back", async () => {
         await runner({ ...migration, direction: "down", count: 9 });
+=======
+    await t.test("028 backfills only linked history and restores immutable records", async () => {
+        await runner({ ...migration, direction:"down", count:4 });
+        await pool.query(`INSERT INTO employee_salary_history(tenant_id,employee_id,new_salary,reason)
+            VALUES ($1,$2,2,'migration_baseline')`,[tenant,managerId]);
+        await pool.query(`WITH inserted AS (
+            INSERT INTO attendance_policies(tenant_id,created_by,timezone,office_start,office_end,grace_minutes,effective_from)
+            VALUES ($1,$2,'Asia/Karachi','09:00','17:00',10,current_date) RETURNING tenant_id,id
+        ) INSERT INTO attendance_policy_working_days(tenant_id,attendance_policy_id,day_of_week)
+          SELECT tenant_id,id,1 FROM inserted`, [tenant,owner.id]);
+        const snapshot = async () => (await pool.query(`SELECT
+            (SELECT jsonb_agg(to_jsonb(p)-ARRAY['reset_mode','cancelled_at','original_effective_to'] ORDER BY id)
+             FROM salary_policies p) salaries,
+            (SELECT jsonb_agg(to_jsonb(p)-ARRAY['reset_mode','cancelled_at','original_effective_to'] ORDER BY id)
+             FROM manager_limit_policies p) limits,
+            (SELECT jsonb_agg(to_jsonb(p)-ARRAY['reset_mode','cancelled_at','original_effective_to'] ORDER BY id)
+             FROM attendance_policies p) attendance,
+            (SELECT jsonb_agg(to_jsonb(h)-'policy_source' ORDER BY id) FROM employee_salary_history h) history`)).rows[0];
+        const before = await snapshot();
+        for (const records of Object.values(before)) assert.ok(records.length);
+        await runner({ ...migration, direction:"up" });
+        assert.deepEqual(await snapshot(), before);
+        const {rows} = await pool.query(`SELECT h.policy_source,h.salary_policy_id,p.designation_id
+            FROM employee_salary_history h LEFT JOIN salary_policies p
+            ON p.tenant_id=h.tenant_id AND p.id=h.salary_policy_id`);
+        assert.ok(rows.some(h=>h.salary_policy_id));
+        assert.ok(rows.some(h=>!h.salary_policy_id));
+        for (const h of rows) assert.equal(h.policy_source,
+            h.salary_policy_id ? (h.designation_id ? "designation" : "tenant") : null);
+        await assert.rejects(pool.query("UPDATE employee_salary_history SET reason='rewrite'"),{code:"23514"});
+    });
+    await t.test("upgraded schema rejects foreign salary references and overlapping ranges", async () => {
+        await assert.rejects(pool.query(`INSERT INTO employee_salary_history
+            (tenant_id,employee_id,new_salary,reason,salary_policy_id,policy_source)
+            SELECT $1,$2,2,'migration_baseline',id,'tenant' FROM salary_policies WHERE tenant_id=$3 LIMIT 1`,
+            [tenant, managerId, other]), { code: "23503" });
+        await assert.rejects(pool.query(`INSERT INTO salary_policies
+            (tenant_id,created_by,designation_id,effective_from,min_salary,max_salary,effective_to)
+            SELECT tenant_id,created_by,designation_id,effective_from,min_salary,max_salary,effective_to
+            FROM salary_policies LIMIT 1`), { code: "23P01" });
+    });
+    await t.test("028–030 refuse to discard reset history", async () => {
+        for (const [migrationName, table] of [
+            ["028_salary_defaults", "salary_policies"],
+            ["029_manager_limit_defaults", "manager_limit_policies"],
+            ["030_attendance_defaults", "attendance_policies"]
+        ]) {
+            const { down } = await import("../../database/migrations/" + migrationName + ".js");
+            const client = await pool.connect();
+            try {
+                await client.query("BEGIN");
+                const result = await client.query(`UPDATE ${table} SET reset_mode='preserve',
+                    effective_to=effective_from + interval '1 day' WHERE effective_to IS NULL`);
+                assert.ok(result.rowCount);
+                await assert.rejects(down({ sql: statement => client.query(statement) }), /Cannot (roll back|discard)/);
+            } finally {
+                await client.query("ROLLBACK");
+                client.release();
+            }
+        }
+    });
+    await t.test("both policy migrations roll back", async () => {
+        await runner({ ...migration, direction: "down", count: 13 });
+>>>>>>> Stashed changes
         const result = await pool.query("SELECT to_regclass('salary_policies') AS salary, to_regclass('manager_limit_policies') AS limits");
         assert.deepEqual(result.rows[0], { salary: null, limits: null });
     });
