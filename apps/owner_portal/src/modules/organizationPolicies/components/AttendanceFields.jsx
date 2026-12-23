@@ -1,3 +1,4 @@
+import DatePicker from '../../../components/DatePicker'
 import { FieldError } from './PolicyForm'
 import { useState } from 'react'
 import { Text, TextInput, View } from 'react-native'
@@ -61,16 +62,11 @@ export default function AttendanceFields({ form, change, busy, context, prior })
     <FieldError name="timezone" />
     <Text className="font-semibold">Effective date · {timezone}</Text>
     <Text>{prior ? 'Choose a later date than the open version and today in both zones.' : 'Choose today or later in the selected timezone.'}</Text>
-    <TextInput className={input} accessibilityLabel="Effective date" placeholder="YYYY-MM-DD" editable={!busy}
-      value={effectiveFrom} onChangeText={v => change('effectiveFrom', v)} />
+    <DatePicker label="Effective date" required disabled={busy} minimum={first}
+      value={effectiveFrom} onChange={v => change('effectiveFrom', v)} />
     <FieldError name="effectiveFrom" />
     <View className="flex-row flex-wrap gap-2">
       {first && businessDate(first) && <Choice label={'Use ' + first} disabled={busy} onPress={() => change('effectiveFrom', first)} />}
-      {businessDate(effectiveFrom) && ['Previous day', 'Next day'].map((label, i) => {
-        const date = new Date(Date.parse(effectiveFrom) + (i ? 1 : -1) * 86400000).toISOString().slice(0, 10)
-        return <Choice key={label} label={label} disabled={busy || !businessDate(date) || (!!first && date < first)}
-          onPress={() => change('effectiveFrom', date)} />
-      })}
     </View>
   </>
 }

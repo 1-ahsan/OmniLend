@@ -1,3 +1,4 @@
+import DatePicker from '../../../components/DatePicker'
 import { FieldError } from './PolicyForm'
 import { Text, TextInput, View } from 'react-native'
 import LoadFeedback from '../../../components/LoadFeedback'
@@ -9,7 +10,7 @@ export default function SalaryFields({ form, change, busy, timezone, dateOnly = 
     return <View className="gap-2">
       <Text className="font-semibold">{label}</Text>
       <TextInput accessibilityLabel={label} value={form[key]} editable={!busy} onChangeText={value => change(key, value)}
-        keyboardType={key === 'date' ? 'default' : 'decimal-pad'} placeholder={key === 'date' ? 'YYYY-MM-DD' : 'Enter amount'}
+        keyboardType="decimal-pad" placeholder="Enter amount"
         className="rounded-xl border border-slate-300 bg-white p-3 text-base" />
       <FieldError name={key} />
     </View>
@@ -26,7 +27,8 @@ export default function SalaryFields({ form, change, busy, timezone, dateOnly = 
       <Choice label="Immediately" selected={!scheduled} disabled={busy || dateOnly} onPress={() => change('timing', 'now')} />
       <Choice label="Specific date" selected={scheduled} disabled={busy} onPress={() => change('timing', 'date')} />
     </View>
-    {scheduled && <>{field('date', 'Effective date')}<Text>Scheduled dates start at midnight in the organization timezone.</Text></>}
+    {scheduled && <><DatePicker label="Effective date" required disabled={busy} value={form.date} onChange={value => change('date', value)} />
+      <FieldError name="date" /><Text>Scheduled dates start at midnight in the organization timezone.</Text></>}
     <Text>Existing salaries stay unchanged.</Text>
   </>
 }

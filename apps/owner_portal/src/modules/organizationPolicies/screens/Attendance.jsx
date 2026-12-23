@@ -1,5 +1,6 @@
+import DatePicker from '../../../components/DatePicker'
 import { useState } from 'react'
-import { RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import LoadFeedback from '../../../components/LoadFeedback'
 import { snapshot } from '../../auth/session'
@@ -73,8 +74,7 @@ export default function Attendance({ id }) {
           </>}
           <Text className="font-semibold">{history ? 'Version history' : at ? 'Schedule on ' + at : 'Current schedule'}</Text>
           {owner && <>
-            <TextInput accessibilityLabel="Policy date" placeholder="YYYY-MM-DD" value={date}
-              onChangeText={setDate} className="rounded-xl border border-slate-300 bg-white p-3" />
+            <DatePicker label="Policy date" placeholder="Policy date" value={date} onChange={setDate} />
             <View className="flex-row flex-wrap gap-2">
               <Choice label="Filter by date" disabled={!businessDate(date)} onPress={() => filter(date)} />
               <Choice label="Today" selected={!at && !history} onPress={() => filter('')} />

@@ -1,5 +1,6 @@
+import DatePicker from '../../../components/DatePicker'
 import { useState } from 'react'
-import { RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import LoadFeedback from '../../../components/LoadFeedback'
 import { snapshot } from '../../auth/session'
@@ -113,11 +114,10 @@ export default function Holidays() {
       {session?.user?.accountType === 'tenant_owner' && <Choice label="Include cancelled" selected={cancelled}
         onPress={() => { setCancelled(!cancelled); setPage(1) }} />}
     </View>
-    <View className="flex-row gap-2">
-      {['from', 'to'].map(field => <TextInput key={field} accessibilityLabel={field} placeholder={field + ' YYYY-MM-DD'}
-        className="flex-1 rounded-xl border border-slate-300 bg-white p-3" value={range[field]}
-        onChangeText={text => setRange(previous => ({ ...previous, [field]: text }))} />)}
-    </View>
+    <DatePicker label="From date" placeholder="From date" value={range.from} maximum={range.to}
+      onChange={from => setRange(previous => ({ ...previous, from }))} />
+    <DatePicker label="To date" placeholder="To date" value={range.to} minimum={range.from}
+      onChange={to => setRange(previous => ({ ...previous, to }))} />
     <Choice label="Apply date range" onPress={() => apply(range)} />
     {!!error && <Text accessibilityRole="alert" className="text-red-700">{error}</Text>}
     {key && <LoadFeedback state={state} label="Loading holidays" />}

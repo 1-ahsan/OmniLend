@@ -1,5 +1,6 @@
+import DatePicker from '../../../components/DatePicker'
 import { useState } from 'react'
-import { RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import LoadFeedback from '../../../components/LoadFeedback'
 import { snapshot } from '../../auth/session'
@@ -116,8 +117,7 @@ export default function BonusPolicies({ id }) {
           {picking && catalog.data && <Picker catalog={catalog.data} pageSize={15} choose={value => apply({ designationId: value })} />}
           {designationId && <Choice label="Clear designation" onPress={() => apply({ designationId: undefined })} />}
           {owner && <>
-            <TextInput accessibilityLabel="Evaluation date" placeholder="Evaluation date · YYYY-MM-DD" value={date}
-              onChangeText={setDate} className="rounded-xl border border-slate-300 bg-white p-3" />
+            <DatePicker label="Evaluation date" placeholder="Evaluation date" value={date} onChange={setDate} />
             {!!date && !businessDate(date) && <Text>Enter a valid date in YYYY-MM-DD format.</Text>}
             <View className="flex-row flex-wrap gap-2">
               <Choice label="Apply date" disabled={!businessDate(date)} onPress={() => apply({ at: date, mode: mode === 'history' ? 'active' : mode })} />

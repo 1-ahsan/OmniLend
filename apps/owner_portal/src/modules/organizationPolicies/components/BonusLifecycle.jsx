@@ -1,3 +1,5 @@
+import { shiftDay } from '../../../components/dateOnly'
+import DatePicker from '../../../components/DatePicker'
 import { useRef, useState } from 'react'
 import { Alert, Keyboard, Text, TextInput, View } from 'react-native'
 import { usePreventRemove } from 'expo-router'
@@ -127,8 +129,8 @@ export default function BonusLifecycle({ row, family, today, catalog, refreshing
         value={form.reason} onChangeText={reason => update({ reason })} />
     </> : <>
       <Text>Leave blank to end on {earliest}.{scheduled ? ' Ending on the start date cancels this version before it applies.' : ''}</Text>
-      <TextInput accessibilityLabel="Exclusive end" className={input} editable={!busy} placeholder="YYYY-MM-DD"
-        value={form.effectiveTo} onChangeText={effectiveTo => update({ effectiveTo })} />
+      <DatePicker label="End date" disabled={busy} minimum={earliest} maximum={shiftDay(row.effective_to, -1)}
+        value={form.effectiveTo} onChange={effectiveTo => update({ effectiveTo })} />
     </>}
     {!!error && <Text accessibilityRole="alert" className="text-red-700">{error}</Text>}
     <Choice label={busy ? 'Checking…' : reset ? 'Reset Policy' : 'Discontinue Policy'} disabled={busy || refreshing || (reset ? !choices[form.scheduled] : !latest)} selected onPress={review} />

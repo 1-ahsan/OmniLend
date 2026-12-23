@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, usePreventRemove } from 'expo-router'
 import { Check, Save } from 'lucide-react-native'
 import LoadFeedback from '../../../components/LoadFeedback'
+import DatePicker from '../../../components/DatePicker'
 import { snapshot } from '../../auth/session'
 import { refreshBranches } from '../../branches/useBranches'
 import { fields, managerValues } from '../managerFields'
@@ -101,11 +102,16 @@ export default function ManagerForm({ manager, branchState }) {
                 <Text className="font-semibold text-slate-800">{label}
                   <Text className="font-normal text-slate-500"> · {readOnly ? 'Read only' : required ? 'Required' : 'Optional'}</Text>
                 </Text>
-                <TextInput accessibilityLabel={label} editable={!readOnly && !busy} value={values[key]}
-                  onChangeText={value => change(key, value)} autoCapitalize={key === 'name' ? 'words' : 'none'}
-                  autoCorrect={false} keyboardType={keyboard || 'default'} placeholder={placeholder} placeholderTextColor="#64748b"
-                  className={readOnly ? 'rounded-xl bg-slate-100 p-3 text-base text-slate-600' :
-                    'rounded-xl border border-slate-300 p-3 text-base text-slate-900'} />
+                {key === 'joiningDate' ? (
+                  <DatePicker label={label} value={values[key]} disabled={busy} required={!!manager && !!initial.joiningDate}
+                    onChange={value => change(key, value)} />
+                ) : (
+                  <TextInput accessibilityLabel={label} editable={!readOnly && !busy} value={values[key]}
+                    onChangeText={value => change(key, value)} autoCapitalize={key === 'name' ? 'words' : 'none'}
+                    autoCorrect={false} keyboardType={keyboard || 'default'} placeholder={placeholder} placeholderTextColor="#64748b"
+                    className={readOnly ? 'rounded-xl bg-slate-100 p-3 text-base text-slate-600' :
+                      'rounded-xl border border-slate-300 p-3 text-base text-slate-900'} />
+                )}
               </View>
             )
           })}

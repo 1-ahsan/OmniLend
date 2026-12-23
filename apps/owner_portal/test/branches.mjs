@@ -1,4 +1,5 @@
 import { test, mock, beforeEach } from 'node:test'
+import { dateOnly, localDate } from '../src/components/dateOnly.js'
 import assert from 'node:assert/strict'
 import { branchPayload, branchValues } from '../src/modules/branches/branchFields.js'
 import { filterBranches } from '../src/modules/branches/filterBranches.js'
@@ -69,6 +70,19 @@ test('retry and refresh fetch fresh rows and skip managers for empty lists', asy
   assert.deepEqual((await loadBranches(undefined, signal)).rows, [])
   assert.equal(calls.length, 2)
   assert.equal((await loadBranches(undefined, signal)).rows[0].manager, manager.name)
+})
+
+test('opening dates preserve local calendar days and can be cleared', () => {
+  for (const day of ['2024-02-29', '2025-03-09', '2025-11-02']) {
+    const values = branchValues({ ...branch, opening_date: day + 'T00:00:00Z' })
+    const selected = localDate(values.openingDate)
+    assert.equal(selected.getHours(), 12)
+    values.openingDate = dateOnly(selected)
+    assert.equal(branchPayload(values, true).openingDate, day)
+    assert.equal(branchPayload({ ...values, openingDate: '' }, true).openingDate, null)
+  }
+  assert.equal(dateOnly(new Date(2025, 0, 1, 0, 15)), '2025-01-01')
+  assert.equal(dateOnly(new Date(2025, 0, 1, 23, 45)), '2025-01-01')
 })
 
 test('create and update send only supported fields with bearer authorization', async () => {

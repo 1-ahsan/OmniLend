@@ -1,3 +1,5 @@
+import { shiftDay } from '../../../components/dateOnly'
+import DatePicker from '../../../components/DatePicker'
 import PolicyForm, { FieldError } from '../components/PolicyForm'
 import { useRef, useState } from 'react'
 import { Alert, Keyboard, Text, TextInput, View } from 'react-native'
@@ -142,7 +144,14 @@ function Editor({ context, designationId }) {
     <Text>Today · {today} · {timezone}</Text>
     {prior ? <Text>Start after today and after {prior.effective_from}.{prior.effective_to ? ' Start no later than ' + prior.effective_to + '.' : ''}</Text> :
       <Choice label="Start today" selected={form.effectiveFrom === today} disabled={busy} onPress={() => change({ effectiveFrom: today })} />}
-    {field('effectiveFrom', 'Start date · YYYY-MM-DD')}
-    {field('effectiveTo', 'End date (optional, excluded) · YYYY-MM-DD')}
+    <Text className="font-semibold">Start date</Text>
+    <DatePicker label="Start date" required value={form.effectiveFrom} disabled={busy}
+      minimum={prior ? shiftDay(today > prior.effective_from ? today : prior.effective_from, 1) : today}
+      maximum={prior?.effective_to} onChange={effectiveFrom => change({ effectiveFrom })} />
+    <FieldError name="effectiveFrom" />
+    <Text className="font-semibold">End date (optional, first day excluded)</Text>
+    <DatePicker label="End date" value={form.effectiveTo} disabled={busy}
+      minimum={shiftDay(form.effectiveFrom || today, 1)} onChange={effectiveTo => change({ effectiveTo })} />
+    <FieldError name="effectiveTo" />
   </PolicyForm>
 }

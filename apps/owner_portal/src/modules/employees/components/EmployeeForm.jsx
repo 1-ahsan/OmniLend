@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, usePreventRemove } from 'expo-router'
 import { Save } from 'lucide-react-native'
 import LoadFeedback from '../../../components/LoadFeedback'
+import DatePicker from '../../../components/DatePicker'
 import { snapshot } from '../../auth/session'
 import BranchSelector from '../../managers/components/BranchSelector'
 import TemporaryCredentials from '../../managers/components/TemporaryCredentials'
@@ -115,12 +116,17 @@ export default function EmployeeForm({ person, branches }) {
                   <Text className="py-2 font-semibold text-teal-700">Refresh salary policy</Text>
                 </Pressable>}
               </>}
-              <TextInput accessibilityLabel={label} editable={!busy && !readOnly} value={values[key]}
-                onChangeText={value => { setError(''); setValues(previous => ({ ...previous, [key]: value })) }}
-                autoCapitalize={key === 'name' ? 'words' : 'none'} keyboardType={keyboard || 'default'} autoCorrect={false}
-                placeholder={placeholder} placeholderTextColor="#64748b"
-                className={readOnly ? 'rounded-xl bg-slate-100 p-3 text-base text-slate-600' :
-                  'rounded-xl border border-slate-300 p-3 text-base text-slate-900'} />
+              {key === 'joiningDate' ? (
+                <DatePicker label={label} value={values[key]} disabled={busy} required={!!person && !!initial.joiningDate}
+                  onChange={value => { setError(''); setValues(previous => ({ ...previous, [key]: value })) }} />
+              ) : (
+                <TextInput accessibilityLabel={label} editable={!busy && !readOnly} value={values[key]}
+                  onChangeText={value => { setError(''); setValues(previous => ({ ...previous, [key]: value })) }}
+                  autoCapitalize={key === 'name' ? 'words' : 'none'} keyboardType={keyboard || 'default'} autoCorrect={false}
+                  placeholder={placeholder} placeholderTextColor="#64748b"
+                  className={readOnly ? 'rounded-xl bg-slate-100 p-3 text-base text-slate-600' :
+                    'rounded-xl border border-slate-300 p-3 text-base text-slate-900'} />
+              )}
             </View>
           ))}
           {!!error && <Text accessibilityRole="alert" className="text-base text-red-700">{error}</Text>}

@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
-import { ActivityIndicator, Alert, Keyboard, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { router, usePreventRemove } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Save } from 'lucide-react-native'
+import DatePicker from '../../../components/DatePicker'
 import { snapshot } from '../../auth/session'
 import { fields, branchValues } from '../branchFields'
 import { saveBranch } from '../services/branchService'
@@ -60,16 +61,19 @@ export default function BranchForm({ branch }) {
                 <Text className="font-semibold text-slate-800">{label}
                   <Text className="font-normal text-slate-500"> · {locked ? 'Read only' : required ? 'Required' : 'Optional'}</Text>
                 </Text>
-                <TextInput accessibilityLabel={label} value={values[key]} editable={!busy && !locked}
+                {key === 'openingDate' ? (
+                  <DatePicker label={label} value={values[key]} disabled={busy}
+                    onChange={value => { setValues(previous => ({ ...previous, [key]: value })); setError('') }} />
+                ) : <TextInput accessibilityLabel={label} value={values[key]} editable={!busy && !locked}
                   autoCapitalize={key === 'code' ? 'none' : 'sentences'} autoCorrect={false}
-                  keyboardType={key === 'openingDate' && Platform.OS === 'android' ? 'default' : keyboard || 'default'} placeholder={placeholder} placeholderTextColor="#64748b"
+                  keyboardType={keyboard || 'default'} placeholder={placeholder} placeholderTextColor="#64748b"
                   multiline={key === 'branchAddress'}
                   onChangeText={value => {
                     setValues(previous => ({ ...previous, [key]: value }))
                     setError('')
                   }}
                   className={locked ? 'rounded-xl bg-slate-100 px-3 py-3 text-base text-slate-600' :
-                    'rounded-xl border border-slate-300 px-3 py-3 text-base text-slate-900'} />
+                    'rounded-xl border border-slate-300 px-3 py-3 text-base text-slate-900'} />}
               </View>
             )
           })}
