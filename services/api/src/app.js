@@ -1,0 +1,78 @@
+import express from "express";
+import { designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./organization-policies/index.js";
+import { notificationRouter } from './shared/notifications/index.js';
+import { vendorRoutes } from "./vendor/vendor.module.js";
+import { authRoutes, authenticate } from "./security/authentication/index.js";
+// import { authorize } from "./security/authorization/index.js"
+import { tenant } from "./tenant/index.js"
+import cors from "cors";
+import { branch,manager } from './branch&manager/index.js'
+import { productRouter, installmentPlanRouter } from './product-installment/index.js';
+
+
+const app = express();
+
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true }));
+
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    status: "ok",
+    message: "Backend is running.",
+  });
+});
+
+app.use(cors({
+    origin: [
+        "http://localhost:4271",
+        "http://127.0.0.1:4271",
+        "http://localhost:4272",
+        "http://127.0.0.1:4272"
+    ],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+}));
+
+app.use(express.json());
+
+app.use("/api/organization-policies/bonus-policies", authenticate, bonusPolicyRouter);
+app.use("/api/organization-policies/attendance-policies", authenticate, attendancePolicyRouter);
+app.use("/api/organization-policies/holidays", authenticate, holidayRouter);
+app.use("/api/organization-policies/salary-policies", authenticate, salaryPolicyRouter);
+app.use("/api/organization-policies/manager-limits", authenticate, managerLimitRouter);
+app.use("/api/organization-policies/designations", authenticate, designationRouter);
+app.use("/api/notifications", authenticate, notificationRouter);
+app.use("/api/vendors", authenticate,vendorRoutes); // tocken
+app.use("/api/auth", authRoutes);
+app.use("/api/tenant", authenticate,tenant);
+app.use("/api/branch",authenticate,branch);
+app.use("/api/manager",authenticate,manager);
+app.use("/api", installmentPlanRouter);
+app.use("/api/product", productRouter);
+
+// Handle unknown routes.
+app.use((req, res) => {
+  res.status(404).json({
+    message: "Route not found.",
+  });
+});
+
+// Central error handler.
+app.use((error, req, res, next) => {
+  console.error(error);
+
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  const statusCode = error.statusCode || 500;
+
+  return res.status(statusCode).json({
+    message:
+      statusCode < 500
+        ? error.message
+        : "An unexpected server error occurred.",
+  });
+});
+
+export default app;
