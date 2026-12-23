@@ -30,7 +30,11 @@ test("account lifecycle", async t => {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
         migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
     };
+<<<<<<< Updated upstream
     await runner({ ...migration, direction: "up", ignorePattern: "(016|024|025|026|027)_.*" });
+=======
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|024|025|026|027|028|029|030|031)_.*" });
+>>>>>>> Stashed changes
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -119,7 +123,10 @@ test("account lifecycle", async t => {
         assert.ok(await bcrypt.compare(first.temporaryPassword,row.password_hash));
         assert.ok(row.must_change_password && row.temporary_password_expires_at > new Date());
         const details = await request(path,owner);
-        assert.ok(!/password/i.test(JSON.stringify(details)));
+        const { must_change_password, ...profile } = details;
+        assert.equal(must_change_password, true);
+        assert.ok(!/password/i.test(JSON.stringify(profile)));
+        assert.ok(!JSON.stringify(profile).includes(first.temporaryPassword));
         assert.ok(!JSON.stringify(await userService.getUserById(row.id,tenant)).includes(row.password_hash));
         await login(first.email,initial,401);
         await inbox(new TokenService().generateAccessToken({ id: ownerId, tenantId: tenant, accountType: "tenant_owner" }),401);
@@ -264,7 +271,11 @@ test("account lifecycle", async t => {
         assert.equal(result.rowCount,1);
     });
     await t.test("migration 024 rollback", async () => {
+<<<<<<< Updated upstream
         await runner({ ...migration,direction:"down",count:4 });
+=======
+        await runner({ ...migration,direction:"down",count:8 });
+>>>>>>> Stashed changes
         assert.equal((await pool.query("SELECT id FROM audit_logs WHERE tenant_id IS NULL")).rowCount,1);
         await assert.rejects(pool.query(`INSERT INTO audit_logs(action,entity_type,entity_id)
             VALUES ('invalid','test',gen_random_uuid())`), { code: "23514" });

@@ -76,15 +76,11 @@ const branchController = new BranchController(
 
 // -------- manager --------
 
-const createManager = new CreateManager(employeeOperations.create);
-const managerLifecycle = new ManagerLifecycle(employeeOperations);
-const getAllManagers = new GetAllManagers(
-    postgresManagerRepository
-)
-const getManagerById = new GetManagerById(
-    postgresManagerRepository
-)
-const updateManager = new UpdateManager(employeeOperations.update);
+const getAllManagers = new GetAllManagers(postgresManagerRepository);
+const getManagerById = new GetManagerById(postgresManagerRepository);
+const createManager = new CreateManager(employeeOperations.create, getManagerById);
+const managerLifecycle = new ManagerLifecycle(employeeOperations, getManagerById);
+const updateManager = new UpdateManager(employeeOperations.update, getManagerById);
 const managerController = new ManagerController(
     createManager,
     getManagerById,

@@ -28,7 +28,11 @@ test("branch management", async t => {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
         migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
     };
+<<<<<<< Updated upstream
     await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027)_.*" });
+=======
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031)_.*" });
+>>>>>>> Stashed changes
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -59,7 +63,7 @@ test("branch management", async t => {
     const manager = await account(tenant,"tenant_manager","MANAGER",legacy.manager);
 
 
-    await runner({ ...migration,direction:"up" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|031)_.*" });
 
     const { default: app } = await import("../src/app.js");
     server = app.listen(0, "127.0.0.1");
@@ -73,13 +77,44 @@ test("branch management", async t => {
         if (status===null) return response.status;
         assert.equal(response.status,status,method + " " + path+" "+response.status);
 
-        return (await response.json()).data;
+        const body = await response.json();
+        return status === 400 ? body.message : body.data;
     }
 
     const path = "/branch/" + third;
     const row = async (sql, args = []) => (await pool.query(sql, args)).rows[0];
-    const create = code => api(owner, "/branch", "POST", { code, branchName: code, tenantId: other }, null);
+    const valid = {
+        branchName: "Sector 7", code: "B-7_A.1", branchPhone: "03001234567",
+        branchAddress: "12 Main Road", region: "North"
+    };
+    const create = code => api(owner, "/branch", "POST", { ...valid, code, tenantId: other }, null);
     await pool.query("UPDATE tenants SET package_type='premium' WHERE id=$1", [tenant]);
+
+    await t.test("031 restores only OWNER branch creation and preserves existing grants", async () => {
+        const grants = async () => (await pool.query(
+            "SELECT role_id, permission_id FROM role_permissions ORDER BY role_id, permission_id"
+        )).rows;
+        const admin = await account(null, "platform_admin", "SUPER_ADMIN");
+        const operator = await account(tenant, "tenant_user", "DATA_OPERATOR", legacy.operator);
+        await pool.query(`INSERT INTO role_permissions (role_id, permission_id)
+            SELECT r.id, p.id FROM roles r CROSS JOIN permissions p
+            WHERE r.name='SUPER_ADMIN' AND p.code='branch:create' ON CONFLICT DO NOTHING`);
+        const original = await grants();
+        const removed = await pool.query(`DELETE FROM role_permissions rp USING roles r, permissions p
+            WHERE rp.role_id=r.id AND r.name='OWNER'
+              AND rp.permission_id=p.id AND p.code='branch:create'`);
+        assert.equal(removed.rowCount, 1);
+        assert.equal(await create("DENIED"), 403);
+        await runner({ ...migration, direction: "up" });
+        assert.deepEqual(await grants(), original);
+        await runner({ ...migration, direction: "down", count: 1 });
+        assert.deepEqual(await grants(), original);
+        await runner({ ...migration, direction: "up" });
+        assert.deepEqual(await grants(), original);
+        for (const actor of [admin, operator, manager]) {
+            await api(actor, "/branch", "POST", { code: "DENIED", branchName: "Denied" }, 403);
+        }
+    });
 
     await t.test("authentication, permissions and tenant scope", async () => {
         for (const [method, url, permission] of [
@@ -100,6 +135,78 @@ test("branch management", async t => {
         assert.equal((await api(owner,"/branch/overview")).totalBranches,3);
         await api(owner,"/branch/"+randomUUID(),"GET",undefined,404);
         await api(owner,"/branch/invalid","GET",undefined,400);
+    });
+
+    await t.test("required fields and shared create/update validation", async () => {
+        const labels = {
+            branchName: "Branch name", code: "Branch code", branchPhone: "Branch phone",
+            branchAddress: "Branch address", region: "Region", openingDate: "Opening date"
+        };
+        for (const field of Object.keys(valid)) {
+            const missing = { ...valid };
+            delete missing[field];
+            assert.equal(await api(owner, "/branch", "POST", missing, 400), labels[field] + " is required");
+        }
+        const invalid = {
+            branchName: ["123", "A".repeat(151)],
+            code: ["-A", "A..B", "A B", "B/", "A".repeat(31)],
+            branchPhone: ["123456789", "1".repeat(16), "0300ABC1234", "12+34567890", "0--123456789"],
+            branchAddress: ["123", "A".repeat(501)],
+            region: ["123", "A".repeat(101)],
+            openingDate: ["1900-02-29", "2023-02-29", "2024-04-31", "2024-13-01", "2024-2-1", "0000-01-01"]
+        };
+        for (const [field, values] of Object.entries(invalid)) {
+            if (field !== "openingDate") values.push(null);
+            for (const value of [...values, 42, true, [], {}, "   "]) {
+                const change = { [field]: value };
+                const message = await api(owner, "/branch", "POST", { ...valid, ...change }, 400);
+                assert.ok(message.startsWith(labels[field]), message);
+                if (field !== "code") assert.equal(await api(owner, path, "PUT", change, 400), message);
+            }
+        }
+        for (const data of [{}, { tenantId: other }, []]) await api(owner, path, "PUT", data, 400);
+        assert.equal(await api(owner, path, "PUT", { code: "Changed", region: "East" }, 400),
+            "Branch code cannot be updated");
+        assert.equal((await api(owner, path)).code, "C");
+    });
+
+    await t.test("partial corrections, trimming, leap dates and explicit clearing", async () => {
+        const first = await api(owner, path, "PUT", { branchPhone: " +92 300-1234567 " });
+        assert.equal(first.branch_phone, "+92 300-1234567");
+        assert.equal(first.branch_address, null);
+        const corrected = await api(owner, path, "PUT", {
+            branchName: " Sector 7 ", branchAddress: " 12 Main Road ", region: " لاہور ",
+            openingDate: " 2000-02-29 "
+        });
+        assert.equal(corrected.branch_phone, first.branch_phone);
+        assert.equal(corrected.branch_name, valid.branchName);
+        assert.equal(corrected.branch_address, valid.branchAddress);
+        assert.equal(corrected.region, "لاہور");
+        assert.ok(corrected.opening_date);
+        const changed = await api(owner, path, "PUT", { region: " East " });
+        assert.equal(changed.region, "East");
+        for (const key of ["branch_name", "branch_address", "branch_phone", "opening_date", "code"]) {
+            assert.equal(changed[key], corrected[key]);
+        }
+        assert.equal((await api(owner, path, "PUT", { openingDate: null })).opening_date, null);
+    });
+
+    await t.test("numeric codes, normalized conflicts, optional date and maximum lengths", async () => {
+        const created = await api(owner, "/branch", "POST", {
+            ...valid, code: " 007 ", branchName: " Sector 7 ", tenantId: other
+        }, 201);
+        assert.equal(created.tenant_id, tenant);
+        assert.equal(created.code, "007");
+        assert.equal(created.branch_name, valid.branchName);
+        assert.equal(created.opening_date, null);
+        assert.equal(await create(" 007 "), 409);
+        await api(owner, "/branch/" + created.id, "DELETE");
+        const max = await api(owner, "/branch", "POST", {
+            branchName: "A".repeat(150), code: valid.code.padEnd(30, "1"),
+            branchPhone: "+" + "1-".repeat(14) + "1", branchAddress: "A".repeat(500),
+            region: "R".repeat(100), openingDate: "2024-02-29"
+        }, 201);
+        await api(owner, "/branch/" + max.id, "DELETE");
     });
 
     await t.test("assignment triggers, transitions, audit and rollback", async () => {

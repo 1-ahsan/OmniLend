@@ -4,7 +4,7 @@ export class IManagerRepository {
         throw new Error("Method 'create()' must be implemented.");
     }
 
-    async findById(managerId, tenantId, client, lock = false) {
+    async findById(managerId, tenantId, client, lock = false, detail = true) {
         throw new Error("Method 'findById()' must be implemented.");
     }
 
