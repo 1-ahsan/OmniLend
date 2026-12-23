@@ -1,3 +1,4 @@
+import { sources, systemBonus, systemAttendance, systemManagerLimit, systemSalary } from "../../domain/entities/PolicyDefaults.js";
 import BonusPolicy from "../../domain/entities/BonusPolicy.js";
 import { bonusInput } from "../validators/BonusValidator.js";
 import AttendancePolicy from "../../domain/entities/AttendancePolicy.js";
@@ -44,12 +45,27 @@ export default class OrganizationPolicyService {
         check(actor.owner, 403, "Owner required");
     }
 
+    async resolveSalary(tenant, designation, at, client) {
+        const instant = await this.resolveSalaryInstant(tenant, at, client);
+        const row = await this.policies.salary(id(tenant), designation, instant, client);
+        if (!row) return systemSalary;
+        return { ...row, configured: true, source: row.designation_id ? sources.designation : sources.tenant };
+    }
+
+    async effectiveSalary(tenant, designation, at, client) {
+        const effectiveAt = at == null ? await this.policies.now(client)
+            : await this.resolveSalaryInstant(tenant, at, client);
+        const policy = await this.resolveSalary(tenant, designation, effectiveAt, client);
+        return { source: policy.source, configured: policy.configured, policy,
+            effectiveAt: new Date(effectiveAt).toISOString() };
+    }
+
     async getDefaultSalaryPolicy(tenant, at = null, client) {
-        return this.policies.salary(id(tenant), null, await this.resolveSalaryInstant(tenant, at, client), client);
+        return this.resolveSalary(tenant, null, at, client);
     }
 
     async getApplicableSalaryPolicy(tenant, designation, at = null, client) {
-        return this.policies.salary(id(tenant), id(designation), await this.resolveSalaryInstant(tenant, at, client), client);
+        return this.resolveSalary(tenant, id(designation), at, client);
     }
 
     async salaryViolation(tenant, designation, amount, client) {
@@ -61,6 +77,7 @@ export default class OrganizationPolicyService {
         check(Number.isInteger(limit) && limit > 0 && limit <= 100);
         const designation = await this.resolveSystemDesignation(tenant, "BRANCH_MANAGER", client);
         const policy = await this.getApplicableSalaryPolicy(tenant, designation.id, null, client);
+        if (!policy.configured) return [];
         const rows = await this.policies.managerSalaryViolations(tenant, policy, after == null ? null : id(after), limit, client);
         return rows.map(row => ({
             employeeId: row.id, branchId: row.branch_id, policyId: policy?.id ?? null,
@@ -82,21 +99,37 @@ export default class OrganizationPolicyService {
         await this.validateSalary(tenant, designation.id, amount, client);
     }
 
+    async resolveManagerLimit(tenant, branch, at, client) {
+        const tenantId = id(tenant);
+        if (branch != null) await this.repository.requireBranch(tenantId, id(branch), client);
+        const row = await this.policies.limit(tenantId, branch, client, at);
+        if (!row) return systemManagerLimit;
+        return { ...row, source: row.branch_id ? sources.branch : sources.tenant, configured: true };
+    }
+
     async getApplicableManagerLimit(tenant, branch, client) {
-        await this.repository.requireBranch(id(tenant), id(branch), client);
-        return this.policies.limit(tenant, branch, client);
+        return this.resolveManagerLimit(tenant, id(branch), null, client);
+    }
+
+    async effectiveManagerLimit(tenant, branch, at, client) {
+        const effectiveAt = at == null ? await this.policies.now(client)
+            : typeof at === "string" && at.length === 10 ? await this.localMidnight(tenant, at, client) : at;
+        const policy = await this.resolveManagerLimit(tenant, branch, effectiveAt, client);
+        return { source: policy.source, configured: policy.configured, policy,
+            effectiveAt: new Date(effectiveAt).toISOString() };
     }
 
     async validateManagerCapacity(tenant, branch, employeeId, client) {
         await this.lockTenant(tenant, client);
         if (branch == null) return;
         const policy = await this.getApplicableManagerLimit(tenant, branch, client);
-        if (policy) await this.checkManagerCount(tenant, branch, policy.max_active_managers - 1, client, employeeId);
+        if (policy.max_active_managers !== null) await this.checkManagerCount(tenant, branch, policy.max_active_managers, client, employeeId, true);
     }
 
-    async checkManagerCount(tenant, branch, maximum, client, excluded = null) {
-        const exceeded = await this.policies.exceeded(tenant, branch, maximum, excluded, client);
-        check(!exceeded, 409, "Active manager limit exceeded");
+    async checkManagerCount(tenant, branch, maximum, client, excluded = null, adding = false) {
+        const exceeded = await this.policies.exceeded(tenant, branch, adding ? maximum - 1 : maximum, excluded, client);
+        if (exceeded) check(false, 409,
+            `Branch ${exceeded.branch_id} has ${exceeded.active_count} active managers. Limit: ${maximum}.`);
     }
 
     async getTenantBusinessDate(tenant, instant = null, client) {
@@ -106,14 +139,17 @@ export default class OrganizationPolicyService {
     async getAttendancePolicy(tenant, day = null, client) {
         const businessDate = day == null ? await this.getTenantBusinessDate(tenant, null, client) : date(day);
         const [policy] = await this.calendar.policies(id(tenant), { date: businessDate }, client);
-        check(policy, 404, "No attendance policy for this business date");
-        return policy;
+        if (!policy) return systemAttendance;
+        return { ...policy, source: sources.tenant, configured: true, schedule_enforced: true };
+    }
+
+    async effectiveAttendance(tenant, day, client) {
+        const policy = await this.getAttendancePolicy(tenant, day, client);
+        return { source: policy.source, configured: policy.configured, effectiveAt: day, policy };
     }
 
     async getTenantTimezone(tenant, day = null, client) {
-        const businessDate = day == null ? await this.getTenantBusinessDate(tenant, null, client) : date(day);
-        const [policy] = await this.calendar.policies(id(tenant), { date: businessDate }, client);
-        return policy?.timezone ?? "Asia/Karachi";
+        return (await this.getAttendancePolicy(tenant, day, client)).timezone;
     }
 
     async resolveSalaryInstant(tenant, at, client) {
@@ -143,11 +179,15 @@ export default class OrganizationPolicyService {
     async getBusinessDaySchedule(tenant, day, client) {
         const policy = await this.getAttendancePolicy(tenant, date(day), client);
         const holiday = await this.isHoliday(tenant, day, client);
+        if (!policy.schedule_enforced) {
+            return { date: day, policyId: null, timezone: policy.timezone, schedule_enforced: false,
+                opening: null, closing: null, cutoff: null, isHoliday: holiday, isWorkingDay: !holiday };
+        }
         const weekday = new Date(day).getUTCDay() || 7;
         const times = await this.calendar.atLocalTime(day, policy.timezone, policy.office_start,
             policy.office_end, policy.grace_minutes, client);
         check(times.cutoff < times.closing, 409, "Invalid shift across timezone transition");
-        return { date: day, policyId: policy.id, timezone: policy.timezone, ...times,
+        return { date: day, policyId: policy.id, timezone: policy.timezone, schedule_enforced: true, ...times,
             isHoliday: holiday, isWorkingDay: !holiday && policy.working_days.includes(weekday) };
     }
 
@@ -177,6 +217,11 @@ export default class OrganizationPolicyService {
         await this.repository.find(scope, designationId, client);
         const day = at == null ? await this.getTenantBusinessDate(tenantId, null, client) : date(at);
         return this.bonuses.read(scope, { designationId, day, active: true }, client);
+    }
+
+    async effectiveBonus(tenant, designation, at, client, actor) {
+        const policies = await this.getApplicableBonusPolicies(tenant, designation, at, client, actor);
+        return policies.length ? { source: sources.designation, configured: true, policies } : systemBonus;
     }
 
     calculateBonusAmount(policy, businessAmount) {

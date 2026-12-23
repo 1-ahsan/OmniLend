@@ -6,6 +6,12 @@ import { date, pagination } from "../../validators/CalendarValidator.js";
 export default class ReadAttendancePolicies extends CalendarOperation {
     execute(user, query, target) {
         return this.run(user, false, async (actor, today, client) => {
+            if (target === "effective") {
+                keys(query, actor.owner ? ["at"] : []);
+                const day = query.at === undefined ? today : date(query.at);
+                const result = await this.service.effectiveAttendance(actor.tenantId, day, client);
+                return { ...result, policy: this.visible(actor, result.policy) };
+            }
             if (target === "current") {
                 keys(query, []);
                 return this.visible(actor, await this.service.getAttendancePolicy(actor.tenantId, today, client));

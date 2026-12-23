@@ -23,17 +23,23 @@ export default class CalendarOperation {
         } catch (error) {
             if (error.code === "23P01") check(false, 409, "Attendance policies cannot overlap");
             if (error.constraint === "uq_active_holiday") check(false, 409, "Holiday already declared");
-            if (error.code === "22023" || error.code === "23514") check(false, 400, "Invalid calendar settings");
+            if (error.constraint === "attendance_version_dates") check(false, 409, "Invalid attendance boundary");
+            const calendarCheck = error.code === "23514" && (!error.table ||
+                ["attendance_policies", "attendance_policy_working_days", "organization_holidays"].includes(error.table));
+            if (error.code === "22023" || calendarCheck) check(false, 400, "Invalid calendar settings");
             throw error;
         }
     }
 
-    async record(actor, action, before, row, client) {
+    async record(actor, action, before, row, client, details = {}) {
         const event = { tenantId: actor.tenantId, entityType: this.resource, entityId: row.id };
         const type = this.resource + "." + action;
-        const metadata = { important: true, effectiveDate: row.effective_from ?? row.holiday_date };
+        const metadata = { important: true, effectiveDate: row.effective_from ?? row.holiday_date, ...details };
         await this.audit.log({ ...event, action: type, userId: actor.id, oldValues: before, newValues: row, metadata }, client);
         const recipientUserIds = await this.calendar.recipients(actor.tenantId, this.resource, client);
+        if (this.resource === "attendance-policy") {
+            recipientUserIds.push(...await this.designations.owners(actor.tenantId, client));
+        }
         if (recipientUserIds.length) {
             const label = this.resource === "holiday" ? "Organization holiday" : "Attendance policy";
             await this.notifications.notifyMany({ ...event, type, actorUserId: actor.id, recipientUserIds,
