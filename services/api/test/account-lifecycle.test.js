@@ -9,6 +9,19 @@ import { once } from "node:events";
 import { TokenService } from "../src/security/authentication/infrastructure/security/TokenService.js";
 import { runner } from "node-pg-migrate";
 import bcrypt from "bcrypt";
+import TemporaryPassword from "../src/users/Infrastructure/Security/TemporaryPassword.js";
+
+function assertTemporaryPassword(password) {
+    assert.ok(typeof password === "string" && password.length === 12);
+    assert.ok(!/[O0Ilo1]/.test(password));
+    assert.ok(/[A-Z]/.test(password) && /[a-z]/.test(password));
+    assert.ok(/[2-9]/.test(password) && /[!@#$%&*?]/.test(password));
+}
+
+test("temporary passwords meet complexity requirements on every draw", () => {
+    const generator = new TemporaryPassword();
+    for (let i = 0; i < 1000; i++) assertTemporaryPassword(generator.generate());
+});
 
 test("account lifecycle", async t => {
     const dir = mkdtempSync(resolve(".account-test-"));
@@ -30,11 +43,7 @@ test("account lifecycle", async t => {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
         migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
     };
-<<<<<<< Updated upstream
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|024|025|026|027)_.*" });
-=======
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|024|025|026|027|028|029|030|031)_.*" });
->>>>>>> Stashed changes
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|024|025|026|027|031)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -69,6 +78,7 @@ test("account lifecycle", async t => {
         if (status === null) return res.status;
         assert.equal(res.status, status, method + " " + path + " returned " + res.status);
         const { data } = await res.json();
+        if (data?.temporaryPassword !== undefined) assertTemporaryPassword(data.temporaryPassword);
         if (data?.accessToken || data?.temporaryPassword) {
             assert.equal(res.headers.get("cache-control"), "no-store");
             secrets.push(data.accessToken ?? data.temporaryPassword);
@@ -93,7 +103,7 @@ test("account lifecycle", async t => {
             packageType:"BASIC", subscriptionDue:"2099-12-31" };
         await request("/tenant",owner,"POST",data,403);
         const created = await request("/tenant",admin,"POST",data,201);
-        assert.ok(created.temporaryPassword.length >= 32 && !created.temporaryPassword.includes(data.ownerPhone));
+        assert.ok(!created.temporaryPassword.includes(data.ownerPhone));
         const restricted = await login(data.email,created.temporaryPassword);
         assert.ok(restricted.mustChangePassword);
         await inbox(restricted.accessToken,403);
@@ -119,7 +129,7 @@ test("account lifecycle", async t => {
     await t.test("temporary hash, one-time delivery, no-store and legacy token rejection", async () => {
         const row = await account();
         secrets.push(row.password_hash);
-        assert.ok(first.temporaryPassword.length >= 32 && first.temporaryPassword !== initial);
+        assert.ok(first.temporaryPassword !== initial);
         assert.ok(await bcrypt.compare(first.temporaryPassword,row.password_hash));
         assert.ok(row.must_change_password && row.temporary_password_expires_at > new Date());
         const details = await request(path,owner);
@@ -167,6 +177,7 @@ test("account lifecycle", async t => {
             WHERE d.tenant_id=$3 AND d.system_code='DATA_OPERATOR'`, [operator,remote,tenant,branch,second]);
         const email = randomUUID() + "@example.test";
         const credentials = await userService.createEmployeeAccount(manager,operator,email);
+        assertTemporaryPassword(credentials.temporaryPassword);
         const temp = await login(email,credentials.temporaryPassword);
         const opToken = (await replace(temp.accessToken,randomUUID())).accessToken;
         await patch("reset-password",403,opToken);
@@ -175,7 +186,9 @@ test("account lifecycle", async t => {
         await assert.rejects(userService.invalidateSessions(manager,first.id), {statusCode:403});
         await userService.invalidateSessions(actor,operator);
         await inbox(opToken,401);
-        await userService.resetTemporaryPassword(actor,operator);
+        const reset = await userService.resetTemporaryPassword(actor,operator);
+        assertTemporaryPassword(reset.temporaryPassword);
+        assert.ok((await login(email,reset.temporaryPassword)).mustChangePassword);
         await inbox(opToken,401);
     });
     await t.test("reset, expiry and reassignment immediately revoke sessions", async () => {
@@ -271,11 +284,7 @@ test("account lifecycle", async t => {
         assert.equal(result.rowCount,1);
     });
     await t.test("migration 024 rollback", async () => {
-<<<<<<< Updated upstream
-        await runner({ ...migration,direction:"down",count:4 });
-=======
-        await runner({ ...migration,direction:"down",count:8 });
->>>>>>> Stashed changes
+        await runner({ ...migration,direction:"down",count:5 });
         assert.equal((await pool.query("SELECT id FROM audit_logs WHERE tenant_id IS NULL")).rowCount,1);
         await assert.rejects(pool.query(`INSERT INTO audit_logs(action,entity_type,entity_id)
             VALUES ('invalid','test',gen_random_uuid())`), { code: "23514" });

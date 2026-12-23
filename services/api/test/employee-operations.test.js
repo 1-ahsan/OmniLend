@@ -29,11 +29,7 @@ test("employee operations", async t => {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
         migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
     };
-<<<<<<< Updated upstream
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027)_.*" });
-=======
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031)_.*" });
->>>>>>> Stashed changes
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|031)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -255,10 +251,6 @@ test("employee operations", async t => {
             await exit;
         }
     });
-<<<<<<< Updated upstream
-    await runner({...migration,direction:"down",count:2});
-=======
-    await runner({...migration,direction:"down",count:6});
->>>>>>> Stashed changes
+    await runner({...migration,direction:"down",count:3});
     assert.equal((await pool.query("SELECT to_regclass('employee_transfers') AS table_name")).rows[0].table_name,null);
 });
