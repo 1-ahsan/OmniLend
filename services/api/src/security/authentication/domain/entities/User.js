@@ -3,6 +3,8 @@ export class User {
     id,
     tenant_id,
     employee_id,
+    full_name,
+    designation,
     email,
     password_hash,
     account_type,
@@ -11,6 +13,8 @@ export class User {
     this.id = id;
     this.tenantId = tenant_id;
     this.employeeId = employee_id;
+    this.fullName = full_name ?? null;
+    this.designation = designation ?? null;
     this.email = email;
     this.passwordHash = password_hash;
     this.accountType = account_type;

@@ -1,6 +1,7 @@
 import { pool } from "../../config/database.js";
 import { PostgresUnitOfWork } from "../../config/PostgresUnitOfWork.js";
 import { accountEvents, accountPasswords } from "../../users/index.js";
+import { GetSelfProfile } from "./application/use-cases/GetSelfProfile.js";
 import { ChangePassword } from "./application/use-cases/ChangePassword.js";
 import { PostgresAuthRepository } from "./infrastructure/repositories/PostgresAuthRepository.js";
 
@@ -36,7 +37,7 @@ const loginUser = new LoginUser({
 // Presentation
 const changePassword = new ChangePassword(authRepository, accountPasswords, tokenService,
   new PostgresUnitOfWork(pool), accountEvents);
-const authController = new AuthController(loginUser, changePassword);
+const authController = new AuthController(loginUser, changePassword, new GetSelfProfile(authRepository));
 
 
 export const authenticate = authenticateToken(tokenService, authRepository);

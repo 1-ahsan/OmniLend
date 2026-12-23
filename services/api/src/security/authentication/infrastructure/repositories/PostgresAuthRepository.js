@@ -28,14 +28,30 @@ export { context as authenticationContext };
 export class PostgresAuthRepository {
     async findByEmail(email) {
         const { rows } = await pool.query(`
-            SELECT u.*,e.branch_id,r.name AS role ${context}
+            SELECT u.*,e.name AS full_name,d.name AS designation,e.branch_id,r.name AS role ${context}
             AND lower(u.email)=lower($1) LIMIT 1`, [email]);
         return rows[0] ? new User(rows[0]) : null;
+    }
+
+    async selfProfile(actor) {
+        const { rows } = await pool.query(`
+            SELECT e.name AS "fullName", e.email, e.phone, e.cnic, d.name AS designation,
+                to_char(e.joining_date, 'YYYY-MM-DD') AS "joiningDate",
+                CASE WHEN b.id IS NOT NULL THEN json_build_object(
+                    'id', b.id, 'name', b.branch_name, 'code', b.code
+                ) END AS branch,
+                e.salary::text AS salary, e.bonus::text AS bonus
+            ${context}
+            AND u.id=$1 AND u.tenant_id=$2 AND e.id=$3 AND u.token_version=$4
+            AND u.account_type=$5 AND NOT u.must_change_password`,
+            [actor.id, actor.tenantId, actor.employeeId, actor.token_version, actor.accountType]);
+        return rows[0] ?? null;
     }
 
     async session(claims, client = pool, forPassword = false) {
         const { rows } = await client.query(`
             SELECT u.id,u.tenant_id,u.employee_id,u.email,u.account_type,u.status,u.token_version,
+                e.name AS full_name,d.name AS designation,
                 u.must_change_password,e.branch_id,r.name AS role ${forPassword ? ",u.password_hash" : ""}
             ${context} AND u.id=$1 AND u.tenant_id IS NOT DISTINCT FROM $2::uuid
             AND u.account_type=$3 AND u.token_version=$4
