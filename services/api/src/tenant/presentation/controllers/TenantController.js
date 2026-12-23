@@ -28,7 +28,8 @@ export class TenantController {
     // CREATE TENANT
     create = async (req, res, next) => {
         try {
-            const tenant = await this.createTenant.execute(req.body);
+            res.set("Cache-Control", "no-store");
+            const tenant = await this.createTenant.execute(req.body, req.user);
 
             return res.status(201).json({
                 success: true,

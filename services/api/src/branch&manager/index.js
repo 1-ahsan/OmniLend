@@ -9,22 +9,24 @@ import ChangeBranchStatus from './application/usecases/branches/ChangeBranchStat
 import SoftDeleteBranch from './application/usecases/branches/SoftDeleteBranch.js';
 import GetBranchOverview from './application/usecases/branches/GEtBranchOverview.js';
 
-import {tenantService} from '../tenant/index.js'
+import { PostgresTenantRepository } from "../tenant/infrastructure/repositories/PostgresTenantRepository.js";
+import PostgresEmployeeRepository from "../employee/infrastructure/repositories/PostgresEmployeeRepository.js";
+import { auditLogService } from "../shared/audit-loging/index.js";
+import { notificationService } from "../shared/notifications/index.js";
 import {PostgresUnitOfWork} from '../config/PostgresUnitOfWork.js'
 import PostgresBranchRepository from './infrastructure/repositories/PostgresBranchRepository.js';
 import { pool } from '../config/database.js';
 
 
-import { organizationPolicyService } from "../organization-policies/index.js";
+import { employeeOperations } from "../employee/index.js";
 import { createManagerRoutes } from "./presentation/routers/managerRouter.js";
 import ManagerController from "./presentation/controllers/managerController.js"
 
 import CreateManager from "./application/usecases/manager/CreateManager.js";
-import {DeleteManager} from "./application/usecases/manager/DeleteManager.js"
+import ManagerLifecycle from "./application/usecases/manager/ManagerLifecycle.js"
 import {GetAllManagers} from "./application/usecases/manager/GetAllMAnagers.js"
 import {GetManagerById} from "./application/usecases/manager/GetManagerById.js"
 import {UpdateManager} from "./application/usecases/manager/UpdateManager.js"
-import { userService } from '../users/index.js';
 
 import {PostgresManagerRepository} from "./infrastructure/repositories/PostgresManagerRepository.js";
 
@@ -36,12 +38,15 @@ const postgresManagerRepository=  new PostgresManagerRepository(pool);
 
 
 
-const createBranch = new CreateBranch(
-    tenantService,
-    postgresUnitOfWork,
-    postgresBranchRepository
-)
-// console.log(typeof(createBranch))
+const branchDependencies = {
+    unitOfWork: postgresUnitOfWork,
+    branchRepository: postgresBranchRepository,
+    tenants: new PostgresTenantRepository(pool),
+    employees: new PostgresEmployeeRepository(pool),
+    audit: auditLogService,
+    notifications: notificationService
+};
+const createBranch = new CreateBranch(branchDependencies);
 
 
 const getAllBranches = new GetAllBranches(
@@ -50,15 +55,9 @@ const getAllBranches = new GetAllBranches(
 const getBranchById = new GetBranchById(
     postgresBranchRepository
 )
-const updateBranch = new UpdateBranch(
-    postgresBranchRepository
-)
-const changeBranchStatus = new ChangeBranchStatus(
-    postgresBranchRepository
-)
-const softDeleteBranch = new SoftDeleteBranch(
-    postgresBranchRepository
-)
+const updateBranch = new UpdateBranch(branchDependencies);
+const changeBranchStatus = new ChangeBranchStatus(branchDependencies);
+const softDeleteBranch = new SoftDeleteBranch(branchDependencies);
 const getBranchOverview = new GetBranchOverview(
     postgresBranchRepository
 )
@@ -77,34 +76,17 @@ const branchController = new BranchController(
 
 // -------- manager --------
 
-const createManager = new CreateManager(
-    postgresManagerRepository,
-    postgresUnitOfWork,
-    userService,
-    organizationPolicyService
-)
-const deleteManager = new DeleteManager(
-    postgresManagerRepository
-)
-const getAllManagers = new GetAllManagers(
-    postgresManagerRepository
-)
-const getManagerById = new GetManagerById(
-    postgresManagerRepository
-)
-const updateManager = new UpdateManager(
-    postgresManagerRepository,
-    postgresUnitOfWork,
-    organizationPolicyService
-)
-
-
+const getAllManagers = new GetAllManagers(postgresManagerRepository);
+const getManagerById = new GetManagerById(postgresManagerRepository);
+const createManager = new CreateManager(employeeOperations.create, getManagerById);
+const managerLifecycle = new ManagerLifecycle(employeeOperations, getManagerById);
+const updateManager = new UpdateManager(employeeOperations.update, getManagerById);
 const managerController = new ManagerController(
     createManager,
     getManagerById,
     getAllManagers,
     updateManager,
-    deleteManager
+    managerLifecycle
 )
 
 

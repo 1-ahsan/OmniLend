@@ -1,13 +1,21 @@
 
 import { Router } from "express";
-import {authenticate} from "../../../security/authentication/index.js"
 import { authorize } from "../../../security/authorization/index.js";
 
 export const createManagerRoutes = (managerController) => {
 
     const router = Router();
 
-    router.use(authenticate);
+    router.use((req, res, next) => {
+        if (req.user.accountType !== "tenant_owner") return res.status(403).json({ message: "Owner required" });
+        next();
+    });
+    router.param("id", (req, res, next, value) => {
+        if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value)) {
+            return res.status(400).json({ message: "Invalid manager ID" });
+        }
+        next();
+    });
 
     // Create Manager
     router.post(
@@ -19,14 +27,14 @@ export const createManagerRoutes = (managerController) => {
     // Get All Managers
     router.get(
         "/",
-        // requirePermission("manager:view"),
+        authorize("manager:view"),
         managerController.getAll
     );
 
     // Get Manager By ID
     router.get(
         "/:id",
-        // requirePermission("manager:view"),
+        authorize("manager:view"),
         managerController.getById
     );
 
@@ -37,12 +45,8 @@ export const createManagerRoutes = (managerController) => {
         managerController.update
     );
 
-    // Permanently Delete Manager
-    router.delete(
-        "/:id",
-        // requirePermission("manager:delete"),
-        managerController.delete
-    );
-
+    for (const action of ["reset-password", "deactivate", "reactivate"]) {
+        router.patch("/:id/" + action, authorize("manager:" + action), managerController.lifecycle(action));
+    }
     return router;
 };

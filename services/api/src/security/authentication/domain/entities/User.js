@@ -7,7 +7,7 @@ export class User {
     password_hash,
     account_type,
     status,
-    last_login_at,}) {
+    role, branch_id, token_version, must_change_password, last_login_at,}) {
     this.id = id;
     this.tenantId = tenant_id;
     this.employeeId = employee_id;
@@ -15,7 +15,17 @@ export class User {
     this.passwordHash = password_hash;
     this.accountType = account_type;
     this.status = status;
+    this.role = role;
+    this.branchId = branch_id ?? null;
+    this.tokenVersion = token_version;
+    this.mustChangePassword = must_change_password;
     this.lastLoginAt = last_login_at;
+  }
+
+  identity() {
+    return { id: this.id, tenantId: this.tenantId, employeeId: this.employeeId,
+      accountType: this.accountType, branchId: this.branchId, role: this.role,
+      mustChangePassword: this.mustChangePassword };
   }
 
   isActive() {

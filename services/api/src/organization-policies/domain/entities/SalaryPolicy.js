@@ -10,9 +10,8 @@ export default class SalaryPolicy {
 
     static violation(policy, salary) {
         const amount = this.cents(salary);
-        if (!policy) return "missing_policy";
         if (amount < this.cents(policy.min_salary)) return "below_minimum";
-        if (amount > this.cents(policy.max_salary)) return "above_maximum";
+        if (policy.max_salary !== null && amount > this.cents(policy.max_salary)) return "above_maximum";
         return null;
     }
 }

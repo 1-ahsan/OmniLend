@@ -48,12 +48,14 @@ test("bonus integration", async t => {
     async function account(tenantId, accountType, role, branchId) {
         const id = randomUUID();
         const employee = ["MANAGER", "DATA_OPERATOR"].includes(role) ? randomUUID() : null;
-        if (employee) await pool.query(`INSERT INTO employees(id,tenant_id,branch_id,name,role)
-            VALUES ($1,$2,$3,'Staff',$4)`, [employee, tenantId, branchId, role === "MANAGER" ? "manager" : "operator"]);
+        if (employee) await pool.query(`INSERT INTO employees(id,tenant_id,branch_id,name,role,designation_id)
+            SELECT $1,$2,$3,'Staff',$4::varchar,d.id FROM employee_designations d
+            WHERE d.tenant_id=$2 AND d.system_code=CASE WHEN $4::varchar='manager'
+                THEN 'BRANCH_MANAGER' ELSE 'DATA_OPERATOR' END`, [employee, tenantId, branchId, role === "MANAGER" ? "manager" : "operator"]);
         await pool.query(`INSERT INTO users(id,tenant_id,email,password_hash,account_type,role_id,employee_id)
             SELECT $1,$2,$3,'unused',$4,id,$6 FROM roles WHERE name = $5`,
             [id,tenantId,id + "@example.test",accountType,role,employee]);
-        return { id, tenantId, accountType };
+        return { id, tenantId, accountType, token_version: 0, purpose: "access" };
     }
     const owner = await account(tenant, "tenant_owner", "OWNER");
     const outsider = await account(other, "tenant_owner", "OWNER");
@@ -201,7 +203,7 @@ test("bonus integration", async t => {
         assert.deepEqual(await balances(), before);
     });
     await t.test("rollback 023", async () => {
-        await runner({ ...migration, direction: "down", count: 1 });
+        await runner({ ...migration, direction: "down", count: 9 });
         assert.deepEqual((await pool.query(`SELECT to_regclass('bonus_policies') AS p,
             to_regclass('bonus_policy_designations') AS d`)).rows[0], { p: null, d: null });
     });

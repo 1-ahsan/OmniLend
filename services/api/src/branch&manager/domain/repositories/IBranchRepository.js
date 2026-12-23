@@ -1,6 +1,18 @@
 
 export default class IBranchRepository {
 
+    async lockBranch(branchId, tenantId, client) {
+        throw new Error("Method 'lockBranch()' must be implemented");
+    }
+
+    async hasObligations(branchId, tenantId, client) {
+        throw new Error("Method 'hasObligations()' must be implemented");
+    }
+
+    async codeExists(tenantId, code, client) {
+        throw new Error("Method 'codeExists()' must be implemented");
+    }
+
     async create(branch, client) {
         throw new Error("Method 'create()' must be implemented");
     }

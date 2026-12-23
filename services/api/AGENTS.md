@@ -23,6 +23,8 @@ Use Node.js, Express, PostgreSQL and JavaScript ES modules. Follow the target mo
 
 ## Access control
 
+- Branch Management currently requires tenant-owner access and the endpoint permission. Review the owner-only restriction and branch scoping before granting managers branch permissions.
+
 - Preserve authentication and permission middleware. Enforce role, permission, tenant and branch restrictions for each operation. Do not copy disabled permission checks as a precedent.
 - Derive actor and tenant identity from verified authentication context such as `req.user`. A client-supplied tenant ID never proves authorization.
 - Validate resource ownership and branch access. Scope tenant data reads and writes in the database, including related records, to prevent cross-tenant access.
@@ -34,6 +36,15 @@ Use Node.js, Express, PostgreSQL and JavaScript ES modules. Follow the target mo
 - Use new node-pg-migrate migrations for schema changes. Preserve existing migrations. The current migration directory is `services/database/migrations`, outside the API scope. Obtain scope approval before editing there.
 - Reuse `AuditLogService` from `src/shared/audit-loging` for creation, updates, deletion, financial changes, approvals, rejections and other sensitive actions. Include actor, tenant, branch, entity and previous and new values where applicable.
 - Keep atomic audit writes in the business transaction. Preserve owner visibility for important financial changes and sensitive deletions through existing audit and notification mechanisms where implemented.
+
+## Financial workflows and branch lifecycle
+
+- Sales, Installment Agreement, Purchase and Payment operations must derive tenant and actor from authenticated context and verify permission, branch access and resource ownership.
+- In one transaction, lock the authenticated tenant row `FOR UPDATE`, then the tenant-scoped branch row `FOR SHARE` before checking status or locking financial records. Hold locks through commit to prevent races with deactivation and deletion.
+- Require an active branch for new business. Allow authorized settlement of existing obligations on inactive branches. Deleted branches are read-only. Preserve financial history.
+- Validate all relationships within the tenant and branch. Match sales to customers, installments to sales, purchases to vendors and payments to the corresponding obligation and counterparty.
+- Write financial changes and centralized audit records atomically using the same client. Flag important events and notify tenant owners in the transaction.
+- Require PostgreSQL concurrency tests for competing financial writes and races against branch deactivation and deletion. Financial workflow concurrency remains unverified until these modules are implemented and tested.
 
 ## Verification and reporting
 
