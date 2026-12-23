@@ -1,3 +1,4 @@
+import { DraftBar, useFormDraft, useOnReturn } from '../../../drafts/useFormDraft'
 import { useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -11,9 +12,11 @@ import { saveDesignation } from '../services/designationService'
 import { refreshDesignations } from '../useDesignations'
 
 export default function DesignationForm({ item, branch, branches }) {
-  const [name, setName] = useState(item?.name ?? '')
-  const [branchSpecific, setBranchSpecific] = useState(false)
-  const [branchId, setBranchId] = useState(null)
+  const draft = useFormDraft(['designation', item?.id ?? 'create'], { name: item?.name ?? '', branchSpecific: false, branchId: null })
+  const [name, setName] = draft.field('name')
+  const [branchSpecific, setBranchSpecific] = draft.field('branchSpecific')
+  const [branchId, setBranchId] = draft.field('branchId')
+  useOnReturn(() => branches?.reload())
   const [busy, setBusy] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [error, setError] = useState('')
@@ -22,17 +25,12 @@ export default function DesignationForm({ item, branch, branches }) {
   const choices = (branches?.rows ?? []).filter(row => row.status === 'active' && !row.deleted_at)
     .map(row => ({ id: row.id, name: row.branch_name, code: row.code, status: row.status }))
 
-  const allowExit = usePreventRemove(!leaving && (dirty || busy), ({ repeat }) => {
-    if (!snapshot().session) return repeat()
-    if (locked.current) return
-    Alert.alert('Discard changes?', 'Your unsaved changes will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => { setLeaving(true); repeat() } },
-    ])
+  const allowExit = usePreventRemove(!leaving && busy, ({ repeat }) => {
+    if (!snapshot().session) repeat()
   })
 
   async function submit() {
-    if (locked.current || (item && !dirty)) return
+    if (locked.current || (branchSpecific && branches?.refreshing) || (item && !dirty)) return
     Keyboard.dismiss()
     if (branchSpecific && !choices.some(choice => choice.id === branchId)) {
       setError('Select an active branch.')
@@ -56,6 +54,7 @@ export default function DesignationForm({ item, branch, branches }) {
       return
     }
     if (session !== snapshot().session) return
+    draft.clear()
     refreshDesignations(saved.id)
     setLeaving(true)
     allowExit()
@@ -68,6 +67,8 @@ export default function DesignationForm({ item, branch, branches }) {
     <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: '#f8fafc' }}>
       <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16 }}>
         <View className="gap-4 rounded-2xl border border-slate-200 bg-white p-4">
+          <DraftBar draft={draft} disabled={busy} onDiscard={() => setError('')} />
+          {branchSpecific && branchId && !branches?.loading && !choices.some(row => row.id === branchId) && <Text role="alert">Select an active branch.</Text>}
           <Text className="font-semibold text-slate-800">Designation name · Required</Text>
           <TextInput accessibilityLabel="Designation name" editable={!busy} value={name} autoCorrect={false}
             onChangeText={value => { setName(value); setError('') }} placeholder="Enter designation name"
@@ -100,7 +101,7 @@ export default function DesignationForm({ item, branch, branches }) {
             </>}
           </>}
           {!!error && <Text accessibilityRole="alert" className="text-red-700">{error}</Text>}
-          <Pressable accessibilityRole="button" disabled={busy || (!!item && !dirty)} onPress={submit}
+          <Pressable accessibilityRole="button" disabled={busy || (branchSpecific && branches?.refreshing) || (!!item && !dirty)} onPress={submit}
             className="flex-row items-center justify-center gap-2 rounded-xl bg-teal-700 p-4 disabled:opacity-50">
             {busy ? <ActivityIndicator color="white" /> : <Save size={18} color="white" />}
             <Text className="font-semibold text-white">{busy ? 'Saving…' : item ? 'Save changes' : 'Create Designation'}</Text>

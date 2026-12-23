@@ -1,3 +1,4 @@
+import { DraftBar, useFormDraft } from '../../../drafts/useFormDraft'
 import { useState } from 'react'
 import { Alert, Pressable, Text, TextInput, View } from 'react-native'
 import { ArrowRightLeft } from 'lucide-react-native'
@@ -14,8 +15,11 @@ const consequences = {
 
 export default function BranchAssignment({ manager, state, actions }) {
   const [open, setOpen] = useState(false)
-  const [selected, setSelected] = useState(null)
-  const [reason, setReason] = useState('')
+  const editor = useFormDraft(['manager-assignment', manager.id, manager.branchId], {
+    selected: null, reason: '',
+  })
+  const [selected, setSelected] = editor.field('selected')
+  const [reason, setReason] = editor.field('reason')
   const { disabled, busy } = actions
   const pending = state.transfers?.find(item => item.status === 'pending')
   usePendingTransfer(manager.id, pending, state.refreshing)
@@ -29,12 +33,13 @@ export default function BranchAssignment({ manager, state, actions }) {
 
   function close() {
     setOpen(false)
-    setSelected(null)
-    setReason('')
   }
 
   async function submit() {
-    if (await actions.assign(action, pending?.id ?? destination.id, reason)) close()
+    if (await actions.assign(action, pending?.id ?? destination.id, reason)) {
+      if (!pending) editor.clear()
+      close()
+    }
   }
 
   function confirm() {
@@ -56,6 +61,8 @@ export default function BranchAssignment({ manager, state, actions }) {
       {pending && <TransferHistory transfers={[pending]} />}
       {available ? <>
         {open && !pending && !busy && <>
+          <DraftBar draft={editor} disabled={disabled} onDiscard={close} />
+          {selected && !destination && <Text role="alert">Select an available destination branch.</Text>}
           <BranchSelector choices={choices} selected={selected} onSelect={setSelected} />
           {action === 'schedule' && <TextInput multiline maxLength={1000} value={reason} onChangeText={setReason}
             accessibilityLabel="Transfer reason" placeholder="Transfer reason (required)"

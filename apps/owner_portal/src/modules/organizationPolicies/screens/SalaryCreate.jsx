@@ -1,6 +1,7 @@
+import { DraftBar, useFormDraft, useOnReturn } from '../../../drafts/useFormDraft'
 import PolicyForm from '../components/PolicyForm'
 import { useRef, useState } from 'react'
-import { Alert, Keyboard, Text } from 'react-native'
+import { Keyboard, Text } from 'react-native'
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router'
 import LoadFeedback from '../../../components/LoadFeedback'
 import { snapshot } from '../../auth/session'
@@ -14,7 +15,8 @@ import { canConfigure, createPolicy, creationError, directory, effectivePolicy, 
 export default function SalaryCreate() {
   const { designationId } = useLocalSearchParams()
   const initial = designationId == null ? 'default' : 'designation'
-  const [form, setForm] = useState({ scope: initial, designationId, minSalary: '', maxSalary: '', timing: 'now', date: '' })
+  const editor = useFormDraft(['salary-create', designationId], { scope: initial, designationId, minSalary: '', maxSalary: '', timing: 'now', date: '' })
+  const { values: form, set: setForm } = editor
   const [picking, setPicking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [leaving, setLeaving] = useState(false)
@@ -27,16 +29,14 @@ export default function SalaryCreate() {
   const selected = item?.is_active === true ? item : null
   const timezone = useDesignationResource('timezone', tenantTimezone, 'the organization timezone', 'attendance')
   const current = useDesignationResource(specific ? selected?.id : 'default', effectivePolicy, 'the effective salary policy')
+  useOnReturn(() => {
+    timezone.reload()
+    if (specific) catalog.reload()
+    if (!specific || selected) current.reload()
+  })
   const occupied = current.data && !canConfigure(form.scope, current.data)
-  const dirty = form.scope !== initial || form.designationId !== designationId || scheduled ||
-    !!(form.minSalary || form.maxSalary || form.date)
-  const allowExit = usePreventRemove(!leaving && (dirty || busy), ({ repeat }) => {
-    if (!snapshot().session) return repeat()
-    if (lock.current) return
-    Alert.alert('Discard changes?', 'Your unsaved salary policy will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => { setLeaving(true); repeat() } },
-    ])
+  const allowExit = usePreventRemove(!leaving && busy, ({ repeat }) => {
+    if (!snapshot().session) repeat()
   })
 
   function change(key, value) {
@@ -84,6 +84,7 @@ export default function SalaryCreate() {
         return
       }
       if (session !== snapshot().session) return
+      editor.clear()
       setLeaving(true)
       allowExit()
       router.replace({ pathname: '/organization-policies/salary/[id]', params: { id: saved.id } })
@@ -94,6 +95,7 @@ export default function SalaryCreate() {
   if (!canManageSalary(snapshot().session)) return <Text className="p-5">Salary management permission required.</Text>
   return <PolicyForm busy={busy} error={error} submit={submit} disabled={!current.data || current.refreshing || (specific && (!selected || catalog.refreshing || picking)) ||
       (scheduled ? !timezone.data || timezone.refreshing : !!occupied)}>
+    <DraftBar draft={editor} disabled={busy} onDiscard={() => { setError(''); setPicking(false) }} />
     <Text className="font-semibold">Applies to</Text>
     <Choice label="Organization-wide default" selected={!specific} disabled={busy} onPress={() => change('scope', 'default')} />
     <Choice label="Designation-specific override" selected={specific} disabled={busy} onPress={() => change('scope', 'designation')} />

@@ -1,11 +1,12 @@
+import { DraftBar, useFormDraft, useOnReturn } from '../../../drafts/useFormDraft'
 import { salaryRange } from '../../organizationPolicies/salaryPolicy'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, usePreventRemove } from 'expo-router'
 import { Save } from 'lucide-react-native'
-import LoadFeedback from '../../../components/LoadFeedback'
 import DatePicker from '../../../components/DatePicker'
+import LoadFeedback from '../../../components/LoadFeedback'
 import { snapshot } from '../../auth/session'
 import BranchSelector from '../../managers/components/BranchSelector'
 import TemporaryCredentials from '../../managers/components/TemporaryCredentials'
@@ -19,10 +20,11 @@ import { refreshEmployees } from '../useEmployees'
 
 export default function EmployeeForm({ person, branches }) {
   const initial = employeeValues(person)
-  const [values, setValues] = useState(initial)
-  const [context, setContext] = useState('employee')
-  const [branchId, setBranch] = useState(null)
-  const [selected, setSelected] = useState(null)
+  const draft = useFormDraft(['employee', person?.id ?? 'create'], { ...initial, context: 'employee', branchId: null, selected: null })
+  const { values, set: setValues } = draft
+  const [context, setContext] = draft.field('context')
+  const [branchId, setBranch] = draft.field('branchId')
+  const [selected, setSelected] = draft.field('selected')
   const [verifiedId, setVerified] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -30,16 +32,16 @@ export default function EmployeeForm({ person, branches }) {
   const request = useRef(null)
   const presentation = useRef(null)
   const policy = useDesignationResource(verifiedId, getSalaryPolicy, 'the salary policy')
+  useOnReturn(() => {
+    if (!person) branches.reload()
+    if (verifiedId) policy.reload()
+  })
+  const activeBranch = branches?.rows?.some(row => row.id === branchId && branchAvailable(row))
   const operator = person ? person.role === 'operator' : context === 'operator'
   const dirty = !!branchId || !!selected || context === 'operator' || Object.keys(initial).some(key => values[key] !== initial[key])
-  const ready = person ? dirty : !!verifiedId && !!policy.data && !policy.refreshing
-  const allowExit = usePreventRemove(!leaving && (dirty || busy), ({ repeat }) => {
-    if (!snapshot().session) return repeat()
-    if (request.current) return
-    Alert.alert('Discard changes?', 'Your unsaved changes will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => { setLeaving(true); repeat() } },
-    ])
+  const ready = person ? dirty : activeBranch && !branches.refreshing && !!verifiedId && !!policy.data && !policy.refreshing
+  const allowExit = usePreventRemove(!leaving && busy, ({ repeat }) => {
+    if (!snapshot().session) repeat()
   })
   useEffect(() => () => request.current?.abort(), [])
 
@@ -77,6 +79,7 @@ export default function EmployeeForm({ person, branches }) {
       return
     }
     if (session !== snapshot().session || !presentation.current) return
+    draft.clear()
     refreshEmployees(saved.id)
     if (saved.credentials) return presentation.current.show(saved.credentials)
     finish()
@@ -88,6 +91,7 @@ export default function EmployeeForm({ person, branches }) {
     <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: '#f8fafc' }}>
       <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16 }}>
         <View className="gap-5 rounded-2xl border border-slate-200 bg-white p-4">
+          <DraftBar draft={draft} disabled={busy} onDiscard={() => { setVerified(null); setError('') }} />
           {!person && <>
             <View className="flex-row gap-2">
               {['employee', 'operator'].map(type => (
@@ -103,7 +107,16 @@ export default function EmployeeForm({ person, branches }) {
             <LoadFeedback state={branches} label="Loading branches" />
             <BranchSelector choices={(branches.rows ?? []).filter(branchAvailable).map(row => ({ ...row, name: row.branch_name }))}
               selected={branchId} onSelect={id => { if (id !== branchId) choose(setBranch, id) }} label="Branch · Required" disabled={busy} />
-            <DesignationSelector branchId={branchId} context={context} selected={selected} disabled={busy}
+            {branchId && !branches.loading && !activeBranch && <Text role="alert">Choose an active branch to continue.</Text>}
+            <View className="flex-row flex-wrap gap-4">
+              <Pressable accessibilityRole="button" disabled={busy} onPress={() => router.push('/designations')}>
+                <Text className="py-2 font-semibold text-teal-700">Manage designations</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" disabled={busy} onPress={() => router.push('/organization-policies')}>
+                <Text className="py-2 font-semibold text-teal-700">Organization policies</Text>
+              </Pressable>
+            </View>
+            <DesignationSelector branchId={activeBranch ? branchId : null} context={context} selected={selected} disabled={busy}
               onSelect={item => { if (item.id !== selected?.id) choose(setSelected, item) }} onValidatedIdChange={setVerified} />
           </>}
           {employeeFields(operator, !!person).map(({ key, label, required, keyboard, readOnly, placeholder }) => (

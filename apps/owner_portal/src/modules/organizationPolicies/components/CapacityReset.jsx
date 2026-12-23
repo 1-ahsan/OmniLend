@@ -1,3 +1,4 @@
+import { DraftBar, useFormDraft } from '../../../drafts/useFormDraft'
 import { useRef, useState } from 'react'
 import { Alert, Keyboard, Text, TextInput, View } from 'react-native'
 import { usePreventRemove } from 'expo-router'
@@ -17,8 +18,9 @@ export default function CapacityReset({ row, name, zone, close }) {
   const current = useDesignationResource(scope, effectiveCapacity, 'the current capacity')
   const parent = useDesignationResource(branch ? 'default' : null, effectiveCapacity, 'the organization default')
   const usage = useDesignationResource(scope, capacityPreview, 'active manager usage')
-  const [reason, setReason] = useState('')
-  const [scheduled, setScheduled] = useState('preserve')
+  const editor = useFormDraft(['capacity-reset', row.id], { scheduled: 'preserve', reason: '' })
+  const [reason, setReason] = editor.field('reason')
+  const [scheduled, setScheduled] = editor.field('scheduled')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const lock = useRef(null)
@@ -40,11 +42,7 @@ export default function CapacityReset({ row, name, zone, close }) {
   }
 
   function dismiss() {
-    if (lock.current) return
-    if (!reason && !cancel) return close()
-    Alert.alert('Discard reset changes?', 'Your reason and selection will be lost.', [
-      { text: 'Keep editing', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => close() },
-    ])
+    if (!lock.current) close()
   }
   usePreventRemove(true, ({ repeat }) => {
     if (!snapshot().session) return repeat()
@@ -88,6 +86,7 @@ export default function CapacityReset({ row, name, zone, close }) {
           return
         }
         if (session !== snapshot().session) return
+        editor.clear()
         close(scope)
         Alert.alert(result.changed ? 'Manager capacity reset' : 'Reset already applied',
           [result.label, 'Effective capacity · ' + (result.policy.max_active_managers ?? 'Unlimited'),
@@ -98,6 +97,7 @@ export default function CapacityReset({ row, name, zone, close }) {
 
   return <PolicyForm busy={busy} disabled={!!blocked} submit={review} cancel={dismiss}
     error={error} label="Reset Policy">
+    <DraftBar draft={editor} disabled={busy} onDiscard={() => setError('')} />
     <Text accessibilityRole="header" className="text-xl font-bold text-slate-900">Reset · {target}</Text>
     <LoadFeedback state={current} label="Checking current capacity" />
     {branch && <LoadFeedback state={parent} label="Checking organization default" />}

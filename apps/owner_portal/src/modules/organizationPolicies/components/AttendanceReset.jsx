@@ -1,3 +1,4 @@
+import { DraftBar, useFormDraft } from '../../../drafts/useFormDraft'
 import { useRef, useState } from 'react'
 import { Alert, Keyboard, Text, TextInput, View } from 'react-native'
 import { usePreventRemove } from 'expo-router'
@@ -9,29 +10,19 @@ import { Choice } from './PolicyChoices'
 
 export default function AttendanceReset({ current, refreshing }) {
   const [editing, setEditing] = useState(false)
-  const [scheduled, setScheduled] = useState('preserve')
-  const [reason, setReason] = useState('')
+  const editor = useFormDraft(['attendance-reset', current.policy.id], { scheduled: 'preserve', reason: '' })
+  const [reason, setReason] = editor.field('reason')
+  const [scheduled, setScheduled] = editor.field('scheduled')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const lock = useRef(false)
-  const dirty = !!reason || scheduled === 'cancel'
   function discard() {
+    editor.clear()
     setEditing(false)
-    setReason('')
-    setScheduled('preserve')
     setError('')
   }
-  function close(leave) {
-    if (lock.current) return
-    if (!dirty) return discard()
-    Alert.alert('Discard reset changes?', 'Your reason and scheduled version choice will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => { discard(); leave?.() } },
-    ])
-  }
-  usePreventRemove(editing && (dirty || busy), ({ repeat }) => {
-    if (!snapshot().session) return repeat()
-    close(repeat)
+  usePreventRemove(editing && busy, ({ repeat }) => {
+    if (!snapshot().session) repeat()
   })
   const day = resetDay(current)
   if (!day) return null
@@ -95,6 +86,7 @@ export default function AttendanceReset({ current, refreshing }) {
     ], { cancelable: false })
   }
   return <View className="gap-3 rounded-2xl border border-amber-300 bg-white p-4">
+    <DraftBar draft={editor} disabled={busy} onDiscard={discard} />
     <Text className="text-lg font-semibold">Reset from {day}</Text>
     <Text>{effect}</Text>
     <Text>{timezone}</Text>
@@ -104,6 +96,6 @@ export default function AttendanceReset({ current, refreshing }) {
       className="rounded-xl border border-slate-300 p-3" editable={!busy} value={reason} onChangeText={setReason} />
     {!!error && <Text accessibilityRole="alert" className="text-red-700">{error}</Text>}
     <Choice label={busy ? 'Checking reset…' : 'Reset Schedule'} selected disabled={busy || refreshing} onPress={confirm} />
-    <Choice label="Keep current schedule" disabled={busy} onPress={() => close()} />
+    <Choice label="Keep current schedule" disabled={busy} onPress={() => { setEditing(false); setError('') }} />
   </View>
 }

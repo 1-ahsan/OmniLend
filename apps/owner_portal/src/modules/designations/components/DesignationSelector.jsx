@@ -1,3 +1,4 @@
+import { useOnReturn } from '../../../drafts/useFormDraft'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 import { Check, Search } from 'lucide-react-native'
@@ -39,6 +40,10 @@ function Picker({ excludeId, branchId, context, selected, onSelect, onValidatedI
   const ready = enabled && !branch.refreshing && branchAvailable(branch.data)
   const selectionId = ready && validId(selected?.id) ? selected.id : null
   const selection = useDesignationResource(selectionId, getDesignation, 'this designation', selectionId)
+  useOnReturn(() => {
+    if (enabled) branch.reload()
+    if (selectionId) selection.reload()
+  })
   const checking = enabled && (branch.loading || branch.refreshing || (selectionId && (selection.loading || selection.refreshing)))
   const valid = selectionId !== excludeId && ready && !checking && eligibleDesignation(selection.data, branch.data, context)
   const verifiedId = valid ? selection.data.id : null

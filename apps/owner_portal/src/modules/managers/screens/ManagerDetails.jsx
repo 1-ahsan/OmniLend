@@ -1,3 +1,4 @@
+import { useOnReturn } from '../../../drafts/useFormDraft'
 import Compensation from '../../employees/components/Compensation'
 import AccountActions from '../components/AccountActions'
 import BranchAssignment from '../components/BranchAssignment'
@@ -61,6 +62,7 @@ function History({ title, events, transfers }) {
 export default function ManagerDetails() {
   const { id } = useLocalSearchParams()
   const state = useManagers(id ?? '')
+  useOnReturn(state.reload)
   const manager = state.rows?.[0]
   const actions = useManagerActions(manager, state)
   return (

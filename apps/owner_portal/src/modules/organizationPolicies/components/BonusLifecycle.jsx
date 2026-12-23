@@ -1,3 +1,4 @@
+import { DraftBar, useFormDraft } from '../../../drafts/useFormDraft'
 import { shiftDay } from '../../../components/dateOnly'
 import DatePicker from '../../../components/DatePicker'
 import { useRef, useState } from 'react'
@@ -15,27 +16,18 @@ const empty = { effectiveTo: '', scheduled: 'preserve', reason: '' }
 
 export default function BonusLifecycle({ row, family, today, catalog, refreshing, complete }) {
   const [action, setAction] = useState('')
-  const [form, setForm] = useState(empty)
+  const editor = useFormDraft(['bonus-action', row.id, action], empty)
+  const { values: form, set: setForm } = editor
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const lock = useRef(false)
-  const dirty = !!(form.reason || form.effectiveTo || form.scheduled === 'cancel')
   function clear() {
+    editor.clear()
     setAction('')
     setError('')
-    setForm(empty)
   }
-  function close(repeat) {
-    if (lock.current) return
-    if (!dirty) return clear()
-    Alert.alert('Discard changes?', 'Your unsaved options will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => { clear(); repeat?.() } },
-    ])
-  }
-  usePreventRemove(!!action && (dirty || busy), ({ repeat }) => {
-    if (!snapshot().session) return repeat()
-    close(repeat)
+  usePreventRemove(!!action && busy, ({ repeat }) => {
+    if (!snapshot().session) repeat()
   })
   const status = bonusVersion(row, today)
   if (!['Current', 'Scheduled'].includes(status)) return null
@@ -118,6 +110,7 @@ export default function BonusLifecycle({ row, family, today, catalog, refreshing
       <Choice label="Reset Policy" disabled={refreshing} onPress={() => setAction('reset')} />}
   </>
   return <View className="gap-3 rounded-xl border border-amber-300 bg-white p-4">
+    <DraftBar draft={editor} disabled={busy} onDiscard={clear} />
     <Text className="font-semibold">{reset ? 'Reset Policy' : 'Discontinue Policy'}</Text>
     <Text>{effect}</Text>
     <Text selectable>{scope}</Text>
@@ -134,6 +127,6 @@ export default function BonusLifecycle({ row, family, today, catalog, refreshing
     </>}
     {!!error && <Text accessibilityRole="alert" className="text-red-700">{error}</Text>}
     <Choice label={busy ? 'Checking…' : reset ? 'Reset Policy' : 'Discontinue Policy'} disabled={busy || refreshing || (reset ? !choices[form.scheduled] : !latest)} selected onPress={review} />
-    <Choice label="Keep policy" disabled={busy} onPress={() => close()} />
+    <Choice label="Keep policy" disabled={busy} onPress={() => { setAction(''); setError('') }} />
   </View>
 }

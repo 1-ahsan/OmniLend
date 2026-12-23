@@ -1,3 +1,4 @@
+import { DraftBar, useFormDraft, useOnReturn } from '../../../drafts/useFormDraft'
 import { salaryRange } from '../../organizationPolicies/salaryPolicy'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Keyboard, Pressable, Text, TextInput, View } from 'react-native'
@@ -28,10 +29,13 @@ function salaryNotice(policy, salary) {
 
 export default function EmployeeTransfers({ person, state, transfers, branch, designation, busy, lock, unlock }) {
   const [open, setOpen] = useState(false)
-  const [branchId, setBranch] = useState(null)
-  const [selected, setSelected] = useState(null)
+  const editor = useFormDraft(['employee-transfer', person.id, person.branchId], {
+    branchId: null, selected: null, reason: '',
+  })
+  const [branchId, setBranch] = editor.field('branchId')
+  const [selected, setSelected] = editor.field('selected')
   const [verified, setVerified] = useState(null)
-  const [reason, setReason] = useState('')
+  const [reason, setReason] = editor.field('reason')
   const [error, setError] = useState('')
   const request = useRef(null)
   const pending = person.transfers?.find(item => item.status === 'pending')
@@ -47,6 +51,7 @@ export default function EmployeeTransfers({ person, state, transfers, branch, de
   const replace = destination && current?.branch_id && !preserve && context === 'employee'
   const designationId = preserve ? current.id : replace && selected?.id === verified ? verified : null
   const policy = useDesignationResource(designationId, getSalaryPolicy, 'the destination salary policy')
+  useOnReturn(() => { if (designationId) policy.reload() })
   const notice = salaryNotice(policy.data, person.salary)
   const ready = destination && designationId && policy.data && !policy.refreshing && !notice
   const blocked = busy || state.refreshing || !!state.error
@@ -63,8 +68,7 @@ export default function EmployeeTransfers({ person, state, transfers, branch, de
 
   function reset() {
     setOpen(false)
-    chooseBranch(null)
-    setReason('')
+    setVerified(null)
     setError('')
   }
 
@@ -102,6 +106,7 @@ export default function EmployeeTransfers({ person, state, transfers, branch, de
         if (pending) await cancelTransfer(person, pending.id, controller.signal)
         else await scheduleTransfer(person, choice, controller.signal)
         if (controller.signal.aborted || session !== snapshot().session) return
+        if (!pending) editor.clear()
         reset()
         Alert.alert(pending ? 'Transfer cancelled' : 'Transfer scheduled')
       } catch (err) {
@@ -135,6 +140,7 @@ export default function EmployeeTransfers({ person, state, transfers, branch, de
             </Pressable>
           ) : <>
             {!pending && <>
+              <DraftBar draft={editor} disabled={busy} onDiscard={reset} />
               <BranchSelector choices={choices} selected={branchId} onSelect={chooseBranch} disabled={busy} />
               {branchId && !destination && <Text>Destination unavailable. Select another active branch.</Text>}
               {destination && (preserve ? <Text>Destination designation · {current.name} (unchanged)</Text> :

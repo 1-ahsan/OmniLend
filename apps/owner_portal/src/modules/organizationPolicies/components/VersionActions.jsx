@@ -1,3 +1,4 @@
+import { DraftBar, useFormDraft } from '../../../drafts/useFormDraft'
 import PolicyForm, { FieldError } from './PolicyForm'
 import { useRef, useState } from 'react'
 import { Alert, Keyboard, Text, TextInput } from 'react-native'
@@ -17,6 +18,10 @@ export default function VersionActions({ item, timezone, refresh, mode, setMode 
   const [leaving, setLeaving] = useState(false)
   const lock = useRef(false)
   const reset = mode === 'reset'
+  const initial = { minSalary: String(row.min_salary), maxSalary: String(row.max_salary ?? ''),
+    timing: actions.scheduled ? 'date' : 'now', date: '', scheduled: 'preserve', reason: '' }
+  const editor = useFormDraft(['salary', row.id, mode], initial)
+  const { values: form, set: setForm } = editor
   const cancel = reset && form.scheduled === 'cancel'
   const scope = item.designation ? [item.designation.name, item.branchName].filter(Boolean).join(' · ') : 'Organization-wide default'
   const fallback = row.designation_id
@@ -24,26 +29,11 @@ export default function VersionActions({ item, timezone, refresh, mode, setMode 
     : 'The system default applies. Designation overrides stay in place.'
   const schedule = cancel ? 'Cancel ALL later versions in this scope. This cannot be undone.'
     : 'Preserved versions can take effect on their scheduled dates.'
-  const initial = { minSalary: String(row.min_salary), maxSalary: String(row.max_salary ?? ''),
-    timing: actions.scheduled ? 'date' : 'now', date: '', scheduled: 'preserve', reason: '' }
-  const [form, setForm] = useState(initial)
-  const dirty = mode && Object.keys(initial).some(key => form[key] !== initial[key])
-
-  function discard(exit) {
-    if (lock.current) return
-    if (!dirty) return exit()
-    Alert.alert('Discard changes?', 'Your unsaved changes will be lost.', [
-      { text: 'Keep editing', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: exit },
-    ])
-  }
-
-  const allowExit = usePreventRemove(!leaving && !!(dirty || busy), ({ repeat }) => {
-    if (!snapshot().session) return repeat()
-    discard(() => { setLeaving(true); repeat() })
+  const allowExit = usePreventRemove(!leaving && busy, ({ repeat }) => {
+    if (!snapshot().session) repeat()
   })
 
   function open(action) {
-    setForm(initial)
     setError('')
     setMode(action)
   }
@@ -95,6 +85,7 @@ export default function VersionActions({ item, timezone, refresh, mode, setMode 
         return
       }
       if (session !== snapshot().session) return
+      editor.clear()
       setLeaving(true)
       allowExit()
       if (!reset) return router.replace({ pathname: '/organization-policies/salary/[id]', params: { id: result.id } })
@@ -117,7 +108,8 @@ export default function VersionActions({ item, timezone, refresh, mode, setMode 
     {!actions.publish && actions.reset && <Text>A later version is scheduled. This version cannot be edited.</Text>}
     {!actions.publish && !actions.reset && <Text>This version is read-only.</Text>}
   </>
-  return <PolicyForm busy={busy} error={error} submit={submit} cancel={() => discard(() => { setMode(null); refresh() })} label={reset ? 'Reset Policy' : 'Save Changes'} disabled={!reset && form.timing === 'date' && (!timezone.data || timezone.refreshing)}>
+  return <PolicyForm busy={busy} error={error} submit={submit} cancel={() => { setMode(null); refresh() }} label={reset ? 'Reset Policy' : 'Save Changes'} disabled={!reset && form.timing === 'date' && (!timezone.data || timezone.refreshing)}>
+    <DraftBar draft={editor} disabled={busy} onDiscard={() => { setError('') }} />
     <Text className="font-semibold">{scope}</Text>
     {reset ? <>
       <Text>Reset takes effect immediately. {fallback}</Text>

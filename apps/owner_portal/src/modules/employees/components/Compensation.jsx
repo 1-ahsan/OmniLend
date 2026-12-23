@@ -1,6 +1,7 @@
+import { DraftBar, useFormDraft, useOnReturn } from '../../../drafts/useFormDraft'
 import { useRef, useState } from 'react'
 import { Alert, Keyboard, Text, TextInput, View } from 'react-native'
-import { router, usePreventRemove } from 'expo-router'
+import { router } from 'expo-router'
 import LoadFeedback from '../../../components/LoadFeedback'
 import { snapshot } from '../../auth/session'
 import { validId } from '../../branches/services/branchService'
@@ -17,35 +18,25 @@ function loadPolicy(key, signal) {
 
 export default function Compensation({ person, designation, branch, state, busy, lock, unlock }) {
   const [editing, setEditing] = useState(false)
-  const [salary, setSalary] = useState('')
-  const [reason, setReason] = useState('')
+  const editor = useFormDraft(['adjustment', person.id], {
+    salary: '', reason: '',
+  })
+  const [salary, setSalary] = editor.field('salary')
+  const [reason, setReason] = editor.field('reason')
   const [error, setError] = useState('')
   const pending = useRef(false)
   const resolved = validId(person.designationId)
   const resource = useDesignationResource(resolved ? person.designationId + ':' + state.attempt : null,
     loadPolicy, 'the applicable salary policy')
+  useOnReturn(() => { if (editing) resource.reload() })
   const policy = resource.data
   const eligible = canAdjust(snapshot().session, person)
   const disabled = !!busy || state.refreshing || !!state.error || resource.refreshing || !policy || !eligible
-  const dirty = !!(salary || reason)
-  function clear() {
+  function close() {
+    if (pending.current) return
     setEditing(false)
-    setSalary('')
-    setReason('')
     setError('')
   }
-  function close(repeat) {
-    if (pending.current) return
-    if (!dirty) return clear()
-    Alert.alert('Discard salary adjustment?', 'Your proposed salary and reason will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => { clear(); repeat?.() } },
-    ])
-  }
-  usePreventRemove(editing && dirty, ({ repeat }) => {
-    if (!snapshot().session) return repeat()
-    close(repeat)
-  })
   function release() {
     pending.current = false
     unlock()
@@ -76,7 +67,8 @@ export default function Compensation({ person, designation, branch, state, busy,
         try {
           const saved = await adjustSalary(person, policy, salary, reason)
           if (session !== snapshot().session) return
-          clear()
+          editor.clear()
+          setEditing(false)
           refreshResource('salary-history:' + person.id)
           state.reload()
           Alert.alert('Salary adjusted', person.name + ' · ' + saved.salary)
@@ -111,6 +103,7 @@ export default function Compensation({ person, designation, branch, state, busy,
     {person.employment === 'terminated' && <Text>Salary adjustments are unavailable for terminated employees.</Text>}
     {!editing && eligible && <Choice label="Adjust Salary" selected disabled={disabled} onPress={() => setEditing(true)} />}
     {editing && <>
+      <DraftBar draft={editor} disabled={!!busy} onDiscard={close} />
       <Text className="font-semibold">{person.name} · {designation}</Text>
       <Text>Branch · {branch}</Text>
       <Text>Proposed salary</Text>

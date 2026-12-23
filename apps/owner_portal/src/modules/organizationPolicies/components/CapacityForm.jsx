@@ -1,3 +1,4 @@
+import { DraftBar, useFormDraft, useOnReturn } from '../../../drafts/useFormDraft'
 import PolicyForm from './PolicyForm'
 import { useRef, useState } from 'react'
 import { Alert, Keyboard, Text, TextInput, View } from 'react-native'
@@ -11,9 +12,11 @@ import { capacityError, capacityPreview, effectiveCapacity, saveCapacity } from 
 import { Choice } from './PolicyChoices'
 
 export default function CapacityForm({ initialScope, row, catalog, close }) {
-  const [scope, setScope] = useState(initialScope)
-  const initial = row ? String(row.max_active_managers) : ''
-  const [value, setValue] = useState(initial)
+  const editor = useFormDraft(['capacity', row?.id ?? 'create', initialScope], {
+    scope: initialScope, value: row ? String(row.max_active_managers) : '',
+  })
+  const [scope, setScope] = editor.field('scope')
+  const [value, setValue] = editor.field('value')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const lock = useRef(null)
@@ -28,17 +31,16 @@ export default function CapacityForm({ initialScope, row, catalog, close }) {
   const exceeded = proposed && usage.data?.some(item => item.active > proposed)
   const conflict = row ? current && (current.id !== row.id || current.effective_to !== null)
     : ownsCapacity(scope, effective.data)
-  const dirty = value !== initial || scope !== initialScope
+  useOnReturn(() => {
+    catalog.reload()
+    if (scope) effective.reload()
+    if (effective.data) usage.reload()
+  })
   const blocked = busy || !current || effective.refreshing || usage.loading || usage.refreshing || conflict ||
     (specific && !branch) || exceeded
 
   function cancel() {
-    if (lock.current) return
-    if (!dirty) return close()
-    Alert.alert('Discard changes?', 'Your unsaved capacity changes will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => close() },
-    ])
+    if (!lock.current) close()
   }
   usePreventRemove(true, ({ repeat }) => {
     if (!snapshot().session) return repeat()
@@ -83,6 +85,7 @@ export default function CapacityForm({ initialScope, row, catalog, close }) {
         return
       }
       if (session !== snapshot().session) return
+      editor.clear()
       close(scope)
       Alert.alert(row ? 'Replacement published' : 'Capacity policy created', target)
     }
@@ -90,6 +93,7 @@ export default function CapacityForm({ initialScope, row, catalog, close }) {
   }
 
   return <PolicyForm busy={busy} error={proposed ? error : ''} submit={submit} cancel={cancel} label={row ? 'Save Changes' : 'Save Policy'} disabled={!!blocked}>
+    <DraftBar draft={editor} disabled={busy} onDiscard={() => setError('')} />
     <Text accessibilityRole="header" className="text-xl font-bold text-slate-900">
       {row ? 'Update manager capacity' : 'Configure manager capacity'}
     </Text>

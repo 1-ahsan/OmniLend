@@ -53,7 +53,7 @@ export default function EmployeeEmployment({ person, state, busy, lock, unlock }
     refreshEmployees(person.id)
   }
 
-  function review(action, input, policy) {
+  function review(action, input, policy, onSaved) {
     if (disabled || request.current) return
     Keyboard.dismiss()
     let body
@@ -78,6 +78,7 @@ export default function EmployeeEmployment({ person, state, busy, lock, unlock }
       try {
         const saved = await changeEmployment(person, action, input, true, controller.signal)
         if (session !== snapshot().session || !credentials.current) return
+        onSaved?.()
         if (saved.credentials) return credentials.current.show(saved.credentials)
         finish()
         Alert.alert('Employment updated', saved.missingPassword ? 'No usable temporary password was returned. Check the account before retrying.' : undefined)
@@ -98,7 +99,7 @@ export default function EmployeeEmployment({ person, state, busy, lock, unlock }
     <>
       {person.employment === 'terminated' ?
         <RehireForm person={person} branches={state.branches} disabled={disabled} review={review} /> :
-        <EmploymentActions employee={person} disabled={disabled} onAction={(action, reason) => review(action, { reason })} />}
+        <EmploymentActions employee={person} disabled={disabled} onAction={(action, reason, onSaved) => review(action, { reason }, null, onSaved)} />}
       {busy && request.current && <ActivityIndicator accessibilityLabel="Updating employment" color="#0f766e" />}
       {!!error && <Text accessibilityRole="alert" className="text-red-700">{error}</Text>}
       <TemporaryCredentials ref={credentials} recipient="operator" onDismiss={finish} />

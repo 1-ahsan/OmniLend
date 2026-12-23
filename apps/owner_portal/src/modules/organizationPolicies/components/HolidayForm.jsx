@@ -1,3 +1,4 @@
+import { DraftBar, useFormDraft } from '../../../drafts/useFormDraft'
 import DatePicker from '../../../components/DatePicker'
 import PolicyForm, { FieldError } from './PolicyForm'
 import { useRef, useState } from 'react'
@@ -14,19 +15,14 @@ export default function HolidayForm({ today, row, source, close }) {
   const [initial] = useState(() => row ? { cancellationReason: '' } : {
     name: source?.name ?? '', description: source?.description ?? '', holidayDate: source?.holiday_date ?? '',
   })
-  const [form, setForm] = useState(initial)
+  const editor = useFormDraft(['holiday', row?.id ?? 'create', source?.id], initial)
+  const { values: form, set: setForm } = editor
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [leaving, setLeaving] = useState(false)
   const lock = useRef(false)
-  const dirty = JSON.stringify(initial) !== JSON.stringify(form)
-  const allowExit = usePreventRemove(!leaving && (dirty || busy), ({ repeat }) => {
-    if (!snapshot().session) return repeat()
-    if (lock.current) return
-    Alert.alert('Discard changes?', 'Your holiday draft will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => { setLeaving(true); repeat() } },
-    ])
+  const allowExit = usePreventRemove(!leaving && busy, ({ repeat }) => {
+    if (!snapshot().session) repeat()
   })
   function change(key, value) {
     setForm(previous => ({ ...previous, [key]: value }))
@@ -67,6 +63,7 @@ export default function HolidayForm({ today, row, source, close }) {
         return
       }
       if (snapshot().session !== session) return
+      editor.clear()
       setLeaving(true)
       allowExit()
       refreshCalendar('holidays')
@@ -79,10 +76,8 @@ export default function HolidayForm({ today, row, source, close }) {
       { text: 'Cancel holiday', style: 'destructive', onPress: save },
     ])
   }
-  return <PolicyForm busy={busy} error={error} submit={submit} cancel={row ? () => {
-    if (!dirty) return close()
-    Alert.alert('Discard cancellation reason?', '', [{ text: 'Keep editing' }, { text: 'Discard', onPress: close }])
-  } : undefined} label={row ? 'Cancel Holiday' : 'Save Holiday'}>
+  return <PolicyForm busy={busy} error={error} submit={submit} cancel={row ? close : undefined} label={row ? 'Cancel Holiday' : 'Save Holiday'}>
+    <DraftBar draft={editor} disabled={busy} onDiscard={() => { setError('') }} />
     {row ? <>
       <Text>Cancel {row.name} · {row.holiday_date}</Text>
       <TextInput className={input} placeholder="Required cancellation reason" multiline editable={!busy}

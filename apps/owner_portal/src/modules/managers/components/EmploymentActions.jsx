@@ -1,3 +1,4 @@
+import { DraftBar, useFormDraft } from '../../../drafts/useFormDraft'
 import { useState } from 'react'
 import { Alert, Pressable, Text, TextInput, View } from 'react-native'
 import { UserCheck, UserMinus, UserX } from 'lucide-react-native'
@@ -9,10 +10,13 @@ const messages = {
 }
 
 export default function EmploymentActions({ manager, employee, disabled, onAction }) {
-  const [terminating, setTerminating] = useState(false)
-  const [reason, setReason] = useState('')
-  const [note, setNote] = useState('')
   const person = employee ?? manager
+  const [terminating, setTerminating] = useState(false)
+  const editor = useFormDraft(['employment', employee ? 'employee' : 'manager', person.id, person.employment], {
+    reason: '', note: '',
+  })
+  const [reason, setReason] = editor.field('reason')
+  const [note, setNote] = editor.field('note')
   const active = person.employment === 'active'
   if (!active && person.employment !== 'inactive') {
     return <Text>Employment ended. Returning requires a separate rehire process.</Text>
@@ -23,17 +27,18 @@ export default function EmploymentActions({ manager, employee, disabled, onActio
 
   function confirm(operation, title) {
     const ending = operation === 'terminate'
-    if (employee) return onAction(operation, ending ? reason : note)
+    if (employee) return onAction(operation, ending ? reason : note, editor.clear)
     if (ending && !reason.trim()) return Alert.alert('Enter a termination reason.')
     const detail = ending ? '\n\nReason · ' + reason.trim() : ''
     Alert.alert(title + '?', manager.name + '\n\n' + messages[operation] + detail, [
       { text: 'Cancel', style: 'cancel' },
-      { text: title, style: ending ? 'destructive' : 'default', onPress: () => onAction(operation, reason) },
+      { text: title, style: ending ? 'destructive' : 'default', onPress: async () => { if (await onAction(operation, reason)) editor.clear() } },
     ])
   }
 
   return (
     <View className="gap-3">
+      <DraftBar draft={editor} disabled={disabled} onDiscard={() => setTerminating(false)} />
       {employee && <TextInput multiline maxLength={1000} editable={!disabled} value={note} onChangeText={setNote}
         accessibilityLabel="Employment reason" placeholder={active ? 'Deactivation reason (optional)' : 'Reactivation reason (optional)'}
         className="rounded-xl border border-slate-300 p-3 text-base text-slate-900" />}
@@ -56,7 +61,7 @@ export default function EmploymentActions({ manager, employee, disabled, onActio
         <UserX color="white" size={18} />
         <Text className="font-semibold text-white">{terminating ? 'Review Termination' : 'Terminate Employment'}</Text>
       </Pressable>
-      {terminating && <Pressable accessibilityRole="button" disabled={disabled} onPress={() => { setTerminating(false); setReason('') }}>
+      {terminating && <Pressable accessibilityRole="button" disabled={disabled} onPress={() => setTerminating(false)}>
         <Text className="text-center text-slate-600">Cancel termination</Text>
       </Pressable>}
     </View>

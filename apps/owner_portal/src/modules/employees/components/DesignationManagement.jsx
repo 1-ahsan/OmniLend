@@ -1,3 +1,4 @@
+import { DraftBar, useFormDraft, useOnReturn } from '../../../drafts/useFormDraft'
 import { salaryRange } from '../../organizationPolicies/salaryPolicy'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Keyboard, Pressable, Text, TextInput, View } from 'react-native'
@@ -26,14 +27,18 @@ export default function DesignationManagement({ person, current, busy, lock, unl
   const legacy = person.designationId === null
   const title = legacy ? 'Resolve legacy designation' : 'Change designation'
   const [open, setOpen] = useState(false)
-  const [context, setContext] = useState('employee')
-  const [selected, setSelected] = useState(null)
+  const editor = useFormDraft(['employee-designation', person.id, person.designationId], {
+    context: 'employee', selected: null, salary: '', reason: '', email: person.email ?? '',
+  })
+  const [context, setContext] = editor.field('context')
+  const [selected, setSelected] = editor.field('selected')
   const [verifiedId, setVerified] = useState(null)
-  const [salary, setSalary] = useState('')
-  const [reason, setReason] = useState('')
-  const [email, setEmail] = useState(person.email ?? '')
+  const [salary, setSalary] = editor.field('salary')
+  const [reason, setReason] = editor.field('reason')
+  const [email, setEmail] = editor.field('email')
   const [error, setError] = useState('')
   const policy = useDesignationResource(verifiedId, getSalaryPolicy, 'the salary policy')
+  useOnReturn(() => { if (verifiedId) policy.reload() })
   const request = useRef(null)
   const credentials = useRef(null)
   const operator = context === 'operator'
@@ -49,13 +54,8 @@ export default function DesignationManagement({ person, current, busy, lock, unl
   useEffect(() => () => request.current?.abort(), [])
 
   function reset() {
-    setContext('employee')
-    setSelected(null)
     setVerified(null)
     setError('')
-    setSalary('')
-    setReason('')
-    setEmail(person.email ?? '')
     setOpen(false)
   }
 
@@ -95,6 +95,7 @@ export default function DesignationManagement({ person, current, busy, lock, unl
       try {
         const saved = await changeEmployeeDesignation(person, choice, policy.data, true, controller.signal)
         if (session !== snapshot().session || !credentials.current) return
+        editor.clear()
         if (saved.credentials) return credentials.current.show(saved.credentials)
         finish()
         Alert.alert(legacy ? 'Designation resolved' : 'Designation changed', saved.provision ?
@@ -120,6 +121,7 @@ export default function DesignationManagement({ person, current, busy, lock, unl
           className="flex-row items-center gap-2 py-2">
           <BadgeCheck size={18} color="#0f766e" /><Text className="font-semibold text-teal-700">{title}</Text>
         </Pressable> : <>
+          <DraftBar draft={editor} disabled={busy} onDiscard={reset} />
           {legacy && <Text className="text-amber-800">Resolution preserves salary, branch and employment status. A salary policy violation may remain.</Text>}
           <Text className="font-semibold">Destination classification</Text>
           {(person.role !== 'operator' || legacy) && <View className="flex-row gap-2">

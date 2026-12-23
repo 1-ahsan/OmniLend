@@ -1,3 +1,4 @@
+import { DraftBar, useFormDraft, useOnReturn } from '../../../drafts/useFormDraft'
 import { shiftDay } from '../../../components/dateOnly'
 import DatePicker from '../../../components/DatePicker'
 import PolicyForm, { FieldError } from '../components/PolicyForm'
@@ -20,30 +21,26 @@ export default function BonusConfigure() {
   const allowed = canManageBonus(snapshot().session)
   const invalid = priorId != null && !validId(priorId)
   const state = useDesignationResource(allowed && !invalid ? priorId ?? 'new' : null, bonusContext, 'bonus configuration')
+  useOnReturn(() => { if (allowed && !invalid) state.reload() })
   if (!allowed || invalid) return <Text className="p-5">Bonus configuration unavailable.</Text>
   if (!state.data) return <LoadFeedback state={state} label="Checking bonus configuration" />
-  const { prior, latest, today, catalog } = state.data
+  const { prior, latest, today } = state.data
   if (prior && !canSucceed(prior, latest, today)) return <Text className="p-5">Only the latest eligible version can be edited.</Text>
-  return <Editor context={state.data} designationId={catalog.eligible.has(designationId) ? designationId : null} />
+  return <Editor context={state.data} designationId={designationId} />
 }
 
 function Editor({ context, designationId }) {
   const { prior, today, timezone, catalog } = context
   const initial = bonusDraft(prior, designationId)
-  const [form, setForm] = useState(initial)
+  const editor = useFormDraft(['bonus', prior?.id ?? 'create', designationId], initial)
+  const { values: form, set: setForm } = editor
   const [picking, setPicking] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const lock = useRef(false)
-  const dirty = JSON.stringify(form) !== JSON.stringify(initial)
-  const allowExit = usePreventRemove(!leaving && (busy || dirty), ({ repeat }) => {
-    if (!snapshot().session) return repeat()
-    if (lock.current) return
-    Alert.alert('Discard changes?', 'Your bonus policy draft will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => { setLeaving(true); repeat() } },
-    ])
+  const allowExit = usePreventRemove(!leaving && busy, ({ repeat }) => {
+    if (!snapshot().session) repeat()
   })
   function change(fields) {
     setForm(previous => ({ ...previous, ...fields }))
@@ -96,6 +93,7 @@ function Editor({ context, designationId }) {
         return
       }
       if (snapshot().session !== session) return
+      editor.clear()
       setLeaving(true)
       allowExit()
       refreshResource('bonus')
@@ -115,6 +113,7 @@ function Editor({ context, designationId }) {
   }
   const selected = form.designationIds
   return <PolicyForm busy={busy} error={error} submit={submit} label={prior ? 'Save Changes' : 'Save Policy'}>
+    <DraftBar draft={editor} disabled={busy} onDiscard={() => { setError(''); setPicking(false) }} />
     <Text className="text-lg font-semibold">{prior ? 'Edit bonus policy' : 'New bonus policy'}</Text>
     {prior && <Text>{bonusVersion(prior, today)} version · From {prior.effective_from}{prior.effective_to ? ' until ' + prior.effective_to + ' (exclusive)' : ''}</Text>}
     {field('name', 'Policy name')}
@@ -149,7 +148,7 @@ function Editor({ context, designationId }) {
       minimum={prior ? shiftDay(today > prior.effective_from ? today : prior.effective_from, 1) : today}
       maximum={prior?.effective_to} onChange={effectiveFrom => change({ effectiveFrom })} />
     <FieldError name="effectiveFrom" />
-    <Text className="font-semibold">End date (optional, first day excluded)</Text>
+    <Text className="font-semibold">End date (optional, excluded)</Text>
     <DatePicker label="End date" value={form.effectiveTo} disabled={busy}
       minimum={shiftDay(form.effectiveFrom || today, 1)} onChange={effectiveTo => change({ effectiveTo })} />
     <FieldError name="effectiveTo" />

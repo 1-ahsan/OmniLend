@@ -1,3 +1,4 @@
+import { useOnReturn } from '../../../drafts/useFormDraft'
 import Compensation from '../components/Compensation'
 import OperatorAccount from '../components/OperatorAccount'
 import EmployeeEmployment from '../components/EmployeeEmployment'
@@ -56,6 +57,7 @@ export default function EmployeeDetails() {
   }
   usePreventRemove(busy, ({ repeat }) => { if (!snapshot().session) repeat() })
   const state = useEmployees(id ?? '')
+  useOnReturn(state.reload)
   const person = state.data
   if (person?.role === 'manager') return <Redirect href={{ pathname: '/managers/[id]', params: { id: person.id } }} />
   const branches = new Map(state.branches.map(row => [row.id, row.branch_name]))

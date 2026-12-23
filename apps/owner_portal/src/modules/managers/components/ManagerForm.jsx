@@ -1,10 +1,11 @@
+import { DraftBar, useFormDraft, useOnReturn } from '../../../drafts/useFormDraft'
 import { useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, usePreventRemove } from 'expo-router'
 import { Check, Save } from 'lucide-react-native'
-import LoadFeedback from '../../../components/LoadFeedback'
 import DatePicker from '../../../components/DatePicker'
+import LoadFeedback from '../../../components/LoadFeedback'
 import { snapshot } from '../../auth/session'
 import { refreshBranches } from '../../branches/useBranches'
 import { fields, managerValues } from '../managerFields'
@@ -32,20 +33,19 @@ function Assignment({ state, selected, select, disabled }) {
 
 export default function ManagerForm({ manager, branchState }) {
   const initial = managerValues(manager)
-  const [values, setValues] = useState(initial)
+  const draft = useFormDraft(['manager', manager?.id ?? 'create'], initial)
+  const { values, set: setValues } = draft
+  useOnReturn(() => branchState?.reload())
+  const unavailable = !!values.branchId && !branchState?.rows?.some(row =>
+    row.id === values.branchId && row.status === 'active' && !row.deleted_at)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const locked = useRef(false)
   const presentation = useRef(null)
   const dirty = Object.keys(initial).some(key => values[key] !== initial[key])
-  const allowExit = usePreventRemove(!leaving && (dirty || busy), ({ repeat }) => {
-    if (!snapshot().session) return repeat()
-    if (locked.current) return
-    Alert.alert('Discard changes?', 'Your unsaved changes will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => { setLeaving(true); repeat() } },
-    ])
+  const allowExit = usePreventRemove(!leaving && busy, ({ repeat }) => {
+    if (!snapshot().session) repeat()
   })
 
   function finish() {
@@ -61,7 +61,7 @@ export default function ManagerForm({ manager, branchState }) {
   }
 
   async function submit() {
-    if (locked.current) return
+    if (locked.current || unavailable || branchState?.refreshing) return
     Keyboard.dismiss()
     const session = snapshot().session
     locked.current = true
@@ -77,6 +77,7 @@ export default function ManagerForm({ manager, branchState }) {
       return
     }
     if (session !== snapshot().session || !presentation.current) return
+    draft.clear()
     refreshManagers(saved.id)
     if (saved.branchId) refreshBranches(saved.branchId)
     if (manager) {
@@ -94,6 +95,7 @@ export default function ManagerForm({ manager, branchState }) {
     <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: '#f8fafc' }}>
       <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16 }}>
         <View className="gap-5 rounded-2xl border border-slate-200 bg-white p-4">
+          <DraftBar draft={draft} disabled={busy} onDiscard={() => setError('')} />
           {fields.map(({ key, label, required, keyboard, placeholder }) => {
             if (manager && (key === 'salary' || key === 'bonus')) return null
             const readOnly = !!manager && key === 'email'
@@ -117,10 +119,11 @@ export default function ManagerForm({ manager, branchState }) {
           })}
           {!manager && <>
             <Text className="text-slate-600">Blank amounts default to zero. The system range applies unless a manager or tenant range is configured.</Text>
+            {unavailable && !branchState.loading && <Text role="alert">Select an active branch or leave the manager unassigned.</Text>}
             <Assignment state={branchState} selected={values.branchId} disabled={busy} select={id => change('branchId', id)} />
           </>}
           {!!error && <Text accessibilityRole="alert" className="text-base text-red-700">{error}</Text>}
-          <Pressable accessibilityRole="button" disabled={busy || (!!manager && !dirty)} onPress={submit}
+          <Pressable accessibilityRole="button" disabled={busy || unavailable || branchState?.refreshing || (!!manager && !dirty)} onPress={submit}
             className="flex-row items-center justify-center gap-2 rounded-xl bg-teal-700 p-4 active:bg-teal-800 disabled:opacity-50">
             {busy ? <ActivityIndicator color="white" /> : <Save size={18} color="white" />}
             <Text className="font-semibold text-white">{busy ? 'Saving…' : manager ? 'Save changes' : 'Create Manager'}</Text>

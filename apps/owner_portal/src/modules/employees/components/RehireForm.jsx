@@ -1,3 +1,4 @@
+import { DraftBar, useFormDraft, useOnReturn } from '../../../drafts/useFormDraft'
 import { salaryRange } from '../../organizationPolicies/salaryPolicy'
 import { useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
@@ -21,14 +22,18 @@ function Field({ label, value, change, keyboard, disabled }) {
 }
 
 export default function RehireForm({ person, branches, disabled, review }) {
-  const [context, setContext] = useState(person.role === 'operator' ? 'operator' : 'employee')
-  const [branchId, setBranch] = useState(null)
-  const [selected, setSelected] = useState(null)
+  const editor = useFormDraft(['rehire', person.id], {
+    context: person.role === 'operator' ? 'operator' : 'employee', branchId: null, selected: null, salary: String(person.salary ?? ''), email: person.email ?? '', reason: '',
+  })
+  const [context, setContext] = editor.field('context')
+  const [branchId, setBranch] = editor.field('branchId')
+  const [selected, setSelected] = editor.field('selected')
   const [verifiedId, setVerified] = useState(null)
-  const [salary, setSalary] = useState(String(person.salary ?? ''))
-  const [email, setEmail] = useState(person.email ?? '')
-  const [reason, setReason] = useState('')
+  const [salary, setSalary] = editor.field('salary')
+  const [email, setEmail] = editor.field('email')
+  const [reason, setReason] = editor.field('reason')
   const policy = useDesignationResource(verifiedId, getSalaryPolicy, 'the salary policy')
+  useOnReturn(() => { if (verifiedId) policy.reload() })
   const choices = branches.filter(branchAvailable).map(row => ({ ...row, name: row.branch_name }))
   const branch = choices.find(row => row.id === branchId)
   const operator = context === 'operator'
@@ -41,6 +46,7 @@ export default function RehireForm({ person, branches, disabled, review }) {
 
   return (
     <View className="gap-3">
+      <DraftBar draft={editor} disabled={disabled} onDiscard={() => setVerified(null)} />
       <Text>Start a new employment period and keep the previous history.</Text>
       <View className="flex-row gap-2">
         {['employee', 'operator'].map(type => (
@@ -70,7 +76,7 @@ export default function RehireForm({ person, branches, disabled, review }) {
       <Field label={Number(salary) === Number(person.salary) ? 'Rehire reason · Optional' : 'Rehire reason · Required'}
         value={reason} change={setReason} disabled={disabled} />
       <Pressable accessibilityRole="button" disabled={disabled || !ready}
-        onPress={() => review('rehire', { branchId, context, selected, verifiedId, salary, email, reason }, policy.data)}
+        onPress={() => review('rehire', { branchId, context, selected, verifiedId, salary, email, reason }, policy.data, editor.clear)}
         className="flex-row items-center justify-center gap-2 rounded-xl bg-teal-700 p-3 disabled:opacity-50">
         <UserCheck size={18} color="white" /><Text className="font-semibold text-white">Review rehire</Text>
       </Pressable>

@@ -1,3 +1,4 @@
+import { startDraftSession } from '../../drafts/store.js'
 import { toByteArray } from 'base64-js'
 import * as storage from 'expo-secure-store'
 
@@ -13,6 +14,7 @@ export function subscribe(listener) {
 }
 
 function publish(session, notice = '') {
+  startDraftSession(session?.user)
   state = { ready: true, session, notice }
   listeners.forEach(listener => listener())
 }

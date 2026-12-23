@@ -1,3 +1,4 @@
+import { DraftBar, useFormDraft, useOnReturn } from '../../../drafts/useFormDraft'
 import PolicyForm from '../components/PolicyForm'
 import { useRef, useState } from 'react'
 import { Alert, Keyboard, Text } from 'react-native'
@@ -15,6 +16,7 @@ export default function AttendanceConfigure() {
   const { priorId } = useLocalSearchParams()
   const allowed = canManageAttendance(snapshot().session)
   const state = useDesignationResource(allowed ? 'edit' : null, attendanceContext, 'attendance versions')
+  useOnReturn(() => { if (allowed) state.reload() })
   if (!allowed) return <Text className="p-5">Attendance management permission required.</Text>
   if (!state.data) return <LoadFeedback state={state} label="Checking attendance versions" />
   if (priorId && priorId !== state.data.open?.id) return <Text className="p-5">This schedule can no longer be edited.</Text>
@@ -23,20 +25,16 @@ export default function AttendanceConfigure() {
 
 function Editor({ context }) {
   const { current, open, rows } = context
-  const [prior, setPrior] = useState(open ?? null)
-  const [form, setForm] = useState(() => draftFor(current, prior))
+  const [editing, setEditing] = useState(!!open)
+  const prior = editing ? open ?? null : null
+  const editor = useFormDraft(['attendance', prior?.id ?? 'create'], draftFor(current, prior))
+  const { values: form, set: setForm } = editor
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [leaving, setLeaving] = useState(false)
   const lock = useRef(false)
-  const dirty = JSON.stringify(form) !== JSON.stringify(draftFor(current, prior))
-  const allowExit = usePreventRemove(!leaving && (dirty || busy), ({ repeat }) => {
-    if (!snapshot().session) return repeat()
-    if (lock.current) return
-    Alert.alert('Discard attendance changes?', 'Your draft will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => { setLeaving(true); repeat() } },
-    ])
+  const allowExit = usePreventRemove(!leaving && busy, ({ repeat }) => {
+    if (!snapshot().session) repeat()
   })
   function change(key, value) {
     setForm(previous => ({ ...previous, [key]: value }))
@@ -47,17 +45,8 @@ function Editor({ context }) {
     setBusy(false)
   }
   function switchMode() {
-    const next = prior ? null : open
-    function resetDraft() {
-      setPrior(next)
-      setForm(draftFor(current, next))
-      setError('')
-    }
-    if (!dirty) return resetDraft()
-    Alert.alert('Switch schedule?', 'Switching will discard this draft.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard and switch', style: 'destructive', onPress: resetDraft },
-    ])
+    setEditing(!editing)
+    setError('')
   }
   function submit() {
     if (lock.current) return
@@ -92,6 +81,7 @@ function Editor({ context }) {
       }
       if (session !== snapshot().session) return
       refreshCalendar()
+      editor.clear()
       setLeaving(true)
       allowExit()
       router.replace({ pathname: '/organization-policies/attendance/[id]', params: { id: saved.id } })
@@ -105,6 +95,7 @@ function Editor({ context }) {
   const gap = !current.configured || (current.policy.effective_to &&
     !rows.some(row => row.effective_from === current.policy.effective_to))
   return <PolicyForm busy={busy} error={error} submit={submit} label={prior ? 'Save Changes' : 'Save Policy'}>
+    <DraftBar draft={editor} disabled={busy} onDiscard={() => { setError('') }} />
     {open && gap && <Choice disabled={busy} label={prior ? 'Set a schedule for a gap' : 'Edit latest schedule'}
       onPress={switchMode} />}
     <Text className="text-lg font-semibold">{prior ? 'Edit schedule' : 'Create organization schedule'}</Text>

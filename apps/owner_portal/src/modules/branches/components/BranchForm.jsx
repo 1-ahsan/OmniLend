@@ -1,3 +1,4 @@
+import { DraftBar, useFormDraft } from '../../../drafts/useFormDraft'
 import { useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { router, usePreventRemove } from 'expo-router'
@@ -11,20 +12,16 @@ import { refreshBranches } from '../useBranches'
 
 export default function BranchForm({ branch }) {
   const initial = branchValues(branch)
-  const [values, setValues] = useState(initial)
+  const draft = useFormDraft(['branch', branch?.id ?? 'create'], initial)
+  const { values, set: setValues } = draft
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const submitting = useRef(false)
   const dirty = fields.some(({ key }) => values[key] !== initial[key])
 
-  const allowExit = usePreventRemove(!leaving && (dirty || busy), ({ repeat }) => {
-    if (!snapshot().session) return repeat()
-    if (submitting.current) return
-    Alert.alert('Discard changes?', 'Your unsaved changes will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => { setLeaving(true); repeat() } },
-    ])
+  const allowExit = usePreventRemove(!leaving && busy, ({ repeat }) => {
+    if (!snapshot().session) repeat()
   })
 
   async function submit() {
@@ -37,6 +34,7 @@ export default function BranchForm({ branch }) {
     try {
       const saved = await saveBranch(values, branch?.id)
       if (snapshot().session !== session) return
+      draft.clear()
       setLeaving(true)
       allowExit()
       refreshBranches(saved.id)
@@ -54,6 +52,7 @@ export default function BranchForm({ branch }) {
     <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: '#f8fafc' }}>
       <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16 }}>
         <View className="gap-5 rounded-2xl border border-slate-200 bg-white p-4">
+          <DraftBar draft={draft} disabled={busy} onDiscard={() => setError('')} />
           {fields.map(({ key, label, required, keyboard, placeholder }) => {
             const locked = !!branch && key === 'code'
             return (
