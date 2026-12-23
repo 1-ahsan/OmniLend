@@ -1,39 +1,30 @@
 import { useOnReturn } from '../../../drafts/useFormDraft'
-import { useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
-import { Check, Search } from 'lucide-react-native'
+import { useEffect } from 'react'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import SearchDropdown, { DropdownOptions } from '../../../components/SearchDropdown'
 import LoadFeedback from '../../../components/LoadFeedback'
 import { validId } from '../../branches/services/branchService'
 import { branchAvailable, eligibleDesignation } from '../designationEligibility'
 import { getDesignation } from '../services/designationService'
 import { useDesignationBranch, useDesignationResource } from '../useDesignations'
 import { useDesignationSelector } from '../useDesignationSelector'
-import { DesignationSummary } from './DesignationCard'
 
 function Options({ excludeId, branch, context, search, selected, onSelect }) {
   const state = useDesignationSelector(branch, context, search)
   const rows = state.rows.filter(row => row.id !== excludeId)
-  return (
-    <View className="gap-2">
-      {rows.map(item => (
-        <Pressable accessibilityRole="radio" accessibilityState={{ checked: item.id === selected?.id }}
-          key={item.id} onPress={() => onSelect(item)}
-          className="flex-row items-center gap-2 rounded-xl border border-slate-200 p-3">
-          <View className="flex-1"><DesignationSummary item={item} branchName={branch.branch_name} /></View>
-          {item.id === selected?.id && <Check color="#0f766e" size={20} />}
-        </Pressable>
-      ))}
+  return <DropdownOptions rows={rows} selectedId={selected?.id} choose={onSelect}
+    subtitle={item => item.branch_id ? branch.branch_name : 'Organization-wide'}
+    empty={!state.loading && !state.more && !state.errors.length ? 'No eligible designations found.' : null}
+    footer={<>
       {state.errors.map(error => <LoadFeedback key={error.error} state={error} label="Loading designations" />)}
       {state.loading ? <ActivityIndicator accessibilityLabel="Loading designations" color="#0f766e" /> :
-        state.more ? <Pressable accessibilityRole="button" onPress={state.next} className="p-3">
+        state.more && <Pressable accessibilityRole="button" onPress={state.next} className="p-3">
           <Text className="text-center font-semibold text-teal-700">Load more designations</Text>
-        </Pressable> : !rows.length && !state.errors.length && <Text>No eligible designations found.</Text>}
-    </View>
-  )
+        </Pressable>}
+    </>} />
 }
 
 function Picker({ excludeId, branchId, context, selected, onSelect, onValidatedIdChange, disabled }) {
-  const [search, setSearch] = useState('')
   const supported = context === 'employee' || context === 'operator'
   const enabled = supported && validId(branchId)
   const branch = useDesignationBranch(enabled ? branchId : null)
@@ -58,26 +49,21 @@ function Picker({ excludeId, branchId, context, selected, onSelect, onValidatedI
   else if (!ready && !branch.loading && !branch.error) notice = branch.warning || 'Branch unavailable.'
 
   return (
-    <View className="gap-3">
-      <Text className="font-semibold text-slate-800">Designation</Text>
-      {selected && <>
-        <Text>Selected · {selection.data?.name ?? selected.name ?? 'Unknown designation'}</Text>
-        {!checking && !valid && <Text accessibilityRole="alert" className="text-red-700">
-          This selection is unavailable or could not be verified. Choose an eligible designation before submitting.
-        </Text>}
-      </>}
+    <View className="gap-2">
+      <SearchDropdown label="Designation" placeholder="Select designation" searchLabel="Search designations"
+        disabled={disabled || !ready} value={valid ? selection.data.name : checking ? selected?.name : undefined}
+        onSelect={item => {
+          if (item.id === selected?.id) selection.reload()
+          else onSelect(item)
+        }}>
+        {(search, choose) => <Options key={search} excludeId={excludeId} branch={branch.data}
+          context={context} search={search} selected={selected} onSelect={choose} />}
+      </SearchDropdown>
+      {selected && ready && !checking && !valid && !selection.error &&
+        <Text accessibilityRole="alert" className="text-red-700">This designation is unavailable. Choose another designation.</Text>}
       {notice && <Text className="text-amber-800">{notice}</Text>}
       {enabled && <LoadFeedback state={{ ...branch, warning: null, invalid: disabled }} label="Checking branch" />}
       {selectionId && <LoadFeedback state={{ ...selection, invalid: disabled || selection.invalid }} label="Checking selection" />}
-      {ready && !disabled && <>
-        <View className="flex-row items-center gap-2 rounded-xl border border-slate-300 px-3">
-          <Search color="#64748b" size={18} />
-          <TextInput accessibilityLabel="Search designations" autoCorrect={false} maxLength={100}
-            placeholder="Search designations" value={search} onChangeText={setSearch} className="flex-1 py-3 text-base text-slate-900" />
-        </View>
-        <Options excludeId={excludeId} key={search.trim()} branch={branch.data} context={context} search={search.trim()}
-          selected={selected} onSelect={onSelect} />
-      </>}
     </View>
   )
 }

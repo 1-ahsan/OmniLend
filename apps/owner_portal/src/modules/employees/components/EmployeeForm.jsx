@@ -8,7 +8,7 @@ import { Save } from 'lucide-react-native'
 import DatePicker from '../../../components/DatePicker'
 import LoadFeedback from '../../../components/LoadFeedback'
 import { snapshot } from '../../auth/session'
-import BranchSelector from '../../managers/components/BranchSelector'
+import BranchDropdown from './BranchDropdown'
 import TemporaryCredentials from '../../managers/components/TemporaryCredentials'
 import DesignationSelector from '../../designations/components/DesignationSelector'
 import { branchAvailable } from '../../designations/designationEligibility'
@@ -56,7 +56,7 @@ export default function EmployeeForm({ person, branches }) {
     if (request.current) return
     setError('')
     setVerified(null)
-    if (set !== setSelected) setSelected(null)
+    if (set === setContext) setSelected(null)
     set(value)
   }
 
@@ -105,9 +105,11 @@ export default function EmployeeForm({ person, branches }) {
               ))}
             </View>
             <LoadFeedback state={branches} label="Loading branches" />
-            <BranchSelector choices={(branches.rows ?? []).filter(branchAvailable).map(row => ({ ...row, name: row.branch_name }))}
-              selected={branchId} onSelect={id => { if (id !== branchId) choose(setBranch, id) }} label="Branch · Required" disabled={busy} />
+            <BranchDropdown choices={(branches.rows ?? []).filter(branchAvailable).map(row => ({ ...row, name: row.branch_name }))}
+              selected={branchId} onSelect={id => { if (id !== branchId) choose(setBranch, id) }} label="Branch · Required" disabled={busy || branches.loading || branches.refreshing || !branches.rows} />
             {branchId && !branches.loading && !activeBranch && <Text role="alert">Choose an active branch to continue.</Text>}
+            <DesignationSelector branchId={activeBranch ? branchId : null} context={context} selected={selected} disabled={busy}
+              onSelect={item => { if (item.id !== selected?.id) choose(setSelected, item) }} onValidatedIdChange={setVerified} />
             <View className="flex-row flex-wrap gap-4">
               <Pressable accessibilityRole="button" disabled={busy} onPress={() => router.push('/designations')}>
                 <Text className="py-2 font-semibold text-teal-700">Manage designations</Text>
@@ -116,8 +118,6 @@ export default function EmployeeForm({ person, branches }) {
                 <Text className="py-2 font-semibold text-teal-700">Organization policies</Text>
               </Pressable>
             </View>
-            <DesignationSelector branchId={activeBranch ? branchId : null} context={context} selected={selected} disabled={busy}
-              onSelect={item => { if (item.id !== selected?.id) choose(setSelected, item) }} onValidatedIdChange={setVerified} />
           </>}
           {employeeFields(operator, !!person).map(({ key, label, required, keyboard, readOnly, placeholder }) => (
             <View key={key} className="gap-2">

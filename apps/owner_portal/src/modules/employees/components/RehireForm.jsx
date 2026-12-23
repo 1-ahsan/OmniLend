@@ -8,7 +8,7 @@ import DesignationSelector from '../../designations/components/DesignationSelect
 import { branchAvailable } from '../../designations/designationEligibility'
 import { getSalaryPolicy } from '../../designations/services/designationService'
 import { useDesignationResource } from '../../designations/useDesignations'
-import BranchSelector from '../../managers/components/BranchSelector'
+import BranchDropdown from './BranchDropdown'
 
 function Field({ label, value, change, keyboard, disabled }) {
   return (
@@ -59,8 +59,9 @@ export default function RehireForm({ person, branches, disabled, review }) {
           </Pressable>
         ))}
       </View>
-      <BranchSelector choices={choices} selected={branchId} label="Rehire branch · Required" disabled={disabled}
-        onSelect={id => { if (id !== branchId) { resetSelection(); setBranch(id) } }} />
+      <BranchDropdown choices={choices} selected={branchId} label="Rehire branch · Required" disabled={disabled}
+        onSelect={id => { if (id !== branchId) { setVerified(null); setBranch(id) } }} />
+      {branchId && !branch && <Text role="alert">Select an active branch to continue.</Text>}
       <DesignationSelector branchId={branch?.id} context={context} selected={selected} disabled={disabled}
         onSelect={item => { if (item.id !== selected?.id) { setVerified(null); setSelected(item) } }} onValidatedIdChange={setVerified} />
       {verifiedId && <>

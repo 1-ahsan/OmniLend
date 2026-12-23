@@ -9,7 +9,7 @@ import { branchAvailable, eligibleDesignation } from '../../designations/designa
 import DesignationSelector from '../../designations/components/DesignationSelector'
 import { getSalaryPolicy } from '../../designations/services/designationService'
 import { useDesignationResource } from '../../designations/useDesignations'
-import BranchSelector from '../../managers/components/BranchSelector'
+import BranchDropdown from './BranchDropdown'
 import TransferHistory from '../../managers/components/TransferHistory'
 import { usePendingTransfer } from '../../managers/useManagers'
 import { refreshEmployees } from '../useEmployees'
@@ -61,7 +61,6 @@ export default function EmployeeTransfers({ person, state, transfers, branch, de
   function chooseBranch(id) {
     if (id === branchId) return
     setBranch(id)
-    setSelected(null)
     setVerified(null)
     setError('')
   }
@@ -141,13 +140,13 @@ export default function EmployeeTransfers({ person, state, transfers, branch, de
           ) : <>
             {!pending && <>
               <DraftBar draft={editor} disabled={busy} onDiscard={reset} />
-              <BranchSelector choices={choices} selected={branchId} onSelect={chooseBranch} disabled={busy} />
+              <BranchDropdown choices={choices} selected={branchId} onSelect={chooseBranch} disabled={busy} />
               {branchId && !destination && <Text>Destination unavailable. Select another active branch.</Text>}
               {destination && (preserve ? <Text>Destination designation · {current.name} (unchanged)</Text> :
                 replace ? <>
                   <Text>Choose a designation applicable to the destination branch.</Text>
                   <DesignationSelector branchId={branchId} context={context} selected={selected} disabled={busy}
-                    onSelect={item => { setSelected(item); setError('') }} onValidatedIdChange={setVerified} />
+                    onSelect={item => { setVerified(null); setSelected(item); setError('') }} onValidatedIdChange={setVerified} />
                 </> : <Text>Current designation unavailable. Refresh employee details before scheduling.</Text>)}
               {designationId && <>
                 <LoadFeedback state={{ ...policy, invalid: busy }} label="Checking salary policy" />
