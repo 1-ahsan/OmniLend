@@ -202,12 +202,8 @@ test("policy integration", async t => {
         assert.deepEqual(await counts(), before);
         assert.equal((await policy.getDefaultSalaryPolicy(tenant)).id, prior.id);
     });
-<<<<<<< Updated upstream
-    await t.test("both policy migrations roll back", async () => {
-        await runner({ ...migration, direction: "down", count: 9 });
-=======
     await t.test("028 backfills only linked history and restores immutable records", async () => {
-        await runner({ ...migration, direction:"down", count:4 });
+        await runner({ ...migration, direction:"down", count:1 });
         await pool.query(`INSERT INTO employee_salary_history(tenant_id,employee_id,new_salary,reason)
             VALUES ($1,$2,2,'migration_baseline')`,[tenant,managerId]);
         await pool.query(`WITH inserted AS (
@@ -267,8 +263,7 @@ test("policy integration", async t => {
         }
     });
     await t.test("both policy migrations roll back", async () => {
-        await runner({ ...migration, direction: "down", count: 13 });
->>>>>>> Stashed changes
+        await runner({ ...migration, direction: "down", count: 10 });
         const result = await pool.query("SELECT to_regclass('salary_policies') AS salary, to_regclass('manager_limit_policies') AS limits");
         assert.deepEqual(result.rows[0], { salary: null, limits: null });
     });

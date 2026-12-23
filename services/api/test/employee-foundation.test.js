@@ -29,11 +29,7 @@ test("employee foundation", async t => {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
         migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
     };
-<<<<<<< Updated upstream
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027)_.*" });
-=======
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031)_.*" });
->>>>>>> Stashed changes
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|031)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -234,11 +230,7 @@ test("employee foundation", async t => {
         assert.equal((await branches(legacy.manager))[0].effective_to,null);
     });
     await t.test("rollback 025 preserves original employees",async () => {
-<<<<<<< Updated upstream
-        await runner({...migration,direction:"down",count:3});
-=======
-        await runner({...migration,direction:"down",count:7});
->>>>>>> Stashed changes
+        await runner({...migration,direction:"down",count:4});
         assert.equal((await pool.query("SELECT to_regclass('employee_branch_history') AS h")).rows[0].h,null);
         assert.equal((await pool.query("SELECT 1 FROM employees WHERE id=$1",[legacy.agent])).rowCount,1);
     });
