@@ -1,0 +1,26 @@
+{
+  "name": "database",
+  "version": "1.0.0",
+  "description": "",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "migrate:create": "node-pg-migrate create -m ./migrations",
+    "migrate:up": "dotenv -e ../api/.env -- node-pg-migrate up -m ./migrations -d DATABASE_URL",
+    "migrate:down": "dotenv -e ../api/.env -- node-pg-migrate down -m ./migrations -d DATABASE_URL",
+    "seed:run": "dotenv -e ../api/.env -- node ./seeds/005_settingPermissions.js -d DATABASE_URLD2",
+    "seed:run1": "dotenv -e ../api/.env -- node ./seeds/003_create_admin.js -d DATABASE_URLD2"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "dotenv-cli": "^11.1.0",
+    "node-pg-migrate": "^9.0.0"
+  }
+}

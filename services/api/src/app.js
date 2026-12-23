@@ -1,10 +1,20 @@
 import express from "express";
+import { employeeRouter } from "./employee/index.js";
+import { designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./organization-policies/index.js";
+import { notificationRouter } from './shared/notifications/index.js';
 import { vendorRoutes } from "./vendor/vendor.module.js";
-import { authRoutes, authenticate } from "./authentication/index.js";
+import { authRoutes, authenticate } from "./security/authentication/index.js";
+// import { authorize } from "./security/authorization/index.js"
+import { tenant } from "./tenant/index.js"
+import cors from "cors";
+import { branch,manager } from './branch&manager/index.js'
+import { productRouter, installmentPlanRouter } from './product-installment/index.js';
+
 
 const app = express();
 
 app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true }));
 
 app.get("/health", (req, res) => {
   res.status(200).json({
@@ -13,8 +23,36 @@ app.get("/health", (req, res) => {
   });
 });
 
+app.use(cors({
+    origin: [
+        "http://localhost:4271",
+        "http://127.0.0.1:4271",
+        "http://localhost:4272",
+        "http://127.0.0.1:4272",
+        "http://localhost:4273",
+        "http://127.0.0.1:4273"
+    ],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+}));
+
+app.use(express.json());
+
+app.use("/api/organization-policies/bonus-policies", authenticate, bonusPolicyRouter);
+app.use("/api/organization-policies/attendance-policies", authenticate, attendancePolicyRouter);
+app.use("/api/organization-policies/holidays", authenticate, holidayRouter);
+app.use("/api/organization-policies/salary-policies", authenticate, salaryPolicyRouter);
+app.use("/api/organization-policies/manager-limits", authenticate, managerLimitRouter);
+app.use("/api/organization-policies/designations", authenticate, designationRouter);
+app.use("/api/notifications", authenticate, notificationRouter);
 app.use("/api/vendors", authenticate,vendorRoutes); // tocken
 app.use("/api/auth", authRoutes);
+app.use("/api/tenant", authenticate,tenant);
+app.use("/api/branch",authenticate,branch);
+app.use("/api/employees",authenticate,employeeRouter);
+app.use("/api/manager",authenticate,manager);
+app.use("/api", installmentPlanRouter);
+app.use("/api/product", productRouter);
 
 // Handle unknown routes.
 app.use((req, res) => {
@@ -25,7 +63,10 @@ app.use((req, res) => {
 
 // Central error handler.
 app.use((error, req, res, next) => {
-  console.error(error);
+  if (error.constraint === "active_employee_assignment") {
+    return res.status(409).json({ message: "Active employees still use this branch or designation." });
+  }
+  if (!error.statusCode || error.statusCode >= 500) console.error("API request failed", error.code ?? error.name);
 
   if (res.headersSent) {
     return next(error);
