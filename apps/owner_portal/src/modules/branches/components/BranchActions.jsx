@@ -40,22 +40,29 @@ export default function BranchActions({ branch, refreshing, busy, setBusy }) {
       submitted = true
       setBusy(true)
       setError('')
+      let saved
       try {
-        const saved = await changeBranchLifecycle(branch, target)
-        if (session !== snapshot().session) return
-        if (target === 'delete') {
-          refreshBranches()
-          router.dismissTo('/branches')
-        } else {
-          refreshBranches(saved.id)
-        }
-        Alert.alert(action.success, branch.branch_name)
+        saved = await changeBranchLifecycle(branch, target)
       } catch (err) {
-        if (err.status !== 401) setError(err.message)
+        if (err.status === 401 || session !== snapshot().session) return
+        if (target === 'delete') {
+          Alert.alert('Could not delete branch', err.message || 'Refresh the branch and try again.', [{ text: 'OK' }])
+        } else {
+          setError(err.message)
+        }
+        return
       } finally {
         setBusy(false)
         lock.current = false
       }
+      if (session !== snapshot().session) return
+      if (target === 'delete') {
+        refreshBranches()
+        router.dismissTo('/branches')
+      } else {
+        refreshBranches(saved.id)
+      }
+      Alert.alert(action.success, branch.branch_name)
     }
     Alert.alert(action.label + ' ' + branch.branch_name + '?', action.description, [
       { text: 'Cancel', style: 'cancel', onPress: cancel },

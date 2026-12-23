@@ -1,5 +1,5 @@
 import { apiRequest } from '../../../services/apiClient.js'
-import { branchPayload } from '../branchFields.js'
+import { branchPayload, branchValidationError } from '../branchFields.js'
 
 export function validId(id) {
   return typeof id === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)
@@ -66,10 +66,12 @@ export async function saveBranch(values, id) {
     })
   } catch (error) {
     checkBranchAccess(error)
-    if (error.status === 400 && error.message === 'Invalid or unsupported tenant package') throw error
+    if (error.status === 400 && typeof error.reason === 'string' && error.reason.trim()) {
+      throw branchValidationError(error.reason.trim(), body)
+    }
     if (error.status === 400 || error.status === 422) throw new Error('Check the branch fields and try again.')
-    if (!editing && error.status === 409 && error.reason === 'Branch code already exists') {
-      throw new Error('This branch code is already in use. Choose another code.')
+    if (!editing && error.status === 409 && /\bcode\b|branchCode/i.test(error.reason)) {
+      throw branchValidationError('This branch code is already in use. Choose another code.', body)
     }
     if (error.status === 409) throw new Error('Branch conflict. Review the branch information and try again.')
     throw new Error('Could not confirm the save. Check your connection and refresh branches before retrying.')
@@ -78,6 +80,30 @@ export async function saveBranch(values, id) {
     throw new Error('Could not confirm the save. Refresh branches before retrying.')
   }
   return saved
+}
+
+function deletionMessage(error, branch) {
+  const { status, reason } = error
+  if (!status) return 'Could not confirm deletion. Check your connection and refresh the branch before retrying.'
+  if (status >= 500) return 'Could not confirm deletion due to a server error. Refresh the branch and try again later.'
+
+  const message = typeof reason === 'string' ? reason.trim() : ''
+  const usable = message && !/^(invalid|conflict|error|bad request|request failed)\.?$/i.test(message) &&
+    !/database error|stack trace|SQLSTATE|violates .*constraint|\n\s*at |<html/i.test(message)
+  let detail = usable ? message : ''
+  if (message === 'Resolve outstanding branch obligations before deletion') {
+    detail += '. Settle outstanding sales, installments and vendor balances first.'
+  } else if (message === 'Active employees still use this branch or designation.') {
+    detail += ' Reassign active employees, including any active manager, to another branch first.'
+  }
+  if (status === 409 || /linked|dependenc|obligations|assigned|still use/i.test(detail)) {
+    const suggestion = branch.status === 'active' && !/deactivat/i.test(detail)
+      ? ' Consider deactivating the branch instead.' : ''
+    return (detail || 'Check for linked records or recent changes before deleting this branch.') + suggestion
+  }
+  if (detail) return detail
+  if (status === 412) return 'The branch may have changed. Refresh it before trying again.'
+  return 'Deletion is not allowed. Refresh the branch and check its status.'
 }
 
 export async function changeBranchLifecycle(branch, target) {
@@ -97,6 +123,7 @@ export async function changeBranchLifecycle(branch, target) {
     })
   } catch (error) {
     checkBranchAccess(error)
+    if (deleting) throw new Error(deletionMessage(error, branch))
     if (error.status === 409 && error.reason === 'Resolve outstanding branch obligations before deletion') {
       throw new Error('Settle outstanding sales, installments and vendor balances before deleting this branch.')
     }
@@ -111,7 +138,8 @@ export async function changeBranchLifecycle(branch, target) {
     }
     throw new Error('Could not confirm the change. Refresh the branch before trying again.')
   }
-  if (result?.id !== branch.id || (deleting ? !result.deleted_at : result.deleted_at || result.status !== target)) {
+  const deleted = typeof result?.deleted_at === 'string' && Number.isFinite(Date.parse(result.deleted_at))
+  if (result?.id !== branch.id || (deleting ? !deleted : result.deleted_at || result.status !== target)) {
     throw new Error('The branch may have changed. Refresh to check its current status.')
   }
   return result

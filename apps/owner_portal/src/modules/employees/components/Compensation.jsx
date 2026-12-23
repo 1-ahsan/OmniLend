@@ -9,7 +9,6 @@ import { getSalaryPolicy } from '../../designations/services/designationService'
 import { refreshResource, useDesignationResource } from '../../designations/useDesignations'
 import { canViewSalaryHistory } from '../services/salaryHistory'
 import { Choice } from '../../organizationPolicies/components/PolicyChoices'
-import { applicability, isMoney, outsideRange, salaryRange } from '../../organizationPolicies/salaryPolicy'
 import { adjustSalary, adjustmentError, canAdjust, salaryChange } from '../services/salaryAdjustment'
 
 function loadPolicy(key, signal) {
@@ -25,13 +24,13 @@ export default function Compensation({ person, designation, branch, state, busy,
   const [reason, setReason] = editor.field('reason')
   const [error, setError] = useState('')
   const pending = useRef(false)
-  const resolved = validId(person.designationId)
-  const resource = useDesignationResource(resolved ? person.designationId + ':' + state.attempt : null,
-    loadPolicy, 'the applicable salary policy')
+  const eligible = canAdjust(snapshot().session, person)
+  const resource = useDesignationResource(editing && eligible ? person.designationId + ':' + state.attempt : null,
+    loadPolicy, 'salary adjustment requirements')
   useOnReturn(() => { if (editing) resource.reload() })
   const policy = resource.data
-  const eligible = canAdjust(snapshot().session, person)
-  const disabled = !!busy || state.refreshing || !!state.error || resource.refreshing || !policy || !eligible
+  const unavailable = !!busy || state.refreshing || !!state.error || !eligible
+  const disabled = unavailable || resource.refreshing || !policy
   function close() {
     if (pending.current) return
     setEditing(false)
@@ -82,28 +81,20 @@ export default function Compensation({ person, designation, branch, state, busy,
       } },
     ], { cancelable: false })
   }
-  const known = policy && isMoney(person.salary) && !state.error && !state.refreshing && !resource.refreshing
   return <View className="gap-3">
     <Text>Current salary · {person.salary ?? 'Unavailable'}</Text>
-    <Text>Bonus · {person.bonus ?? 'Unavailable'} · Read-only</Text>
+    <Text>Bonus · {person.bonus ?? 'Unavailable'}</Text>
     {!editing && validId(person.id) && canViewSalaryHistory(snapshot().session) &&
       <Choice label="Salary History" disabled={!!busy} onPress={() => router.push({
         pathname: '/employees/salary-history', params: { id: person.id },
       })} />}
-    {resolved ? <LoadFeedback state={resource} label="Loading salary policy" /> :
-      <Text>Resolve the designation before adjusting salary.</Text>}
-    {policy && <>
-      <Text>Salary policy · {applicability(person.designationId, policy)}</Text>
-      <Text>Permitted range · {salaryRange(policy)}</Text>
-    </>}
-    {!known ? <Text>Salary compliance unavailable</Text> : outsideRange(person.salary, policy) ?
-      <Text className="font-semibold text-amber-800">Current salary is {Number(person.salary) < Number(policy.min_salary) ?
-        'below the policy minimum' : 'above the policy maximum'}. An adjustment is required to meet this range.</Text> :
-      <Text className="font-semibold text-teal-800">Salary meets the applicable policy</Text>}
-    {person.employment === 'terminated' && <Text>Salary adjustments are unavailable for terminated employees.</Text>}
-    {!editing && eligible && <Choice label="Adjust Salary" selected disabled={disabled} onPress={() => setEditing(true)} />}
+    {!editing && eligible && <Choice label="Adjust Salary" selected disabled={unavailable} onPress={() => {
+      resource.reload()
+      setEditing(true)
+    }} />}
     {editing && <>
       <DraftBar draft={editor} disabled={!!busy} onDiscard={close} />
+      <LoadFeedback state={resource} label="Checking salary adjustment requirements" />
       <Text className="font-semibold">{person.name} · {designation}</Text>
       <Text>Branch · {branch}</Text>
       <Text>Proposed salary</Text>
