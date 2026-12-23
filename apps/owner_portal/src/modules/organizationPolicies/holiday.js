@@ -9,7 +9,7 @@ export function canManageHolidays(session) {
 
 function field(value, label, max = 500) {
   if (typeof value !== 'string' || !value.trim() || value.length > max || value.includes('\0')) {
-    throw new Error('Enter a nonblank ' + label + ' of up to ' + max + ' characters.')
+    throw Object.assign(new Error('Enter a nonblank ' + label + ' of up to ' + max + ' characters.'), { field: label })
   }
   return value.trim()
 }
@@ -38,7 +38,7 @@ export function holidayBody(form, today, row) {
     return { cancellationReason: field(form.cancellationReason, 'cancellation reason') }
   }
   const { holidayDate, description } = form
-  if (!businessDate(holidayDate) || holidayDate < today) throw new Error('Choose a valid holiday date on or after ' + today + '.')
+  if (!businessDate(holidayDate) || holidayDate < today) throw Object.assign(new Error('Choose a valid holiday date on or after ' + today + '.'), { field: 'holidayDate' })
   const body = { holidayDate, name: field(form.name, 'name', 120) }
   if (description != null && description !== '') body.description = field(description, 'description')
   return body

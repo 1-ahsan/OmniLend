@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import LoadFeedback from '../../../components/LoadFeedback'
@@ -28,7 +29,7 @@ function loadUsage(key, signal) {
 function EffectiveCard({ result, branch, usage, zone }) {
   const maximum = result.policy.max_active_managers
   return <View className="gap-2 rounded-2xl bg-teal-50 p-4">
-    <Text className="font-semibold text-teal-900">{result.label} · {result.configured ? 'Configured' : 'Unconfigured'}</Text>
+    <Text className="font-semibold text-teal-900">{result.label}</Text>
     <Text className="text-xl font-bold text-slate-900">
       {maximum === null ? 'Unlimited organizational capacity' : maximum + (maximum === 1 ? ' active manager' : ' active managers')}
     </Text>
@@ -36,7 +37,7 @@ function EffectiveCard({ result, branch, usage, zone }) {
       <LoadFeedback state={usage} label="Loading active manager count" />
       {!usage.loading && <>
         <Text>Active assigned managers · {usage.data ?? 'Unavailable'}</Text>
-        <Text>Remaining organizational capacity · {remainingCapacity(maximum, usage.data)}</Text>
+        <Text>Remaining manager slots · {remainingCapacity(maximum, usage.data)}</Text>
       </>}
     </> : <Text>This default applies separately to each branch without an override.</Text>}
     <Text className="text-sm text-slate-600">Evaluated · {policyTime(result.effectiveAt, zone)}</Text>
@@ -51,24 +52,22 @@ function Record({ row, name, zone, edit, reset, history, effectiveAt }) {
     <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}
       className="gap-2 rounded-2xl border border-slate-200 bg-white p-4">
       <Text className="font-semibold text-teal-800">{row.branch_id ? 'Branch override' : 'Organization default'} · {status}</Text>
-      <Text className="text-lg font-bold text-slate-900">{row.branch_id ? name ?? row.branch_id : 'All inheriting branches'}</Text>
+      <Text className="text-lg font-bold text-slate-900">{row.branch_id ? name ?? 'Branch unavailable' : 'All inheriting branches'}</Text>
       <Text>Maximum active managers · {row.max_active_managers}</Text>
       <Text>{row.cancelled_at ? 'Planned start' : 'Effective from'} · {policyTime(row.effective_from, zone)}</Text>
-      {(expanded || history) && <>
+      {(expanded) && <>
         <Text>Effective until · {row.effective_to ? policyTime(row.effective_to, zone) : 'Open-ended'}</Text>
         {row.created_at && <Text>Created · {policyTime(row.created_at, zone)}</Text>}
-        {row.created_by && <Text>Created by · {row.created_by}</Text>}
         {row.cancelled_at && <Text>Cancelled · {policyTime(row.cancelled_at, zone)} · Never applied</Text>}
         {row.reset_mode && <Text>Reset · Scheduled versions {row.reset_mode === 'cancel' ? 'cancelled' : 'preserved'}</Text>}
         {!!row.reset_reason && <Text>Reason · {row.reset_reason}</Text>}
         {(row.cancelled_at || row.reset_mode) && row.original_effective_to !== undefined &&
           <Text>Original end · {row.original_effective_to ? policyTime(row.original_effective_to, zone) : 'Open-ended'}</Text>}
       </>}
-      {expanded && <Text selectable>Version · {row.id}</Text>}
       <Text className="font-semibold text-teal-700">{expanded ? 'Hide details' : 'View details'}</Text>
     </Pressable>
     {expanded && current && edit && <>
-      {row.effective_to === null ? <Choice label="Update policy" selected onPress={() => edit(row)} />
+      {row.effective_to === null ? <Choice label="Edit Policy" selected onPress={() => edit(row)} />
         : <Text>This version already has an end date and cannot be updated.</Text>}
       <Choice label="Reset policy" onPress={() => reset(row, name)} />
     </>}
@@ -79,7 +78,8 @@ export default function ManagerCapacity() {
   const [scope, setScope] = useState('all')
   const [page, setPage] = useState(1)
   const [picking, setPicking] = useState(false)
-  const [form, setForm] = useState(null)
+  const { create } = useLocalSearchParams()
+  const [form, setForm] = useState(create === '1' ? { initialScope: 'default' } : null)
   const [history, setHistory] = useState(false)
   const branch = scope !== 'all' && scope !== 'default'
   const catalog = useDesignationResource('branches', capacityBranches, 'branches')
@@ -91,7 +91,7 @@ export default function ManagerCapacity() {
   const pageKey = [scope, page, history ? 'history' : 'current'].join(':')
   const effective = useDesignationResource(inactive ? 'default:' + pageKey : pageKey, evaluatePage, 'effective manager capacity')
   const records = useDesignationResource(pageKey, loadPage, 'manager capacity policies')
-  const timezone = useDesignationResource('timezone', tenantTimezone, 'the tenant timezone', 'attendance')
+  const timezone = useDesignationResource('timezone', tenantTimezone, 'the organization timezone', 'attendance')
   const usageKey = branch && !inactive && effective.data ? pageKey + ':' + effective.data.effectiveAt : null
   const usage = useDesignationResource(usageKey, loadUsage, 'active assigned managers')
   const resources = [catalog, effective, records, timezone, ...(branch && !inactive ? [usage] : [])]
@@ -112,7 +112,7 @@ export default function ManagerCapacity() {
   }
   function close(savedScope) {
     setForm(null)
-    if (savedScope) choose(savedScope)
+    if (savedScope) { setHistory(false); choose(savedScope) }
     resources.forEach(state => state.reload())
   }
   if (form?.reset && manage) return <CapacityReset row={form.row} name={form.name} zone={timezone.data} close={close} />
@@ -121,6 +121,8 @@ export default function ManagerCapacity() {
     refreshControl={<RefreshControl refreshing={resources.some(state => state.refreshing)}
       onRefresh={() => resources.forEach(state => state.reload())} />}>
     <View className="gap-3 p-5 pb-12">
+      {manage && <Choice label="Create Policy" selected
+        onPress={() => setForm({ initialScope: configured ? (branch ? 'default' : null) : inactive ? 'default' : target })} />}
       <View className="flex-row flex-wrap gap-2">
         <Choice label="All" selected={scope === 'all'} onPress={() => choose('all')} />
         <Choice label="Organization default" selected={scope === 'default'} onPress={() => choose('default')} />
@@ -131,20 +133,18 @@ export default function ManagerCapacity() {
         onSelect={choose} choices={history ? branches : branches.filter(active)} />}
       <Text accessibilityRole="header" className="text-lg font-bold text-slate-900">
         {inactive ? 'Inactive branch · ' + selected.name :
-          branch ? 'Effective capacity · ' + (selected?.name ?? scope) : 'Effective organization default'}
+          branch ? 'Effective capacity · ' + (selected?.name ?? 'Selected branch') : 'Effective organization default'}
       </Text>
-      <LoadFeedback state={timezone} label="Loading tenant timezone" />
-      <Text className="text-slate-600">Dates · {timezone.data ?? 'UTC while tenant timezone is unavailable'}</Text>
+      <LoadFeedback state={timezone} label="Loading organization timezone" />
+      <Text className="text-slate-600">Dates · {timezone.data ?? 'UTC while timezone is unavailable'}</Text>
       <LoadFeedback state={effective} label="Checking effective capacity" />
       {inactive ? <Text>Effective capacity is available only for active branches.</Text> :
         effective.data && <EffectiveCard result={effective.data} branch={branch} usage={usage} zone={timezone.data} />}
       {!history && manage && effective.data && !effective.refreshing && (!branch || active(selected)) && <>
-        {!configured && <Choice label="Configure Policy" selected onPress={() => setForm({ initialScope: target })} />}
+
         {configured && effective.data.policy.effective_to === null &&
-          <Choice label="Update current policy" selected onPress={() => edit(effective.data.policy)} />}
+          <Choice label="Edit Policy" selected onPress={() => edit(effective.data.policy)} />}
         {configured && <Choice label="Reset current policy" onPress={() => reset(effective.data.policy, selected?.name)} />}
-        {configured && <Choice label="Configure another scope"
-          onPress={() => setForm({ initialScope: branch ? 'default' : null })} />}
       </>}
       <Text className="text-slate-600">Subscription limits apply independently, even when organizational capacity is unlimited.</Text>
       <View className="flex-row flex-wrap gap-2">
@@ -162,14 +162,14 @@ export default function ManagerCapacity() {
           edit={manage && !records.refreshing && !effective.refreshing && (!row.branch_id || active(item)) ? edit : null} />
       })}
       {records.data?.items.length === 0 && <Text>{page > 1 ? 'No more policies.' :
-        history ? 'No configured versions in this scope.' :
-          branch ? 'No current override for this branch.' : 'No current configurations in this scope.'}</Text>}
-      <View className="flex-row items-center justify-between">
+        history ? 'No policy history for this selection.' :
+          branch ? 'No current override for this branch.' : 'No current policies for this selection.'}</Text>}
+      {(page > 1 || (records.data && records.data.items.length === records.data.limit)) && <View className="flex-row items-center justify-between">
         {page > 1 && <Choice label="Previous" onPress={() => setPage(page - 1)} />}
         <Text>Page {page}</Text>
         {records.data && records.data.items.length === records.data.limit &&
           <Choice label="Next" onPress={() => setPage(page + 1)} />}
-      </View>
+      </View>}
     </View>
   </ScrollView>
 }

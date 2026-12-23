@@ -84,7 +84,7 @@ export default function AttendanceReset({ current, refreshing }) {
         } catch (err) {
           if (snapshot().session !== session) return
           if (err.status === 409) {
-            setError('Reset conflict. ' + (err.reason || 'Review the refreshed policy before retrying.'))
+            setError('The schedule changed. Check the refreshed policy before trying again.')
             refreshCalendar()
           } else if ([400, 403, 404].includes(err.status)) setError(err.message)
           else setError('Could not confirm the reset. Refresh or retry with the same options.')
@@ -103,7 +103,7 @@ export default function AttendanceReset({ current, refreshing }) {
     <TextInput accessibilityLabel="Reset reason" placeholder="Optional reason (up to 500 characters)" multiline
       className="rounded-xl border border-slate-300 p-3" editable={!busy} value={reason} onChangeText={setReason} />
     {!!error && <Text accessibilityRole="alert" className="text-red-700">{error}</Text>}
-    <Choice label={busy ? 'Checking reset…' : 'Review reset'} selected disabled={busy || refreshing} onPress={confirm} />
+    <Choice label={busy ? 'Checking reset…' : 'Reset Schedule'} selected disabled={busy || refreshing} onPress={confirm} />
     <Choice label="Keep current schedule" disabled={busy} onPress={() => close()} />
   </View>
 }

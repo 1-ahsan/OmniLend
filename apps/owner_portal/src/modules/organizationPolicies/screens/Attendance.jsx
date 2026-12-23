@@ -14,14 +14,11 @@ import AttendanceReset from '../components/AttendanceReset'
 function Card({ row, day, browse }) {
   return (
     <View className="gap-2 rounded-2xl border border-slate-200 bg-white p-4">
-      <Text className="text-lg font-semibold text-teal-800">{row.id ? 'Tenant policy · ' : ''}{version(row, day)}</Text>
-      <Text>{!row.id ? 'No schedule configured · Not enforced' :
-        row.cancelled_at ? 'Cancelled before taking effect' : 'Schedule enforced during the effective interval'}</Text>
-      <Text>Tenant timezone · {row.timezone}</Text>
-      {schedule(row).map(line => <Text key={line}>{line}</Text>)}
+      <Text className="text-lg font-semibold text-teal-800">{row.id ? 'Attendance · ' : ''}{version(row, day)}</Text>
+      <Text>Timezone · {row.timezone}</Text>
+      {row.id ? schedule(row).map(line => <Text key={line}>{line}</Text>) : <Text>No office schedule is enforced.</Text>}
       {row.id && <Text>From {row.effective_from}{row.effective_to ? ' until ' + row.effective_to + ' (exclusive)' : ' · No end date'}</Text>}
-      {row.created_at && <Text>Created · {policyTime(row.created_at, row.timezone)}</Text>}
-      {row.created_by && <Text selectable>Creator ID · {row.created_by}</Text>}
+      {!browse && row.created_at && <Text>Created · {policyTime(row.created_at, row.timezone)}</Text>}
       {row.reset_mode && <Text>Reset from {row.effective_to} · Scheduled versions {row.reset_mode === 'cancel' ? 'cancelled' : 'preserved'}</Text>}
       {row.cancelled_at && <Text>Cancelled · {policyTime(row.cancelled_at, row.timezone)}</Text>}
       {!!(row.cancelled_at || row.reset_mode) && <Text>Original end · {row.original_effective_to ?? 'No end date'}</Text>}
@@ -63,22 +60,18 @@ export default function Attendance({ id }) {
         onRefresh={() => { current.reload(); stored.reload(); if (boundary) incoming.reload() }} />}>
       <View className="gap-3 p-5 pb-12">
         <LoadFeedback state={current} label="Checking effective schedule" />
-        {day && <Text className="font-semibold">Tenant business date · {day}</Text>}
+        {day && <Text className="font-semibold">Today · {day}</Text>}
         {!detail && <>
-          <Choice label="Manage Holidays" onPress={() => router.push('/organization-policies/holidays')} />
-          {current.data && <Card row={current.data.policy} day={day} />}
+          {canManageAttendance(snapshot().session) && <Choice label="Create Policy" selected
+            onPress={() => router.push('/organization-policies/attendance/configure')} />}
+          {current.data && !current.data.configured && <Card row={current.data.policy} day={day} />}
           {boundary && <>
             <Text className="font-semibold">Reset effective {boundary}</Text>
             <Text>Today’s schedule remains in effect until this date.</Text>
             <LoadFeedback state={incoming} label="Checking reset date" />
             {incoming.data && <Card row={incoming.data.policy} day={day} />}
           </>}
-          {current.data && canManageAttendance(snapshot().session) &&
-            <AttendanceReset key={current.data.policy.id} current={current.data} refreshing={current.refreshing} />}
-          {current.data && canManageAttendance(snapshot().session) &&
-            <Choice label="Configure Attendance Policy" selected
-              onPress={() => router.push('/organization-policies/attendance/configure')} />}
-          <Text className="font-semibold">{history ? 'All stored versions' : 'Stored policies · ' + (at || 'Today')}</Text>
+          <Text className="font-semibold">{history ? 'Version history' : at ? 'Schedule on ' + at : 'Current schedule'}</Text>
           {owner && <>
             <TextInput accessibilityLabel="Policy date" placeholder="YYYY-MM-DD" value={date}
               onChangeText={setDate} className="rounded-xl border border-slate-300 bg-white p-3" />
@@ -92,8 +85,14 @@ export default function Attendance({ id }) {
         </>}
         <LoadFeedback state={stored} label="Loading stored policies" />
         {items?.map(row => <Card key={row.id} row={row} day={day} browse={!detail} />)}
-        {items?.length === 0 && <Text>{page > 1 ? 'No more policies.' : history ? 'No stored versions.' : 'No stored policy for this date.'}</Text>}
-        {!detail && <View className="flex-row items-center justify-between">
+        {detail && items?.[0]?.effective_to === null && !items[0].cancelled_at && canManageAttendance(snapshot().session) &&
+          <Choice label="Edit Policy" selected onPress={() => router.push({
+            pathname: '/organization-policies/attendance/configure', params: { priorId: id },
+          })} />}
+        {detail && current.data?.configured && current.data.policy.id === items?.[0]?.id && canManageAttendance(snapshot().session) &&
+          <AttendanceReset key={current.data.policy.id} current={current.data} refreshing={current.refreshing} />}
+        {items?.length === 0 && (page > 1 || history || at || current.data?.configured !== false) && <Text>{page > 1 ? 'No more policies.' : history ? 'No stored versions.' : 'No stored policy for this date.'}</Text>}
+        {!detail && (page > 1 || items?.length === 20) && <View className="flex-row items-center justify-between">
           {page > 1 && <Choice label="Previous" onPress={() => setPage(page - 1)} />}
           <Text>Page {page}</Text>
           {items && items.length === stored.data.limit && <Choice label="Next" onPress={() => setPage(page + 1)} />}

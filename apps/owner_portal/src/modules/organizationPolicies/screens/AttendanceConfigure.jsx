@@ -1,6 +1,7 @@
+import PolicyForm from '../components/PolicyForm'
 import { useRef, useState } from 'react'
-import { Alert, Keyboard, ScrollView, Text, View } from 'react-native'
-import { router, usePreventRemove } from 'expo-router'
+import { Alert, Keyboard, Text } from 'react-native'
+import { router, useLocalSearchParams, usePreventRemove } from 'expo-router'
 import LoadFeedback from '../../../components/LoadFeedback'
 import { snapshot } from '../../auth/session'
 import { useDesignationResource } from '../../designations/useDesignations'
@@ -8,18 +9,15 @@ import { refreshCalendar } from '../refreshCalendar'
 import { Choice } from '../components/PolicyChoices'
 import AttendanceFields from '../components/AttendanceFields'
 import { attendancePayload, canManageAttendance, draftFor } from '../attendanceDraft'
-import { schedule } from '../attendancePolicy'
 import { attendanceContext, publishAttendance } from '../services/attendanceService'
 
-function summary(row) {
-  return row.id ? [row.timezone, ...schedule(row)].join('\n') : 'No enforced schedule · ' + row.timezone
-}
-
 export default function AttendanceConfigure() {
+  const { priorId } = useLocalSearchParams()
   const allowed = canManageAttendance(snapshot().session)
   const state = useDesignationResource(allowed ? 'edit' : null, attendanceContext, 'attendance versions')
   if (!allowed) return <Text className="p-5">Attendance management permission required.</Text>
   if (!state.data) return <LoadFeedback state={state} label="Checking attendance versions" />
+  if (priorId && priorId !== state.data.open?.id) return <Text className="p-5">This schedule can no longer be edited.</Text>
   return <Editor context={state.data} />
 }
 
@@ -61,7 +59,7 @@ function Editor({ context }) {
       { text: 'Discard and switch', style: 'destructive', onPress: resetDraft },
     ])
   }
-  function review() {
+  function submit() {
     if (lock.current) return
     Keyboard.dismiss()
     const session = snapshot().session
@@ -70,65 +68,49 @@ function Editor({ context }) {
     try {
       body = attendancePayload(form, context, prior)
     } catch (err) {
-      return setError(err.message)
+      return setError(err.field ? err : err.message)
     }
     const zoneChange = body.timezone !== current.policy.timezone || (prior && body.timezone !== prior.timezone)
-    const proposal = summary({ id: 'draft', timezone: body.timezone, office_start: body.officeStart,
-      office_end: body.officeEnd, working_days: body.workingDays, grace_minutes: body.graceMinutes })
-    const following = rows.filter(row => row.effective_from > body.effectiveFrom).at(-1)
-    const message = [
-      'Current · ' + current.effectiveAt, summary(current.policy),
-      ...(prior && prior.id !== current.policy.id ? ['Scheduled · ' + prior.effective_from, summary(prior)] : []),
-      'Proposed · ' + body.effectiveFrom, proposal,
-      following && 'This schedule ends when the next version starts on ' + following.effective_from + '.',
-      zoneChange && 'Timezone change affects tenant calendar dates, new transfer schedules and date-only salary inputs. Existing transfer deadlines and salary timestamps stay fixed.',
-    ].filter(Boolean).join('\n')
     lock.current = true
     setBusy(true)
     setError('')
-    Alert.alert(zoneChange ? 'Confirm timezone change' : 'Confirm attendance schedule', message, [
-      { text: 'Edit', style: 'cancel', onPress: unlock },
-      { text: zoneChange ? 'Change timezone and publish' : 'Publish', onPress: async () => {
-        if (lock.current !== true || snapshot().session !== session) return
-        lock.current = 'saving'
-        try {
-          await publishAttendance(form, context, prior)
-        } catch (err) {
-          unlock()
-          if (session !== snapshot().session) return
-          if (err.status === 409) {
-            refreshCalendar()
-            setError('Date or version conflict. ' + (err.reason || 'This date may already be covered.') +
-              ' Check the date or reopen configuration to load the latest version.')
-          } else if ([400, 403, 404].includes(err.status)) setError(err.message)
-          else setError('Could not confirm publication. Check stored policies before retrying.')
-          return
-        }
+    async function save() {
+      if (lock.current !== true || snapshot().session !== session) return
+      lock.current = 'saving'
+      let saved
+      try {
+        saved = await publishAttendance(form, context, prior)
+      } catch (err) {
+        unlock()
         if (session !== snapshot().session) return
-        refreshCalendar()
-        setLeaving(true)
-        allowExit()
-        router.dismissTo('/organization-policies/attendance')
-        Alert.alert('Attendance policy published', 'Effective ' + body.effectiveFrom + ' · ' + body.timezone)
-      } },
-    ], { cancelable: false })
+        if (err.status === 409) {
+          refreshCalendar()
+          setError('This date may already be covered. Check the date or reopen the schedule to see the latest version.')
+        } else if ([400, 403, 404].includes(err.status)) setError(err.message)
+        else setError('Could not confirm the save. Check the policy list before trying again.')
+        return
+      }
+      if (session !== snapshot().session) return
+      refreshCalendar()
+      setLeaving(true)
+      allowExit()
+      router.replace({ pathname: '/organization-policies/attendance/[id]', params: { id: saved.id } })
+    }
+    if (!zoneChange) return save()
+    Alert.alert('Change organization timezone?', 'This affects calendar dates, new transfer schedules and salary start dates. Existing deadlines stay fixed.', [
+      { text: 'Keep editing', style: 'cancel', onPress: unlock },
+      { text: 'Change timezone', onPress: save },
+    ])
   }
   const gap = !current.configured || (current.policy.effective_to &&
     !rows.some(row => row.effective_from === current.policy.effective_to))
-  return <ScrollView className="bg-slate-50" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
-    <View className="gap-3 p-5 pb-12">
-      <Text>Configuration is optional. Office hours and working days define the organization schedule. Holidays are managed independently. This policy adds no automatic salary deductions or payroll penalties.</Text>
-      <Text className="font-semibold">Current · {current.effectiveAt}</Text>
-      <Text>{summary(current.policy)}</Text>
-      {open && gap && <Choice disabled={busy} label={prior ? 'Configure an uncovered date' : 'Update latest version'}
-        onPress={switchMode} />}
-      <Text className="text-lg font-semibold">{prior ? 'Publish a successor' : 'Create organization schedule'}</Text>
-      {prior && <Text>Updating the open version from {prior.effective_from} creates a new version and preserves history.</Text>}
-      {rows.filter(row => row.effective_from > current.effectiveAt).map(row =>
-        <Text key={row.id}>Scheduled from {row.effective_from} · {row.timezone}</Text>)}
-      <AttendanceFields key={prior?.id ?? 'new'} {...{ form, change, busy, context, prior }} />
-      {!!error && <Text accessibilityRole="alert" className="text-red-700">{error}</Text>}
-      <Choice label={busy ? 'Publishing…' : 'Review schedule'} selected disabled={busy} onPress={review} />
-    </View>
-  </ScrollView>
+  return <PolicyForm busy={busy} error={error} submit={submit} label={prior ? 'Save Changes' : 'Save Policy'}>
+    {open && gap && <Choice disabled={busy} label={prior ? 'Set a schedule for a gap' : 'Edit latest schedule'}
+      onPress={switchMode} />}
+    <Text className="text-lg font-semibold">{prior ? 'Edit schedule' : 'Create organization schedule'}</Text>
+    {prior && <Text>Editing the schedule from {prior.effective_from} creates a new version and preserves history.</Text>}
+    {rows.filter(row => row.effective_from > current.effectiveAt).map(row =>
+      <Text key={row.id}>Scheduled from {row.effective_from} · {row.timezone}</Text>)}
+    <AttendanceFields key={prior?.id ?? 'new'} {...{ form, change, busy, context, prior }} />
+  </PolicyForm>
 }

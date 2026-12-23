@@ -35,15 +35,15 @@ export function salaryPayload({ scope, designationId, minSalary, maxSalary, timi
   }
   for (const [field, value] of Object.entries({ minSalary, maxSalary })) {
     if (typeof value !== 'string' || !isMoney(value.trim())) {
-      throw new Error('Enter both amounts from 0 to 9999999999.99 with up to two decimal places.')
+      throw Object.assign(new Error('Enter both amounts from 0 to 9999999999.99 with up to two decimal places.'), { field })
     }
     body[field] = value.trim()
   }
-  if (Number(body.minSalary) > Number(body.maxSalary)) throw new Error('Minimum salary cannot exceed maximum salary.')
+  if (Number(body.minSalary) > Number(body.maxSalary)) throw Object.assign(new Error('Minimum salary cannot exceed maximum salary.'), { field: 'maxSalary' })
   if (timing === 'date') {
     if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date.startsWith('0000') ||
       !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
-      throw new Error('Enter a valid calendar date in YYYY-MM-DD format.')
+      throw Object.assign(new Error('Enter a valid calendar date in YYYY-MM-DD format.'), { field: 'date' })
     }
     body.effectiveFrom = date
   } else if (timing !== 'now') throw new Error('Choose when this policy takes effect.')
@@ -93,7 +93,7 @@ export function successorPayload(form) {
 export function resetPayload({ scheduled = 'preserve', reason = '' }) {
   if (!['preserve', 'cancel'].includes(scheduled)) throw new Error('Choose how to handle scheduled policies.')
   if (typeof reason !== 'string' || (reason && !reason.trim()) || reason.length > 500) {
-    throw new Error('Leave the reason empty or enter up to 500 nonblank characters.')
+    throw Object.assign(new Error('Leave the reason empty or enter up to 500 nonblank characters.'), { field: 'reason' })
   }
   return reason ? { scheduled, reason: reason.trim() } : { scheduled }
 }

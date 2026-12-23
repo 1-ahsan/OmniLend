@@ -1,3 +1,4 @@
+import { FieldError } from './PolicyForm'
 import { useState } from 'react'
 import { Text, TextInput, View } from 'react-native'
 import { Choice } from './PolicyChoices'
@@ -9,23 +10,13 @@ const input = 'rounded-xl border border-slate-300 bg-white p-3 text-base'
 const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 function OfficeTime({ label, value, change, busy }) {
-  const [hour, setHour] = useState(null)
   return <>
     <Text className="font-semibold">{label} · 24-hour time</Text>
-    <Choice label={value || 'Choose time'} disabled={busy} onPress={() => setHour(hour === null ? '' : null)} />
-    {hour !== null && <>
-      <Text>{hour ? 'Choose minutes for ' + hour + ':__' : 'Choose hour'}</Text>
-      <View className="flex-row flex-wrap gap-2">
-        {Array.from({ length: hour ? 60 : 24 }, (_, i) => {
-          const n = String(i).padStart(2, '0')
-          return <Choice key={n} label={n} disabled={busy} onPress={() => {
-            if (!hour) return setHour(n)
-            change(hour + ':' + n)
-            setHour(null)
-          }} />
-        })}
-      </View>
-    </>}
+    <TextInput accessibilityLabel={label} value={value} editable={!busy} className={input}
+      placeholder="HH:MM" keyboardType="number-pad" maxLength={5} onChangeText={text => {
+        const digits = text.replace(/\D/g, '').slice(0, 4)
+        change(digits.length > 2 ? digits.slice(0, 2) + ':' + digits.slice(2) : digits)
+      }} />
   </>
 }
 
@@ -39,7 +30,9 @@ export default function AttendanceFields({ form, change, busy, context, prior })
   const first = minimum && new Date(Date.parse(minimum) + (prior ? 86400000 : 0)).toISOString().slice(0, 10)
   return <>
     <OfficeTime label="Office start" value={form.officeStart} busy={busy} change={v => change('officeStart', v)} />
+    <FieldError name="officeStart" />
     <OfficeTime label="Office end" value={form.officeEnd} busy={busy} change={v => change('officeEnd', v)} />
+    <FieldError name="officeEnd" />
     <Text className="font-semibold">Working days</Text>
     <View className="flex-row flex-wrap gap-2">
       {weekdays.map((name, i) => {
@@ -49,11 +42,13 @@ export default function AttendanceFields({ form, change, busy, context, prior })
           onPress={() => change('workingDays', selected ? workingDays.filter(day => day !== n) : [...workingDays, n])} />
       })}
     </View>
+    <FieldError name="workingDays" />
     <Text className="font-semibold">Grace period in minutes</Text>
     <Text>Grace starts at opening and must end before closing. Enter 0 for no grace.</Text>
     <TextInput className={input} accessibilityLabel="Grace minutes" keyboardType="number-pad" editable={!busy}
       value={form.graceMinutes} onChangeText={v => change('graceMinutes', v)} />
-    <Text className="font-semibold">Tenant timezone</Text>
+    <FieldError name="graceMinutes" />
+    <Text className="font-semibold">Organization timezone</Text>
     <Choice label={timezone + ' · Change'} disabled={busy} onPress={() => setSearch(search === null ? '' : null)} />
     {search !== null && <>
       <TextInput className={input} placeholder="Search city or timezone" autoCapitalize="none" editable={!busy}
@@ -63,10 +58,12 @@ export default function AttendanceFields({ form, change, busy, context, prior })
       {matches.length > 8 && <Text>Type more to narrow the results.</Text>}
       {!matches.length && <Text>No matching timezone.</Text>}
     </>}
+    <FieldError name="timezone" />
     <Text className="font-semibold">Effective date · {timezone}</Text>
     <Text>{prior ? 'Choose a later date than the open version and today in both zones.' : 'Choose today or later in the selected timezone.'}</Text>
     <TextInput className={input} accessibilityLabel="Effective date" placeholder="YYYY-MM-DD" editable={!busy}
       value={effectiveFrom} onChangeText={v => change('effectiveFrom', v)} />
+    <FieldError name="effectiveFrom" />
     <View className="flex-row flex-wrap gap-2">
       {first && businessDate(first) && <Choice label={'Use ' + first} disabled={busy} onPress={() => change('effectiveFrom', first)} />}
       {businessDate(effectiveFrom) && ['Previous day', 'Next day'].map((label, i) => {

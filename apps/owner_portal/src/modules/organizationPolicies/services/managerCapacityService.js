@@ -113,10 +113,10 @@ export async function saveCapacity(scope, value, row, signal) {
 export function capacityError(error) {
   if (error.status === 409) {
     const conflict = /^Branch ([\da-f-]{36}) has (\d+) active managers\. Limit: (\d+)\.$/i.exec(error.reason)
-    return conflict ? 'Branch ' + conflict[1] + ' has ' + conflict[2] + ' active managers. Choose a limit of at least ' + conflict[2] + '.'
+    return conflict ? 'A branch has ' + conflict[2] + ' active managers. Choose a limit of at least ' + conflict[2] + '.'
       : 'A policy already exists or the version changed. Review the refreshed capacity before trying again.'
   }
-  if (error.status === 400) return 'Check the selected scope and maximum active managers.'
+  if (error.status === 400) return 'Check the selected branch and manager limit.'
   if (error.status === 403) return 'You do not have permission to manage capacity.'
   if (error.status === 404) return 'The policy or branch is no longer available.'
   return 'Could not confirm the change. Check the refreshed policy before retrying.'
@@ -145,7 +145,7 @@ export function resetError(error) {
   if (error.status === 409) {
     const conflict = /^Branch ([\da-f-]{36}) has (\d+) active managers\. Limit: (\d+)\.$/i.exec(error.reason)
     return conflict
-      ? 'Reset blocked. Branch ' + conflict[1] + ' has ' + conflict[2] + ' active managers and would inherit a limit of ' +
+      ? 'Reset blocked. A branch has ' + conflict[2] + ' active managers and would inherit a limit of ' +
         conflict[3] + '. Review staffing or the organization default before retrying.'
       : 'Reset conflicts with the current version or a previous reset. Review the refreshed policies.'
   }

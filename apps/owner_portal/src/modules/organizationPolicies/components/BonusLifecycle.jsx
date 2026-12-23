@@ -47,17 +47,17 @@ export default function BonusLifecycle({ row, family, today, catalog, refreshing
   const reset = action === 'reset'
   const cancel = form.scheduled === 'cancel'
   function names(item) {
-    return item.designation_ids.map(id => catalog.names.has(id) ? designationLabel(catalog.names.get(id), catalog) : id).join('\n')
+    return item.designation_ids.map(id => catalog.names.has(id) ? designationLabel(catalog.names.get(id), catalog) : 'Unavailable designation').join('\n')
   }
   const scope = (reset ? live : [row]).map(item =>
     item.name + ' · From ' + item.effective_from + '\n' + names(item)).join('\n\n')
   const effect = reset ? [
-    'Reset applies across this family from ' + tomorrow + '. Other families remain unchanged.',
+    'This policy resets for all assigned designations on ' + tomorrow + '. Other policies stay unchanged.',
     current && 'The current version remains applicable through ' + today + '.',
-    cancel ? 'Every scheduled version in this family will be cancelled, including other designation assignments.' :
-      !choices.preserve ? 'Only explicit cancellation can change this family. Preserving the schedule would leave it unchanged.' :
-      'Preserved successors apply from their own start dates, including any starting on the reset date.',
-  ].filter(Boolean).join(' ') : 'Discontinuation shortens only the latest version. The end date is exclusive.'
+    cancel ? 'All scheduled versions of this policy will be cancelled.' :
+      !choices.preserve ? 'To reset this policy, cancel its scheduled versions.' :
+      'Scheduled versions will still start on their planned dates.',
+  ].filter(Boolean).join(' ') : 'Only this version will end. It will no longer apply on the end date.'
   function update(fields) {
     setForm(previous => ({ ...previous, ...fields }))
     setError('')
@@ -77,12 +77,12 @@ export default function BonusLifecycle({ row, family, today, catalog, refreshing
       return setError(err.message)
     }
     const stopBeforeStart = !reset && plan.date === row.effective_from
-    const title = reset ? (cancel ? 'Reset family and cancel all scheduled versions?' : 'Reset this family?') :
+    const title = reset ? (cancel ? 'Reset policy and cancel all scheduled versions?' : 'Reset this policy?') :
       (stopBeforeStart ? 'Cancel this scheduled version?' : 'Discontinue this version?')
     lock.current = true
     setBusy(true)
     setError('')
-    Alert.alert(title, [effect, 'Effective ' + plan.date, 'Family · ' + row.policy_key, scope,
+    Alert.alert(title, [effect, 'Effective ' + plan.date, row.name, scope,
       plan.body.reason, 'Employee balances and financial transactions stay unchanged.'].filter(Boolean).join('\n\n'), [
       { text: 'Go back', style: 'cancel', onPress: unlock },
       { text: cancel ? 'Reset and cancel all' : stopBeforeStart ? 'Cancel version' : 'Confirm', style: 'destructive',
@@ -99,10 +99,10 @@ export default function BonusLifecycle({ row, family, today, catalog, refreshing
           } catch (err) {
             if (snapshot().session !== session) return
             if (err.status === 409) {
-              setError('Family conflict. A discontinued version cannot be shortened again. Check the refreshed dates and scheduled versions. ' + (err.reason || ''))
+              setError('This policy changed. Check the latest dates and scheduled versions.')
               refreshResource('bonus')
             } else if ([400, 403, 404].includes(err.status)) setError(err.message)
-            else setError('Could not confirm this change. Refresh the family before retrying.')
+            else setError('Could not confirm this change. Refresh the policy before retrying.')
           } finally {
             unlock()
           }
@@ -110,14 +110,13 @@ export default function BonusLifecycle({ row, family, today, catalog, refreshing
     ], { cancelable: false })
   }
   if (!action) return <>
-    <Text>Discontinue the latest version individually or reset the family across its designations. Neither action changes salaries, employee bonuses or transactions.</Text>
     {latest && <Choice label="Discontinue Policy" disabled={refreshing} onPress={() => setAction('discontinue')} />}
     {row.discontinued_at && row.effective_to > earliest && <Text>This discontinued version cannot be shortened again.</Text>}
     {(choices.preserve || choices.cancel) &&
-      <Choice label="Reset policy family" disabled={refreshing} onPress={() => setAction('reset')} />}
+      <Choice label="Reset Policy" disabled={refreshing} onPress={() => setAction('reset')} />}
   </>
   return <View className="gap-3 rounded-xl border border-amber-300 bg-white p-4">
-    <Text className="font-semibold">{reset ? 'Family reset' : 'Discontinue Policy'}</Text>
+    <Text className="font-semibold">{reset ? 'Reset Policy' : 'Discontinue Policy'}</Text>
     <Text>{effect}</Text>
     <Text selectable>{scope}</Text>
     {reset ? <>
@@ -132,7 +131,7 @@ export default function BonusLifecycle({ row, family, today, catalog, refreshing
         value={form.effectiveTo} onChangeText={effectiveTo => update({ effectiveTo })} />
     </>}
     {!!error && <Text accessibilityRole="alert" className="text-red-700">{error}</Text>}
-    <Choice label={busy ? 'Checking…' : 'Review change'} disabled={busy || refreshing || (reset ? !choices[form.scheduled] : !latest)} selected onPress={review} />
+    <Choice label={busy ? 'Checking…' : reset ? 'Reset Policy' : 'Discontinue Policy'} disabled={busy || refreshing || (reset ? !choices[form.scheduled] : !latest)} selected onPress={review} />
     <Choice label="Keep policy" disabled={busy} onPress={() => close()} />
   </View>
 }

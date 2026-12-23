@@ -1,3 +1,4 @@
+import PolicyForm, { FieldError } from './PolicyForm'
 import { useRef, useState } from 'react'
 import { Alert, Keyboard, Pressable, Text, TextInput, View } from 'react-native'
 import { router, usePreventRemove } from 'expo-router'
@@ -45,7 +46,7 @@ function Calendar({ value, today, choose }) {
   </View>
 }
 
-export default function HolidayForm({ today, row, source }) {
+export default function HolidayForm({ today, row, source, close }) {
   const [initial] = useState(() => row ? { cancellationReason: '' } : {
     name: source?.name ?? '', description: source?.description ?? '', holidayDate: source?.holiday_date ?? '',
   })
@@ -71,7 +72,7 @@ export default function HolidayForm({ today, row, source }) {
     lock.current = false
     setBusy(false)
   }
-  function review() {
+  function submit() {
     if (lock.current) return
     Keyboard.dismiss()
     const session = snapshot().session
@@ -79,57 +80,65 @@ export default function HolidayForm({ today, row, source }) {
     try {
       body = holidayBody(form, today, row)
     } catch (err) {
-      return setError(err.message)
+      return setError(err.field ? err : err.message)
     }
     lock.current = true
     setBusy(true)
     setError('')
-    const message = row ? row.name + ' · ' + row.holiday_date +
-      '\nThis date will lose its holiday designation. The record and reason remain in history. A replacement requires a separate creation.\n' + body.cancellationReason :
-      body.name + ' · ' + body.holidayDate + '\nThis date will be a holiday across the organization.'
-    Alert.alert(row ? 'Cancel holiday?' : 'Add holiday?', message, [
-      { text: 'Go back', style: 'cancel', onPress: unlock },
-      { text: row ? 'Cancel holiday' : 'Add holiday', style: row ? 'destructive' : 'default', onPress: async () => {
-        if (lock.current !== true || snapshot().session !== session) return
-        lock.current = 'saving'
-        try {
-          await saveHoliday(form, today, row)
-        } catch (err) {
-          unlock()
-          if (snapshot().session !== session) return
-          if (err.status === 409) {
-            setError((source ? 'The original holiday remains cancelled. ' : '') +
-              'Holiday conflict. ' + (err.reason || 'Refresh the calendar and check this date.'))
-          }
-          else if ([400, 403, 404].includes(err.status)) setError(err.message)
-          else setError('Could not confirm this change. Check the calendar before retrying.')
-          return
-        }
+    async function save() {
+      if (lock.current !== true || snapshot().session !== session) return
+      lock.current = 'saving'
+      let saved
+      try {
+        saved = await saveHoliday(form, today, row)
+      } catch (err) {
+        unlock()
         if (snapshot().session !== session) return
-        setLeaving(true)
-        allowExit()
-        refreshCalendar('holidays')
-        if (!row) router.dismissTo('/organization-policies/holidays')
-        Alert.alert(row ? 'Holiday cancelled' : 'Holiday added', row?.holiday_date ?? body.holidayDate)
-      } },
-    ], { cancelable: false })
+        if (err.status === 409) {
+          setError((source ? 'The original holiday remains cancelled. ' : '') +
+            'Holiday conflict. ' + (err.reason || 'Refresh the calendar and check this date.'))
+        }
+        else if ([400, 403, 404].includes(err.status)) setError(err.message)
+        else setError('Could not confirm this change. Check the calendar before retrying.')
+        return
+      }
+      if (snapshot().session !== session) return
+      setLeaving(true)
+      allowExit()
+      refreshCalendar('holidays')
+      if (!row) router.replace({ pathname: '/organization-policies/holiday-details', params: { id: saved.id } })
+      else close()
+    }
+    if (!row) return save()
+    Alert.alert('Cancel holiday?', row.name + ' · ' + row.holiday_date + '\n' + body.cancellationReason, [
+      { text: 'Go back', style: 'cancel', onPress: unlock },
+      { text: 'Cancel holiday', style: 'destructive', onPress: save },
+    ])
   }
-  return <View className="gap-3">
+  return <PolicyForm busy={busy} error={error} submit={submit} cancel={row ? () => {
+    if (!dirty) return close()
+    Alert.alert('Discard cancellation reason?', '', [{ text: 'Keep editing' }, { text: 'Discard', onPress: close }])
+  } : undefined} label={row ? 'Cancel Holiday' : 'Save Holiday'}>
     {row ? <>
-      <Text>To correct a holiday, cancel it first and then create a replacement.</Text>
+      <Text>Cancel {row.name} · {row.holiday_date}</Text>
       <TextInput className={input} placeholder="Required cancellation reason" multiline editable={!busy}
         accessibilityLabel="Cancellation reason" value={form.cancellationReason} onChangeText={v => change('cancellationReason', v)} />
+      <FieldError name="cancellation reason" />
     </> : <>
-      <Text>Organization-wide · One active holiday per date. Attendance setup is optional.</Text>
+      <Text>One organization-wide holiday per date.</Text>
+      <Text className="font-semibold">Holiday name</Text>
       <TextInput className={input} placeholder="Holiday name" accessibilityLabel="Holiday name" editable={!busy}
         value={form.name} onChangeText={v => change('name', v)} />
+      <FieldError name="name" />
+      <Text className="font-semibold">Description (optional)</Text>
       <TextInput className={input} placeholder="Optional description" accessibilityLabel="Description" multiline editable={!busy}
         value={form.description} onChangeText={v => change('description', v)} />
+      <FieldError name="description" />
+      <Text className="font-semibold">Holiday date</Text>
       <TextInput className={input} placeholder="YYYY-MM-DD" accessibilityLabel="Holiday date" editable={!busy}
         value={form.holidayDate} onChangeText={v => change('holidayDate', v)} />
+      <FieldError name="holidayDate" />
       {!busy && <Calendar value={form.holidayDate} today={today} choose={v => change('holidayDate', v)} />}
     </>}
-    {!!error && <Text accessibilityRole="alert" className="text-red-700">{error}</Text>}
-    <Choice label={busy ? 'Saving…' : row ? 'Review cancellation' : 'Review holiday'} disabled={busy} selected onPress={review} />
-  </View>
+  </PolicyForm>
 }

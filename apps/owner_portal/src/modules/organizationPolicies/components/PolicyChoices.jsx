@@ -3,19 +3,19 @@ import { Pressable, Text, TextInput } from 'react-native'
 
 export function Choice({ label, selected, onPress, disabled }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}
+    <Pressable style={{ opacity: disabled ? 0.5 : 1, minHeight: 46, justifyContent: 'center' }} accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}
       className={selected ? 'rounded-xl bg-teal-700 p-3' : 'rounded-xl bg-slate-200 p-3'}>
-      <Text className={selected ? 'font-semibold text-white' : 'font-semibold text-slate-800'}>{label}</Text>
+      <Text style={{ textAlign: 'center' }} className={selected ? 'font-semibold text-white' : 'font-semibold text-slate-800'}>{label}</Text>
     </Pressable>
   )
 }
 
 export function designationLabel(item, catalog) {
-  const location = item.branch_id ? 'Branch · ' + (catalog.branches.get(item.branch_id) ?? item.branch_id) : 'Tenant-wide'
+  const location = item.branch_id ? 'Branch · ' + (catalog.branches.get(item.branch_id) ?? 'Unavailable') : 'Organization-wide'
   return [item.name, item.is_system ? 'System' : 'Custom', location].join(' · ')
 }
 
-export function Picker({ catalog, choose, activeOnly, disabled, pageSize = Infinity }) {
+export function Picker({ catalog, choose, activeOnly, disabled, pageSize = 12 }) {
   const [search, setSearch] = useState('')
   const [limit, setLimit] = useState(pageSize)
   const results = [...catalog.names.values()].filter(item => (!activeOnly || item.is_active === true) &&

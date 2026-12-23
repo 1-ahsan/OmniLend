@@ -24,40 +24,40 @@ export function localDay(timezone, instant) {
   return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type).value).join('-')
 }
 
-function time(value) {
-  if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) throw new Error('Enter office times in 24-hour HH:MM format.')
+function time(value, field) {
+  if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) throw Object.assign(new Error('Enter office times in 24-hour HH:MM format.'), { field })
   return Number(value.slice(0, 2)) * 60 + Number(value.slice(3))
 }
 
 export function attendancePayload(form, context, prior) {
   const { officeStart, officeEnd, workingDays, timezone, effectiveFrom } = form
-  const duration = time(officeEnd) - time(officeStart)
-  if (duration <= 0) throw new Error('Office end must be later on the same day.')
+  const duration = time(officeEnd, 'officeEnd') - time(officeStart, 'officeStart')
+  if (duration <= 0) throw Object.assign(new Error('Office end must be later on the same day.'), { field: 'officeEnd' })
   if (!Array.isArray(workingDays) || !workingDays.length || new Set(workingDays).size !== workingDays.length ||
-    !workingDays.every(n => Number.isInteger(n) && n >= 1 && n <= 7)) throw new Error('Select one or more distinct working days.')
+    !workingDays.every(n => Number.isInteger(n) && n >= 1 && n <= 7)) throw Object.assign(new Error('Select one or more distinct working days.'), { field: 'workingDays' })
   const graceMinutes = Number(form.graceMinutes)
   if (!/^\d+$/.test(form.graceMinutes) || graceMinutes >= duration) {
-    throw new Error('Enter whole grace minutes from 0 to ' + (duration - 1) + '.')
+    throw Object.assign(new Error('Enter whole grace minutes from 0 to ' + (duration - 1) + '.'), { field: 'graceMinutes' })
   }
-  if (typeof timezone !== 'string' || !/^(UTC|[A-Za-z_]+\/[A-Za-z0-9_+/-]+)$/.test(timezone)) throw new Error('Select an IANA timezone or UTC.')
+  if (typeof timezone !== 'string' || !/^(UTC|[A-Za-z_]+\/[A-Za-z0-9_+/-]+)$/.test(timezone)) throw Object.assign(new Error('Select an IANA timezone or UTC.'), { field: 'timezone' })
   let local
   try {
     new Intl.DateTimeFormat('en', { timeZone: timezone })
     local = localDay(timezone, context.instant)
   } catch {
-    throw new Error('Unknown timezone. Choose a supported IANA name.')
+    throw Object.assign(new Error('Unknown timezone. Choose a supported IANA name.'), { field: 'timezone' })
   }
-  if (!businessDate(effectiveFrom)) throw new Error('Enter a valid effective date in YYYY-MM-DD format.')
+  if (!businessDate(effectiveFrom)) throw Object.assign(new Error('Enter a valid effective date in YYYY-MM-DD format.'), { field: 'effectiveFrom' })
   if (prior !== null) {
     storedAttendance(prior)
     if (prior.cancelled_at || prior.effective_to !== null || prior.id !== context.open?.id) throw new Error('Only the latest open version can be updated.')
     if (effectiveFrom <= prior.effective_from || effectiveFrom <= context.current.effectiveAt || (local && effectiveFrom <= local)) {
-      throw new Error('Choose a date after the open version starts and after today in both timezones.')
+      throw Object.assign(new Error('Choose a date after the open version starts and after today in both timezones.'), { field: 'effectiveFrom' })
     }
   } else {
-    if (local && effectiveFrom < local) throw new Error('Choose ' + local + ' or later in the selected timezone.')
+    if (local && effectiveFrom < local) throw Object.assign(new Error('Choose ' + local + ' or later in the selected timezone.'), { field: 'effectiveFrom' })
     if (context.rows.some(row => row.effective_from <= effectiveFrom && (!row.effective_to || effectiveFrom < row.effective_to))) {
-      throw new Error('A policy covers this date. Choose an uncovered date or publish a successor.')
+      throw Object.assign(new Error('A policy covers this date. Choose an uncovered date or publish a successor.'), { field: 'effectiveFrom' })
     }
   }
   return { officeStart, officeEnd, workingDays: [...workingDays].sort((a, b) => a - b), graceMinutes, timezone, effectiveFrom }
