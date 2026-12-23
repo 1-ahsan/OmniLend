@@ -6,6 +6,7 @@ import InstallmentPlanService from "./application/services/InstallmentPlanServic
 import InstallmentPlanController from "./presentation/controllers/InstallmentPlanController.js";
 import { createInstallmentPlanRoutes } from "./presentation/routers/InstallmentPlanRouter.js";
 import CreateInstallmentPlan from "./application/usecases/installment-plan/CreateInstallmentPlan.js";
+import GetPendingInstallmentPlans from "./application/usecases/installment-plan/GetPendingInstallmentPlans.js";
 import GetInstallmentPlansByProduct from "./application/usecases/installment-plan/GetInstallmentPlansByProduct.js";
 import GetInstallmentPlanById from "./application/usecases/installment-plan/GetInstallmentPlanById.js";
 import UpdateInstallmentPlan from "./application/usecases/installment-plan/UpdateInstallmentPlan.js";
@@ -69,6 +70,7 @@ const installmentPlanService = new InstallmentPlanService({
     unitOfWork: postgresUnitOfWork,
     operations: {
         create: new CreateInstallmentPlan(),
+        pending: new GetPendingInstallmentPlans(),
         list: new GetInstallmentPlansByProduct(),
         view: new GetInstallmentPlanById(),
         update: new UpdateInstallmentPlan(),
