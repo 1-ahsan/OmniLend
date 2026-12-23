@@ -183,7 +183,7 @@ test("calendar integration", async t => {
         assert.deepEqual(await counts(), before);
     });
     await t.test("rollback 022 and 021", async () => {
-        await runner({ ...migration, direction: "down", count: 11 });
+        await runner({ ...migration, direction: "down", count: 12 });
         const tables = await pool.query(`SELECT to_regclass('attendance_policies') AS a,
             to_regclass('attendance_policy_working_days') AS w,to_regclass('organization_holidays') AS h`);
         assert.deepEqual(tables.rows[0], { a: null, w: null, h: null });

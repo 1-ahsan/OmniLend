@@ -203,7 +203,7 @@ test("bonus integration", async t => {
         assert.deepEqual(await balances(), before);
     });
     await t.test("rollback 023", async () => {
-        await runner({ ...migration, direction: "down", count: 9 });
+        await runner({ ...migration, direction: "down", count: 10 });
         assert.deepEqual((await pool.query(`SELECT to_regclass('bonus_policies') AS p,
             to_regclass('bonus_policy_designations') AS d`)).rows[0], { p: null, d: null });
     });

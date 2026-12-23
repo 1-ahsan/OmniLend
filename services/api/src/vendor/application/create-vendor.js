@@ -1,9 +1,11 @@
 import { validateVendor } from "../domain/vendor.js";
 
-export function createVendor(repository) {
-  return async function execute(input) {
-    const vendorData = validateVendor(input);
+export class CreateVendor {
+    constructor(repository) {
+        this.repository = repository;
+    }
 
-    return repository.create(vendorData);
-  };
+    async execute(actor, input, client) {
+        return this.repository.create(actor, validateVendor(input), client);
+    }
 }

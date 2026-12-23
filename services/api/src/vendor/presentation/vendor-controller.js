@@ -1,40 +1,15 @@
-export function createVendorController({
-  createVendor,
-  searchVendors,
-}) {
-  return {
-    async create(req, res, next) {
-      try {
-        const vendor = await createVendor(req.body);
-
-        return res.status(201).json({
-          message: "Vendor created successfully.",
-          data: vendor,
-        });
-      } catch (error) {
-        next(error);
-      }
-    },
-
-    async search(req, res, next) {
-      try {
-        const query =
-          typeof req.query.q === "string" ? req.query.q : "";
-
-        if (query.length > 100) {
-          return res.status(400).json({
-            message: "Search query must be 100 characters or fewer.",
-          });
+export function createVendorController(service) {
+    return {
+        create: async (req, res) => {
+            const data = await service.create(req.user, req.body);
+            res.status(201).json({ message: "Vendor created successfully.", data });
+        },
+        search: async (req, res) => res.json(await service.search(req.user, req.query)),
+        get: async (req, res) => res.json({ data: await service.get(req.user, req.params.id) }),
+        update: async (req, res) => res.json({ data: await service.update(req.user, req.params.id, req.body) }),
+        status: active => async (req, res) => {
+            const data = await service.changeStatus(req.user, req.params.id, active, req.body);
+            res.json({ data });
         }
-
-        const vendors = await searchVendors(query);
-
-        return res.status(200).json({
-          data: vendors,
-        });
-      } catch (error) {
-        next(error);
-      }
-    },
-  };
+    };
 }
