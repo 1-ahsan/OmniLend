@@ -1,3 +1,4 @@
+import {stockTransferRoutes} from "./stock-transfer/stock-transfer.module.js";
 import express from "express";
 import { employeeRouter } from "./employee/index.js";
 import { designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./organization-policies/index.js";
@@ -50,6 +51,7 @@ app.use("/api/organization-policies/manager-limits", authenticate, managerLimitR
 app.use("/api/organization-policies/designations", authenticate, designationRouter);
 app.use("/api/notifications", authenticate, notificationRouter);
 app.use("/api/inventory", authenticate, inventoryRoutes);
+app.use("/api/stock-transfers", authenticate, stockTransferRoutes);
 app.use("/api/vendors", authenticate, vendorLedgerRoutes);
 app.use("/api/vendor-payments", authenticate, vendorPaymentRoutes);
 app.use("/api/purchase-returns", authenticate, purchaseReturnRoutes);

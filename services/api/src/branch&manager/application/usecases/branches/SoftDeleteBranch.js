@@ -7,6 +7,8 @@ export default class SoftDeleteBranch extends BranchMutation {
                 409, "Resolve pending purchases before deletion");
             check(!await this.branchRepository.hasObligations(branchId, actor.tenantId, client),
                 409, "Resolve outstanding branch obligations before deletion");
+            check(!await this.branchRepository.hasOpenStockTransfers(branchId,actor.tenantId,client),409,"Resolve open stock transfers");
+            check(!await this.branchRepository.hasPhysicalStock(branchId,actor.tenantId,client),409,"Resolve physical inventory");
             return this.branchRepository.softDelete(branchId, actor.tenantId, client);
         }, reason);
     }

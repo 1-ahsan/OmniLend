@@ -37,7 +37,7 @@ function records(movement) {
         FROM inventory_units u ${join}
         JOIN products p ON (p.tenant_id,p.id)=(u.tenant_id,u.product_id)
         JOIN branches b ON (b.tenant_id,b.id)=(u.tenant_id,${movement ? "coalesce(m.to_branch_id,m.from_branch_id)" : "u.branch_id"})
-        WHERE u.tenant_id=$1 AND ($2::uuid IS NULL OR b.id=$2) AND ($3::uuid IS NULL OR p.id=$3)
+        WHERE u.tenant_id=$1 AND ($2::uuid IS NULL OR b.id=$2 ${movement ? "OR m.from_branch_id=$2" : ""}) AND ($3::uuid IS NULL OR p.id=$3)
         AND ($4='' OR ${productMatch} OR ${unitMatch}) AND ($5::uuid IS NULL OR u.id=$5)
         AND ($8::text IS NULL OR ${movement ? "m.movement_type" : "CASE WHEN u.status='AVAILABLE' AND c.inventory_unit_id IS NOT NULL THEN NULL ELSE u.status END"}=$8)
         AND ($9::date IS NULL OR ${time} >= $9::date::timestamp AT TIME ZONE 'UTC')
@@ -48,6 +48,32 @@ export class PostgresInventoryRepository extends IInventoryRepository {
     constructor(pool) {
         super();
         this.pool = pool;
+    }
+
+    async applyTransfer(actor,doc,units,status,client) {
+        if (status==="RESERVED") {
+            const products=await client.query(`SELECT id FROM products WHERE tenant_id=$1 AND id=ANY($2::uuid[])
+                AND is_active ORDER BY id FOR SHARE`,[actor.tenantId,doc.items.map(i=>i.productId)]);
+            check(products.rowCount===doc.items.length,409,"Transfer product unavailable");
+        }
+        const ids=units.map(u=>u.inventoryUnitId);
+        const expected={RESERVED:"AVAILABLE",RELEASED:"RESERVED",IN_TRANSIT:"RESERVED",RECEIVED:"IN_TRANSIT"}[status];
+        const locked=await client.query(`SELECT u.id FROM inventory_units u
+            WHERE u.tenant_id=$1 AND u.branch_id=$2 AND u.id=ANY($3::uuid[]) AND u.status=$4
+            AND NOT EXISTS(SELECT FROM purchase_return_unit_claims c WHERE c.tenant_id=u.tenant_id AND c.inventory_unit_id=u.id)
+            ORDER BY u.id FOR UPDATE OF u`,[actor.tenantId,doc.sourceBranchId,ids,expected]);
+        check(ids.length && locked.rowCount===ids.length,409,"Unavailable transfer units");
+        const selected=new Map(units.map(u=>[u.inventoryUnitId,u]));
+        for (const {id} of locked.rows) {
+            const unit=selected.get(id);
+            const args=[actor.tenantId,doc.id,id];
+            const result=status==="RESERVED"
+                ?await client.query(`INSERT INTO stock_transfer_units(tenant_id,stock_transfer_id,inventory_unit_id,stock_transfer_item_id)
+                    VALUES($1,$2,$3,$4)`,[...args,unit.transferItemId])
+                :await client.query(`UPDATE stock_transfer_units SET status=$4 WHERE tenant_id=$1 AND stock_transfer_id=$2
+                    AND inventory_unit_id=$3 AND status=$5`,[...args,unit.disposition??status,expected]);
+            check(result.rowCount===1,409,"Transfer assignment changed");
+        }
     }
 
     async returnUnits(actor,doc,client) {

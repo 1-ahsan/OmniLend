@@ -1,7 +1,28 @@
 import { check } from "../../domain/inventory-unit.js";
 
 export class InventoryService {
-    constructor(read, receive, returns) {
+    reserveTransferUnits(actor,doc,units,client) {
+        check(client?.getTransactionStatus?.()==="T",400,"Active transaction required");
+        return this.transfers.reserve.execute(actor,doc,units,client);
+    }
+
+    releaseTransferUnits(actor,doc,units,client) {
+        check(client?.getTransactionStatus?.()==="T",400,"Active transaction required");
+        return this.transfers.release.execute(actor,doc,units,client);
+    }
+
+    dispatchTransferUnits(actor,doc,units,client) {
+        check(client?.getTransactionStatus?.()==="T",400,"Active transaction required");
+        return this.transfers.dispatch.execute(actor,doc,units,client);
+    }
+
+    receiveTransferUnits(actor,doc,units,client) {
+        check(client?.getTransactionStatus?.()==="T",400,"Active transaction required");
+        return this.transfers.receive.execute(actor,doc,units,client);
+    }
+
+    constructor(read, receive, returns, transfers) {
+        this.transfers=transfers;
         this.returns = returns;
         this.read = read;
         this.receive = receive;

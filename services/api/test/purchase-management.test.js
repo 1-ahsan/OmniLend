@@ -1,3 +1,4 @@
+import {transferTests} from "./stock-transfer-management.test.js";
 import { returnTests } from "./purchase-return-management.test.js";
 import { ledgerTests } from "./vendor-ledger.js";
 import { concurrency, waitForBlock } from "./purchase-concurrency.js";
@@ -31,7 +32,7 @@ test("purchase management", async t => {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
         migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040|041)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040|041|042)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -63,13 +64,16 @@ test("purchase management", async t => {
             VALUES ($1,$2,$3,'Manager','manager',300,10,'active')`,[id,tenantId,branchId]);
         return account(tenantId,"tenant_manager","MANAGER",id);
     }
+    const destination=randomUUID();
+    await pool.query("INSERT INTO branches(id,tenant_id,branch_name,code) VALUES ($1,$2,'Stock','ST')",[destination,tenant]);
+    const receiver=await addManager(tenant,destination);
     const secondManager=await addManager(tenant,second);
     const foreignManager=await addManager(other,foreignBranch);
     const owner = await account(tenant,"tenant_owner","OWNER");
     const outsider = await account(other,"tenant_owner","OWNER");
     const manager = await account(tenant,"tenant_manager","MANAGER",legacy.manager);
     const operator = await account(tenant,"tenant_user","DATA_OPERATOR",legacy.operator);
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|032|033|034|035|036|037|038|039|040|041)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|032|033|034|035|036|037|038|039|040|041|042)_.*" });
     const row = async (sql, args = []) => (await pool.query(sql, args)).rows[0];
     const foreignVendor=await row("INSERT INTO vendors(tenant_id,name) VALUES ($1,\'Vendor\') RETURNING id",[other]);
     const old = await row("INSERT INTO vendors(tenant_id,name) VALUES ($1,'Legacy') RETURNING *",[tenant]);
@@ -267,4 +271,5 @@ test("purchase management", async t => {
             items:[{purchaseItemId:auto.items[0].id,unitCost:"11.00"}]},409);
     });
     await concurrency(t,{pool,tenant,branch,api,manager,operator,owner,create,body,row,old,product});
+    await transferTests(t,{api,row,pool,tenant,branch,second:destination,third,manager,operator,owner,outsider,secondManager:receiver,unrelated:secondManager,body,product,create});
 });

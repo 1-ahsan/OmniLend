@@ -41,6 +41,19 @@ export default class PostgresBranchRepository extends IBranchRepository {
 
     // Financial writers must lock tenant first, then this branch FOR SHARE.
     // Require active for new business. Allow settlement on inactive, never deleted.
+    async hasOpenStockTransfers(branchId,tenantId,client) {
+        const result=await client.query(`SELECT 1 FROM stock_transfers WHERE tenant_id=$1
+            AND $2 IN (source_branch_id,destination_branch_id)
+            AND status IN ('pending_approval','approved','in_transit','discrepancy') LIMIT 1`,[tenantId,branchId]);
+        return result.rowCount>0;
+    }
+
+    async hasPhysicalStock(branchId,tenantId,client) {
+        const result=await client.query(`SELECT 1 FROM inventory_units WHERE tenant_id=$1 AND branch_id=$2
+            AND status IN ('AVAILABLE','RESERVED','DAMAGED','IN_TRANSIT') LIMIT 1`,[tenantId,branchId]);
+        return result.rowCount>0;
+    }
+
     async hasObligations(branchId, tenantId, client) {
         const { rows } = await client.query(`
             SELECT EXISTS (
