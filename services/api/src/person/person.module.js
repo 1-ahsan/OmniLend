@@ -1,6 +1,7 @@
 import { pool } from "../config/database.js";
 import { PostgresUnitOfWork } from "../config/PostgresUnitOfWork.js";
 import { auditLogService } from "../shared/audit-loging/index.js";
+import { PostgresGuarantorRepository } from "../guarantor/infrastructure/PostgresGuarantorRepository.js";
 import { PostgresCustomerRepository } from "../customer/infrastructure/PostgresCustomerRepository.js";
 import { PostgresPersonRepository } from "./infrastructure/PostgresPersonRepository.js";
 import { IdentityKeys } from "./infrastructure/IdentityKeys.js";
@@ -19,6 +20,6 @@ export const personService = new PersonService({
     repository,customers,keys:() => new IdentityKeys(),unitOfWork:new PostgresUnitOfWork(pool),
     resolvePerson:new ResolvePerson(repository,auditLogService),lookupPerson:new LookupPerson(repository),
     searchPersons:new SearchPersons(repository),getPerson:new GetPersonById(repository,auditLogService),
-    getRelationships:new GetPersonRelationships(repository,customers)
+    getRelationships:new GetPersonRelationships(repository,customers,new PostgresGuarantorRepository(pool))
 });
 export const personRoutes = createPersonRoutes(new PersonController(personService));

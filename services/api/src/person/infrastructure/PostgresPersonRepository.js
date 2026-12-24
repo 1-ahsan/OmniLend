@@ -51,11 +51,16 @@ export class PostgresPersonRepository extends IPersonRepository {
         return result.rows[0];
     }
 
-    async search(tenant,{name,customer,limit,offset}) {
+    async search(tenant,{name,relationship,limit,offset}) {
+        // Select only the requested relationship so ordinary searches also work before 045.
+        let filter = "";
+        if (relationship === "customer")
+            filter = "AND EXISTS (SELECT FROM customers c WHERE c.tenant_id=p.tenant_id AND c.person_id=p.id)";
+        if (relationship === "guarantor")
+            filter = "AND EXISTS (SELECT FROM guarantors g WHERE g.tenant_id=p.tenant_id AND g.person_id=p.id)";
         const result = await this.pool.query(`SELECT p.id,p.name,p.phone FROM persons p
-            WHERE p.tenant_id=$1 AND starts_with(lower(p.name),lower($2))
-            AND (NOT $3 OR EXISTS (SELECT FROM customers c WHERE c.tenant_id=p.tenant_id AND c.person_id=p.id))
-            ORDER BY lower(p.name),p.id LIMIT $4 OFFSET $5`,[tenant,name,customer,limit,offset]);
+            WHERE p.tenant_id=$1 AND starts_with(lower(p.name),lower($2)) ${filter}
+            ORDER BY lower(p.name),p.id LIMIT $3 OFFSET $4`,[tenant,name,limit,offset]);
         return result.rows;
     }
 

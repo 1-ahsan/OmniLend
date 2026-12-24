@@ -1,3 +1,4 @@
+import { guarantorTests } from "./guarantor-foundation.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -27,9 +28,9 @@ test("person and customer foundation", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|053|054)_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040|041|042|043|044)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -67,18 +68,27 @@ test("person and customer foundation", async t => {
     }
     const peer = await branchManager(tenant,third);
     const foreign = await branchManager(other,foreignBranch);
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|043|044)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|043|044|045|046|047|048|049|050|051|052|053|054)_.*" });
     const row = async (sql, args = []) => (await pool.query(sql, args)).rows[0];
     const original = await row("INSERT INTO customers(tenant_id,name) VALUES ($1,'Legacy') RETURNING *",[tenant]);
     const sale = await row(`INSERT INTO sales(tenant_id,customer_id,branch_id,operator_id)
         VALUES ($1,$2,$3,$4) RETURNING *`,[tenant,original.id,second,legacy.operator]);
+    await t.test("ordinary and customer searches still work at migration 044",async () => {
+        await runner({...migration,direction:"up",ignorePattern:"(016|045|046|047|048|049|050|051|052|053|054)_.*"});
+        const {personService} = await import("../src/person/person.module.js");
+        assert.deepEqual((await personService.search(owner,{})).data,[]);
+        assert.deepEqual((await personService.search(owner,{relationship:"customer"})).data,[]);
+        await assert.rejects(personService.search(owner,{relationship:"guarantor"}),{statusCode:403});
+    });
     await t.test("migration rollback and replay preserve incomplete customers and sales",async () => {
-        await runner({...migration,direction:"up"});
+        const historical = {...migration,direction:"up",ignorePattern:"(016|050|051|052|053|054)_.*"};
+        await runner(historical);
         assert.equal((await row("SELECT * FROM customers")).person_id,null);
-        await runner({...migration,direction:"down",count:2});
+        await runner({...migration,direction:"down",count:3});
         assert.deepEqual(await row("SELECT * FROM customers"),original);
-        await runner({...migration,direction:"up"});
+        await runner(historical);
         assert.deepEqual(await row("SELECT * FROM sales"),sale);
+        await runner({...migration,direction:"up",ignorePattern:"(016|052|053|054)_.*"});
     });
     const { customerService } = await import("../src/customer/customer.module.js");
     const { PostgresUnitOfWork } = await import("../src/config/PostgresUnitOfWork.js");
@@ -182,6 +192,9 @@ test("person and customer foundation", async t => {
         const counts = await row("SELECT count(DISTINCT cnic_lookup)::int n FROM persons");
         assert.equal(counts.n,3);
     });
+
+    await guarantorTests(t,{pool,row,uow,api,tenant,manager,peer,owner,operator,outsider,input,first,approveFixture});
+
 
     await t.test("revoking sensitive access blocks disclosure without hiding masked profiles",async () => {
         await pool.query(`DELETE FROM role_permissions WHERE role_id=(SELECT id FROM roles WHERE name='MANAGER')
