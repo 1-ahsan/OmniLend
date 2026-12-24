@@ -1,14 +1,14 @@
 import { apiRequest } from '../../../services/apiClient.js'
+<<<<<<< HEAD
 import { branchPayload, branchValidationError } from '../branchFields.js'
+=======
+>>>>>>> ffa3ca2b9d6dd7ee08c089ae8a4af02ca9c53cc0
 
 export function validId(id) {
   return typeof id === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)
 }
 
-export async function loadBranches(id, signal, includeManagers = true) {
-  if (id !== undefined && !validId(id)) {
-    throw Object.assign(new Error('Invalid branch ID.'), { status: 400 })
-  }
+export async function loadBranches(id, signal) {
   const options = { signal, cache: 'no-store' }
   const data = await apiRequest(id ? '/branch/' + id : '/branch', options)
   if (id && !data) throw Object.assign(new Error('Branch not found.'), { status: 404 })
@@ -16,8 +16,6 @@ export async function loadBranches(id, signal, includeManagers = true) {
   if (!Array.isArray(rows) || rows.some(row => !validId(row?.id) || !row.branch_name)) {
     throw new Error('Unexpected branch response.')
   }
-  if (id && data.id.toLowerCase() !== id.toLowerCase()) throw new Error('Unexpected branch response.')
-  if (!includeManagers) return { rows }
   const managers = new Map()
   let warning
   if (rows.length && !signal.aborted) {
@@ -25,9 +23,9 @@ export async function loadBranches(id, signal, includeManagers = true) {
       const people = await apiRequest('/manager', options)
       for (const person of people) {
         if (person.employment_status !== 'active' || !person.branch_id) continue
-        const assigned = managers.get(person.branch_id) ?? []
-        assigned.push({ id: person.id, name: person.name })
-        managers.set(person.branch_id, assigned)
+        const names = managers.get(person.branch_id) ?? []
+        names.push(person.name)
+        managers.set(person.branch_id, names)
       }
     } catch (error) {
       if (error.status === 401 || signal.aborted) throw error
@@ -38,11 +36,11 @@ export async function loadBranches(id, signal, includeManagers = true) {
     warning,
     rows: rows.map(row => ({
       ...row,
-      assignedManagers: warning ? [] : managers.get(row.id) ?? [],
-      manager: warning ? 'Unavailable' : managers.get(row.id)?.map(person => person.name).join(', ') || 'Unassigned',
+      manager: warning ? 'Unavailable' : managers.get(row.id)?.join(', ') || 'Unassigned',
     })),
   }
 }
+<<<<<<< HEAD
 
 function checkBranchAccess(error) {
   if (error.status === 403 && error.reason === 'Tenant unavailable') {
@@ -144,3 +142,5 @@ export async function changeBranchLifecycle(branch, target) {
   }
   return result
 }
+=======
+>>>>>>> ffa3ca2b9d6dd7ee08c089ae8a4af02ca9c53cc0

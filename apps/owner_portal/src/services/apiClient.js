@@ -1,7 +1,7 @@
 import { apiBase } from '../config/api.js'
 import { checkExpiry, expire, snapshot } from '../modules/auth/session.js'
 
-export async function apiRequest(path, { token, body, onServerDate, ...options } = {}) {
+export async function apiRequest(path, { token, body, ...options } = {}) {
   checkExpiry()
   const session = snapshot().session
   if (token === undefined) {
@@ -28,10 +28,9 @@ export async function apiRequest(path, { token, body, onServerDate, ...options }
       const message = response.status === 403
         ? 'You do not have permission to perform this action.'
         : result?.message || 'Request failed. Try again.'
-      throw Object.assign(new Error(message), { status: response.status, reason: result?.message })
+      throw Object.assign(new Error(message), { status: response.status })
     }
-    onServerDate?.(response.headers?.get('date'))
-  return result.data
+    return result.data
   } finally {
     clearTimeout(timer)
     options.signal?.removeEventListener('abort', cancel)
