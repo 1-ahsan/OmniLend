@@ -65,13 +65,22 @@ test("employee identity and self-profile", async t => {
     }
     const login = (email, password) => request("/auth/login", null, { email, password });
     const me = (token, status) => request("/auth/me", token, undefined, status);
+    async function grants(id) {
+        const { rows } = await pool.query(`
+            SELECT p.code FROM users u JOIN role_permissions rp ON rp.role_id=u.role_id
+            JOIN permissions p ON p.id=rp.permission_id WHERE u.id=$1`, [id]);
+        return [...new Set(rows.map(row => row.code))].sort();
+    }
     await me(null, 401);
     const owner = await login(ownerEmail, initial);
     const admin = await login(await seed(randomUUID(), null, "platform_admin", "SUPER_ADMIN"), initial);
     for (const session of [owner, admin]) {
         assert.equal(session.user.fullName, null);
         assert.equal(session.user.designation, null);
-        await me(session.accessToken, 403);
+        const { id, tenantId, accountType, role } = session.user;
+        const permissions = await grants(id);
+        assert.deepEqual(session.permissions, permissions);
+        assert.deepEqual(await me(session.accessToken), { id, tenantId, accountType, role, permissions });
     }
     const { rows: designations } = await pool.query(
         "SELECT id,name,system_code FROM employee_designations WHERE tenant_id=$1", [tenant]);
@@ -85,13 +94,21 @@ test("employee identity and self-profile", async t => {
 
     async function authenticate(employee, name, designation) {
         const restricted = await login(employee.email, employee.temporaryPassword);
+        assert.deepEqual(restricted.permissions, []);
         await me(restricted.accessToken, 403);
+        await request("/product", restricted.accessToken, undefined, 403);
         const password = randomUUID();
         const replaced = await request("/auth/replace-password", restricted.accessToken, { newPassword: password });
+        await me(restricted.accessToken, 401);
+        const expected = await grants(replaced.user.id);
+        assert.deepEqual(replaced.permissions, expected);
+        assert.deepEqual((await me(replaced.accessToken)).permissions, expected);
         const nextPassword = randomUUID();
         const changed = await request("/auth/change-password", replaced.accessToken,
             { currentPassword: password, newPassword: nextPassword });
         await me(replaced.accessToken, 401);
+        assert.deepEqual(changed.permissions, expected);
+        assert.deepEqual((await login(employee.email, nextPassword)).permissions, expected);
         for (const session of [restricted, replaced, changed]) {
             assert.equal(session.user.fullName, name);
             assert.equal(session.user.designation, designation);
@@ -100,7 +117,7 @@ test("employee identity and self-profile", async t => {
                 "mustChangePassword","role","tenantId"
             ]);
             const claims = new TokenService().verifyAccessToken(session.accessToken);
-            for (const key of ["fullName","designation","cnic","salary","bonus"]) assert.ok(!(key in claims));
+            for (const key of ["fullName","designation","cnic","salary","bonus","permissions"]) assert.ok(!(key in claims));
         }
         return { ...changed, refresh: () => login(employee.email, nextPassword) };
     }
@@ -114,6 +131,7 @@ test("employee identity and self-profile", async t => {
     await pool.query(`UPDATE employees SET name='Updated Operator', phone='03001234567',
         cnic='1234512345671', joining_date='2024-02-29', salary=15.01, bonus=2.30 WHERE id=$1`, [id]);
     const profile = {
+        permissions: await grants(staff.user.id),
         fullName: "Updated Operator", email, phone: "03001234567", cnic: "1234512345671",
         designation: operator.name, joiningDate: "2024-02-29",
         branch: { id: branch, name: "First", code: "A" }, salary: "15.01", bonus: "2.30"
@@ -124,4 +142,11 @@ test("employee identity and self-profile", async t => {
     await me(session.accessToken, 401);
     const unassigned = await session.refresh();
     assert.equal((await me(unassigned.accessToken)).branch, null);
+    for (const update of ["status='locked'", "status='inactive'", "deleted_at=now()"]) {
+        const fresh = await login(ownerEmail, initial);
+        await pool.query(`UPDATE users SET ${update} WHERE id=$1`, [ownerId]);
+        await me(fresh.accessToken, 401);
+        await request("/auth/login", null, { email: ownerEmail, password: initial }, 401);
+        await pool.query("UPDATE users SET status='active', deleted_at=NULL WHERE id=$1", [ownerId]);
+    }
 });

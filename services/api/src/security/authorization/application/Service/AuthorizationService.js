@@ -4,11 +4,13 @@ export class AuthorizationService {
         this.roleRepository = roleRepository;
     }
 
-    async hasPermission(userId, requiredPermission) {
+    async getEffectivePermissions(userId, client) {
+        const codes = await this.roleRepository.findPermissionsByUserId(userId, client);
+        return [...new Set(codes)].sort();
+    }
 
-        const permissions =
-            await this.roleRepository
-                .findPermissionsByUserId(userId);
+    async hasPermission(userId, requiredPermission) {
+        const permissions = await this.getEffectivePermissions(userId);
 
         return permissions.includes(requiredPermission);
     }

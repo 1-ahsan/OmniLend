@@ -1,10 +1,11 @@
 export class ChangePassword {
-    constructor(repository, passwords, tokens, unitOfWork, events) {
+    constructor(repository, passwords, tokens, unitOfWork, events, authorizationService) {
         this.repository = repository;
         this.passwords = passwords;
         this.tokens = tokens;
         this.unitOfWork = unitOfWork;
         this.events = events;
+        this.authorizationService = authorizationService;
     }
 
     async execute(actor, { currentPassword, newPassword } = {}) {
@@ -31,7 +32,8 @@ export class ChangePassword {
                 user.accountType === "tenant_manager");
             user.tokenVersion = version;
             user.mustChangePassword = false;
-            return this.tokens.credentials(user);
+            const permissions = await this.authorizationService.getEffectivePermissions(user.id, client);
+            return { ...this.tokens.credentials(user), permissions };
         });
     }
 }

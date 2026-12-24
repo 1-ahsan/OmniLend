@@ -3,9 +3,11 @@ export class LoginUser {
     authRepository,
     passwordService,
     tokenService,
+    authorizationService,
   }) {
     this.authRepository = authRepository;
     this.passwordService = passwordService;
+    this.authorizationService = authorizationService;
     this.tokenService = tokenService;
   }
 
@@ -18,6 +20,9 @@ export class LoginUser {
     if (!await this.authRepository.updateLastLogin(user.id, user.tokenVersion)) {
       throw new Error("INVALID_CREDENTIALS");
     }
-    return this.tokenService.credentials(user);
+    const permissions = user.mustChangePassword
+      ? []
+      : await this.authorizationService.getEffectivePermissions(user.id);
+    return { ...this.tokenService.credentials(user), permissions };
   }
 }
