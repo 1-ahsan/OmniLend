@@ -1,3 +1,5 @@
+import { branchCorrectionTests } from "./person-correction-branch-lifecycle.js";
+import { correctionTests } from "./person-corrections.js";
 import { draftTests } from "./sale-drafts.js";
 import { guarantorTests } from "./guarantor-foundation.js";
 import test from "node:test";
@@ -92,7 +94,7 @@ test("person and customer foundation", async t => {
         const historical = {...migration,direction:"up",ignorePattern:"(016|050|051|052|053|054)_.*"};
         await runner(historical);
         assert.equal((await row("SELECT * FROM customers")).person_id,null);
-        await runner({...migration,direction:"down",count:5});
+        await runner({...migration,direction:"down",count:7});
         assert.deepEqual(await row("SELECT * FROM customers"),original);
         await runner(historical);
         assert.deepEqual(await row("SELECT * FROM sales"),sale);
@@ -203,7 +205,9 @@ test("person and customer foundation", async t => {
 
     await guarantorTests(t,{pool,row,uow,api,tenant,manager,peer,owner,operator,outsider,input,first,approveFixture});
     await draftTests(t,{pool,row,migration,base,manager,peer,owner,outsider,foreign,operators,input,first});
+    await correctionTests(t,{pool,row,migration,base,manager,peer,operator,owner,outsider,foreign,operators,first,input,uow,tenant});
 
+    await branchCorrectionTests(t,{pool,row,tenant,manager,operators,operator,owner,api,first});
 
     await t.test("revoking sensitive access blocks disclosure without hiding masked profiles",async () => {
         await pool.query(`DELETE FROM role_permissions WHERE role_id=(SELECT id FROM roles WHERE name='MANAGER')
@@ -222,7 +226,11 @@ test("person and customer foundation", async t => {
         process.env.PERSON_ENCRYPTION_VERSION = "2";
         process.env.PERSON_ENCRYPTION_KEY_V2 = secret();
         assert.equal((await api(owner,path+"?sensitive=true")).data.cnic,"1234512345671");
-        await pool.query("UPDATE persons SET cnic_encrypted=set_byte(cnic_encrypted,0,get_byte(cnic_encrypted,0)#1) WHERE id=$1",[first.personId]);
-        await api(owner,path+"?sensitive=true","GET",undefined,503);
+        await assert.rejects(pool.query("UPDATE persons SET cnic_encrypted=set_byte(cnic_encrypted,0,get_byte(cnic_encrypted,0)#1) WHERE id=$1",[first.personId]),{code:"23514"});
+        const { IdentityKeys } = await import("../src/person/infrastructure/IdentityKeys.js");
+        const { PostgresPersonRepository } = await import("../src/person/infrastructure/PostgresPersonRepository.js");
+        const copy = await new PostgresPersonRepository(pool).find(tenant,{id:first.personId});
+        copy.encrypted[0] ^= 1;
+        assert.throws(() => new IdentityKeys().open(tenant,copy),{statusCode:503});
     });
 });

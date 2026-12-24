@@ -9,7 +9,7 @@ import { vendorLedgerRoutes, vendorPaymentRoutes } from "./vendor-ledger/vendor-
 import { purchaseReturnRoutes } from "./purchase-return/purchase-return.module.js";
 import { purchaseRoutes } from "./purchase/purchase.module.js";
 import { vendorRoutes } from "./vendor/vendor.module.js";
-import { personRoutes } from "./person/person.module.js";
+import { personRoutes,personCorrectionRoutes } from "./person/person.module.js";
 import { customerRoutes } from "./customer/customer.module.js";
 import { authRoutes, authenticate } from "./security/authentication/index.js";
 // import { authorize } from "./security/authorization/index.js"
@@ -53,12 +53,13 @@ app.use("/api/organization-policies/salary-policies", authenticate, salaryPolicy
 app.use("/api/organization-policies/manager-limits", authenticate, managerLimitRouter);
 app.use("/api/organization-policies/designations", authenticate, designationRouter);
 app.use("/api/notifications", authenticate, notificationRouter);
-app.use(["/api/persons", "/api/customers", "/api/sale-drafts"], (req, res, next) => {
+app.use(["/api/persons", "/api/person-corrections", "/api/customers", "/api/sale-drafts"], (req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
 app.use("/api/sale-drafts", authenticate, saleDraftRoutes);
 app.use("/api/persons", authenticate, personRoutes);
+app.use("/api/person-corrections", authenticate, personCorrectionRoutes);
 app.use("/api/customers", authenticate, customerRoutes);
 app.use("/api/inventory", authenticate, inventoryRoutes);
 app.use("/api/stock-transfers", authenticate, stockTransferRoutes);
@@ -84,6 +85,9 @@ app.use((req, res) => {
 
 // Central error handler.
 app.use((error, req, res, next) => {
+  if (error.constraint === "pending_branch_corrections") {
+    return res.status(409).json({ message: "Pending corrections changed during closure. Retry the branch operation." });
+  }
   if (error.constraint === "active_employee_assignment") {
     return res.status(409).json({ message: "Active employees still use this branch or designation." });
   }

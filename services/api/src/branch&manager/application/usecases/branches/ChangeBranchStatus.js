@@ -14,6 +14,7 @@ export default class ChangeBranchStatus extends BranchMutation {
                 check(!await this.branchRepository.hasObligations(branchId, actor.tenantId, client),
                     409, "Resolve pending returns and outstanding branch obligations before deactivation");
                 check(!await this.branchRepository.hasOpenStockTransfers(branchId,actor.tenantId,client),409,"Resolve open stock transfers");
+                await this.corrections.withdrawBranchCorrections(actor,branchId,action,client);
             }
             return this.branchRepository.updateStatus(branchId, actor.tenantId, status, client);
         }, status === "inactive" ? reason : undefined);

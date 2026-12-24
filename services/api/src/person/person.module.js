@@ -14,12 +14,51 @@ import { GetPersonRelationships } from "./application/usecases/GetPersonRelation
 import { PersonController } from "./presentation/PersonController.js";
 import { createPersonRoutes } from "./presentation/person-routes.js";
 
+import { PersonCorrectionService } from "./application/services/PersonCorrectionService.js";
+import { CorrectionKeys } from "./infrastructure/CorrectionKeys.js";
+import { PostgresPersonCorrectionRepository } from "./infrastructure/PostgresPersonCorrectionRepository.js";
+import { PersonCorrectionController } from "./presentation/PersonCorrectionController.js";
+import { createPersonCorrectionRoutes } from "./presentation/person-correction-routes.js";
+import { GetCorrectionPreparationProfile } from "./application/usecases/corrections/GetCorrectionPreparationProfile.js";
+import { CreatePersonCorrection } from "./application/usecases/corrections/CreatePersonCorrection.js";
+import { GetPersonCorrection } from "./application/usecases/corrections/GetPersonCorrection.js";
+import { ListPersonCorrections } from "./application/usecases/corrections/ListPersonCorrections.js";
+import { UpdatePersonCorrection } from "./application/usecases/corrections/UpdatePersonCorrection.js";
+import { WithdrawBranchCorrections } from "./application/usecases/corrections/WithdrawBranchCorrections.js";
+import { WithdrawPersonCorrection } from "./application/usecases/corrections/WithdrawPersonCorrection.js";
+import { ApprovePersonCorrection } from "./application/usecases/corrections/ApprovePersonCorrection.js";
+import { RejectPersonCorrection } from "./application/usecases/corrections/RejectPersonCorrection.js";
+import { GetPersonCorrectionStatus } from "./application/usecases/corrections/GetPersonCorrectionStatus.js";
+import { AssertSaleApprovalEligible } from "./application/usecases/corrections/AssertSaleApprovalEligible.js";
+
+const unitOfWork = new PostgresUnitOfWork(pool);
 const repository = new PostgresPersonRepository(pool);
 const customers = new PostgresCustomerRepository(pool);
 export const personService = new PersonService({
-    repository,customers,keys:() => new IdentityKeys(),unitOfWork:new PostgresUnitOfWork(pool),
+    repository,customers,keys:() => new IdentityKeys(),unitOfWork,
     resolvePerson:new ResolvePerson(repository,auditLogService),lookupPerson:new LookupPerson(repository),
     searchPersons:new SearchPersons(repository),getPerson:new GetPersonById(repository,auditLogService),
     getRelationships:new GetPersonRelationships(repository,customers,new PostgresGuarantorRepository(pool))
 });
-export const personRoutes = createPersonRoutes(new PersonController(personService));
+
+export const personCorrectionService = new PersonCorrectionService({
+    personService,people:repository,unitOfWork,audit:auditLogService,
+    keys:() => new CorrectionKeys(),
+    repository:(actor,client) => new PostgresPersonCorrectionRepository(actor,client),
+    branchWithdrawal:new WithdrawBranchCorrections(repository,auditLogService),
+    eligibility:new AssertSaleApprovalEligible(repository),
+    operations:{
+        prepare_sensitive:new GetCorrectionPreparationProfile(auditLogService),
+        create:new CreatePersonCorrection(),
+        get:new GetPersonCorrection(),
+        list:new ListPersonCorrections(),
+        update:new UpdatePersonCorrection(),
+        withdraw:new WithdrawPersonCorrection(),
+        approve:new ApprovePersonCorrection(),
+        reject:new RejectPersonCorrection(),
+        status:new GetPersonCorrectionStatus()
+    }
+});
+const corrections = new PersonCorrectionController(personCorrectionService);
+export const personCorrectionRoutes = createPersonCorrectionRoutes(corrections);
+export const personRoutes = createPersonRoutes(new PersonController(personService),corrections);

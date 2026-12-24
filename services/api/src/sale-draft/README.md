@@ -43,3 +43,9 @@ Apply 046 then 047 together after 045. Rollback is destructive to draft data. Us
 Future approval must lock the tenant, branch and current draft, check the expected version and branch Manager, re-resolve CNICs and establish relationships only through the approval services. Replace draft participation with approved participation atomically. Count saved and submitted applications and active contracts once per role across the tenant. Exclude completed contracts. The three independent limits remain deferred and default to unlimited.
 
 For future corrections, store proposed changes separately with the canonical Person version, requester and handling branch. Allow only the handling branch Manager to decide. Recheck version on approval and audit the decision separately from disposable draft history. Continue using the approved profile while pending.
+
+## Permanent corrections (BE-C4)
+
+See [Person corrections](../person/CORRECTIONS.md) for the correction API and review flow. Continue using the approved profile while a correction is pending. Draft edits and discard do not resolve the correction. A pending correction for the buyer or any guarantor blocks future sale approval across the tenant. Provisional CNIC edits remain subject to the existing draft identity checks.
+
+Use the dedicated correction-preparation endpoint only for authorized correction work. Keep normal draft permanent profiles masked. Refresh correction status and current Person versions after resolution or branch closure. The future approval transaction must check all reviewed versions again. A draft is independent of its participants' correction requests.

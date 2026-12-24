@@ -45,6 +45,24 @@ export class PostgresPersonRepository extends IPersonRepository {
         }
     }
 
+    async lockPeople(tenant,ids,client,shared=false) {
+        const result = await client.query(`SELECT ${projection} FROM persons p WHERE p.tenant_id=$1
+            AND p.id=ANY($2::uuid[]) ORDER BY p.id FOR ${shared ? "SHARE" : "UPDATE"}`,[tenant,ids]);
+        check(result.rowCount===ids.length,404,"Person unavailable");
+        return result.rows;
+    }
+
+    async updateApprovedProfile(actor,row,p,client) {
+        const result = await client.query(`UPDATE persons SET name=$4,father_name=$5,phone=$6,alternate_phone=$7,
+            email=$8,address=$9,income=$10,occupation=$11,living_situation=$12,education_level=$13,
+            marital_status=$14,updated_by=$15,updated_at=clock_timestamp(),version=version+1
+            WHERE tenant_id=$1 AND id=$2 AND version=$3 RETURNING version`,
+            [actor.tenantId,row.id,row.version,p.name,p.fatherName,p.phone,p.alternatePhone,p.email,p.address,
+                p.income,p.occupation,p.livingSituation,p.educationLevel,p.maritalStatus,actor.id]);
+        check(result.rowCount===1,409,"Identity review required");
+        return result.rows[0].version;
+    }
+
     async find(tenant,{id,lookup},client = this.pool) {
         const result = await client.query(`SELECT ${projection} FROM persons p
             WHERE p.tenant_id=$1 AND ${id ? "p.id" : "p.cnic_lookup"}=$2`,[tenant,id ?? lookup]);

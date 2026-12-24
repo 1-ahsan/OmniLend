@@ -11,6 +11,7 @@ import GetBranchOverview from './application/usecases/branches/GEtBranchOverview
 
 import { PostgresTenantRepository } from "../tenant/infrastructure/repositories/PostgresTenantRepository.js";
 import PostgresEmployeeRepository from "../employee/infrastructure/repositories/PostgresEmployeeRepository.js";
+import { personCorrectionService } from "../person/person.module.js";
 import { auditLogService } from "../shared/audit-loging/index.js";
 import { notificationService } from "../shared/notifications/index.js";
 import {PostgresUnitOfWork} from '../config/PostgresUnitOfWork.js'
@@ -39,6 +40,7 @@ const postgresManagerRepository=  new PostgresManagerRepository(pool);
 
 
 const branchDependencies = {
+    corrections: personCorrectionService,
     unitOfWork: postgresUnitOfWork,
     branchRepository: postgresBranchRepository,
     tenants: new PostgresTenantRepository(pool),
