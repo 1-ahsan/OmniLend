@@ -1,4 +1,5 @@
 export class IInventoryRepository {
+    async returnUnits(actor, doc, client) { throw new Error("Not implemented"); }
     async allowed(actor, client) { throw new Error("Not implemented"); }
     async read(tenant, kind, filters) { throw new Error("Not implemented"); }
     async canReceive(actor, batch, client) { throw new Error("Not implemented"); }

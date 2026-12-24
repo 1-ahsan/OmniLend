@@ -5,6 +5,8 @@ import { notificationService } from "../shared/notifications/index.js";
 import { vendorService } from "../vendor/vendor.module.js";
 import { VendorPaymentService } from "./application/services/VendorPaymentService.js";
 import { VendorLedgerService } from "./application/services/VendorLedgerService.js";
+import { PostPurchaseReturn } from "./application/usecases/post-purchase-return.js";
+import { ReconcilePurchaseReturnAllocations } from "./application/usecases/reconcile-purchase-return-allocations.js";
 import { PostPurchaseReceipt } from "./application/usecases/post-purchase-receipt.js";
 import { PostPurchaseAdjustment } from "./application/usecases/post-purchase-adjustment.js";
 import { ReadVendorLedger } from "./application/usecases/read-vendor-ledger.js";
@@ -28,13 +30,13 @@ const ledger=(client,actor)=>new PostgresVendorLedgerRepository(client,actor);
 const approve=new ApproveVendorPayment();
 export const vendorLedgerService=new VendorLedgerService({
     work,vendors:vendorService,repository:ledger,access:payments,receipt:new PostPurchaseReceipt(),
-    adjustment:new PostPurchaseAdjustment(),read:new ReadVendorLedger()
+    returns:new PostPurchaseReturn(),adjustment:new PostPurchaseAdjustment(),read:new ReadVendorLedger()
 });
 export const vendorPaymentService=new VendorPaymentService({
     work,vendors:vendorService,repository:payments,ledger,audit:auditLogService,notifications:notificationService,
     approve,create:new CreateVendorPayment(approve),read:new ReadVendorPayments(),update:new UpdateVendorPayment(),
     submit:new SubmitVendorPayment(),reject:new RejectVendorPayment(),allocate:new AllocateVendorPayment(),
-    correct:new CorrectVendorPayment()
+    reconcile:new ReconcilePurchaseReturnAllocations(),correct:new CorrectVendorPayment()
 });
 export const vendorLedgerRoutes=createVendorLedgerRoutes(createFinancialController(vendorLedgerService));
 export const vendorPaymentRoutes=createVendorPaymentRoutes(createFinancialController(vendorPaymentService));

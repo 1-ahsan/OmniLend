@@ -1,4 +1,8 @@
 export class IVendorPaymentRepository {
+    async returnBalance(doc) { throw new Error("returnBalance required"); }
+    async returnAllocations(doc) { throw new Error("returnAllocations required"); }
+    async advanceVersion(doc,id) { throw new Error("advanceVersion required"); }
+    async releaseAllocation(doc,row,version,replacement) { throw new Error("releaseAllocation required"); }
     async lockBranch(id) { throw new Error("lockBranch required"); }
     async authorize(permission) { throw new Error("authorize required"); }
     async recipients(audience,payment) { throw new Error("recipients required"); }

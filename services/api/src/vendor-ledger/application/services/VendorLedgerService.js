@@ -11,6 +11,12 @@ export class VendorLedgerService {
         return this.adjustment.execute(this.repository(client,actor),old,next);
     }
 
+    postReturn(actor,doc,client) {
+        check(client?.getTransactionStatus?.()==="T" && actor.role==="MANAGER" && doc.approvedBy===actor.id &&
+            doc.branchId===actor.branchId && doc.status==="approved",409,"Active approved return required");
+        return this.returns.execute(this.repository(client,actor),doc);
+    }
+
     async execute(operation,actor,{id,filters}) {
         const outstanding=operation==="outstanding-purchases";
         check(actor?.tenantId && (actor.role==="OWNER" || (actor.branchId && actor.employeeId &&

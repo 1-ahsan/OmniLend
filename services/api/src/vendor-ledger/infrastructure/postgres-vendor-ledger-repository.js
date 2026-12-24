@@ -33,6 +33,20 @@ export class PostgresVendorLedgerRepository extends IVendorLedgerRepository {
                 source.referenceNumber,this.actor.id]);
     }
 
+    async postReturn(doc) {
+        // The existing ledger keys purchase postings by purchase, type and source sequence.
+        const [entry]=await this.rows(`INSERT INTO vendor_ledger_entries(tenant_id,vendor_id,branch_id,purchase_id,
+            source_version,entry_type,debit,transaction_date,description,created_by,purchase_return_id)
+            SELECT tenant_id,vendor_id,branch_id,purchase_id,
+                (SELECT count(*)+1 FROM vendor_ledger_entries WHERE tenant_id=$1 AND purchase_id=$3 AND entry_type='purchase_return'),
+                'purchase_return',total_amount,approved_at,reference_number,approved_by,id
+            FROM purchase_returns WHERE tenant_id=$1 AND id=$2 AND purchase_id=$3 AND status='approved'
+                AND approved_by=$4 AND branch_id=$5 RETURNING id`,
+            [doc.id,doc.purchaseId,this.actor.id,this.actor.branchId]);
+        check(entry,409,"Missing return posting");
+        return entry.id;
+    }
+
     async reverse(payment) {
         const rows=await this.rows(`INSERT INTO vendor_ledger_entries(tenant_id,vendor_id,branch_id,vendor_payment_id,
             source_version,entry_type,credit,transaction_date,description,created_by,reversal_of)
@@ -45,16 +59,17 @@ export class PostgresVendorLedgerRepository extends IVendorLedgerRepository {
 
     async balance(vendorId,branchId) {
         const [summary]=await this.rows(`WITH totals AS (
-            SELECT branch_id,obligation purchases,0 paid,outstanding,0 available FROM vendor_purchase_balances
+            SELECT branch_id,obligation purchases,0 paid,outstanding,0 available,approved_return_value(tenant_id,id) returned FROM vendor_purchase_balances
             WHERE tenant_id=$1 AND vendor_id=$2 AND ($3::uuid IS NULL OR branch_id=$3)
             UNION ALL
-            SELECT branch_id,0,paid,0,available FROM vendor_payment_balances
+            SELECT branch_id,0,paid,0,available,0 FROM vendor_payment_balances
             WHERE tenant_id=$1 AND vendor_id=$2 AND ($3::uuid IS NULL OR branch_id=$3)
         ), branches AS (
             SELECT branch_id AS "branchId",sum(outstanding)::text outstanding,sum(available)::text advance,
                 sum(purchases-paid)::text AS "netPayable" FROM totals GROUP BY branch_id
         )
-        SELECT coalesce(sum(purchases),0.00) AS "totalPurchases",coalesce(sum(paid),0.00) AS "totalPayments",
+        SELECT coalesce(sum(purchases+returned),0.00) AS "totalPurchases",coalesce(sum(returned),0.00) AS "totalReturns",
+            coalesce(sum(purchases+returned),0.00) AS "grossPurchases",coalesce(sum(purchases),0.00) AS "effectiveObligation",coalesce(sum(paid),0.00) AS "totalPayments",
             coalesce(sum(outstanding),0.00) AS "grossOutstanding",coalesce(sum(available),0.00) AS "availableAdvance",
             coalesce(sum(purchases-paid),0.00) AS "netPayable",
             coalesce((SELECT json_agg(branches ORDER BY "branchId") FROM branches),'[]') branches FROM totals`,[vendorId,branchId]);
@@ -65,7 +80,7 @@ export class PostgresVendorLedgerRepository extends IVendorLedgerRepository {
         const scope="tenant_id=$1 AND vendor_id=$2 AND ($3::uuid IS NULL OR branch_id=$3)";
         if (operation==="ledger") return readPage(this,pagination,`SELECT * FROM (
             SELECT id,transaction_date AS "transactionDate",entry_type AS "entryType",description,branch_id AS "branchId",
-                purchase_id AS "purchaseId",vendor_payment_id AS "paymentId",debit,credit,reversal_of AS "reversalOf",
+                purchase_id AS "purchaseId",purchase_return_id AS "purchaseReturnId",vendor_payment_id AS "paymentId",debit,credit,reversal_of AS "reversalOf",
                 sum(credit-debit) OVER(ORDER BY transaction_date,created_at,id) AS "runningBalance",created_at AS "postedAt"
             FROM vendor_ledger_entries WHERE ${scope}) entries
             WHERE ($4::date IS NULL OR "transactionDate">=$4::date)

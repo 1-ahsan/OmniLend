@@ -11,6 +11,8 @@ export default class ChangeBranchStatus extends BranchMutation {
                     409, "Resolve pending vendor payments before deactivation");
                 check(!await this.branchRepository.hasPendingPurchases(branchId, actor.tenantId, client),
                     409, "Resolve pending purchases before deactivation");
+                check(!await this.branchRepository.hasObligations(branchId, actor.tenantId, client),
+                    409, "Resolve pending returns and outstanding branch obligations before deactivation");
             }
             return this.branchRepository.updateStatus(branchId, actor.tenantId, status, client);
         }, status === "inactive" ? reason : undefined);

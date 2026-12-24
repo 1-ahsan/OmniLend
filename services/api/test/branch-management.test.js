@@ -26,9 +26,9 @@ test("branch management", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "(016|032|033|034|035|036|037|038|039|040)_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|032|033|034|035|036|037|038|039|040|041)_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040|041)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -59,7 +59,7 @@ test("branch management", async t => {
     const manager = await account(tenant,"tenant_manager","MANAGER",legacy.manager);
 
 
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|031|032|033|034|035|036|037|038|039|040)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|031|032|033|034|035|036|037|038|039|040|041)_.*" });
 
     const { default: app } = await import("../src/app.js");
     server = app.listen(0, "127.0.0.1");
@@ -230,14 +230,14 @@ test("branch management", async t => {
         await api(owner,path+"/active","PATCH");
     });
 
-    await t.test("unresolved installments block deletion but allow deactivation and settlement",async t =>{
+    await t.test("unresolved obligations block deactivation and deletion until settlement",async t =>{
         const customer=randomUUID(), sale=randomUUID();
         await pool.query("INSERT INTO customers(id,tenant_id,name) VALUES ($1,$2,'Buyer')",[customer,tenant]);
         await pool.query(`INSERT INTO sales(id,tenant_id,branch_id,customer_id,operator_id,status,total_amount)
             VALUES ($1,$2,$3,$4,$5,'approved',10)`,[sale,tenant,third,customer,legacy.operator]);
         await pool.query(`INSERT INTO sale_installments(tenant_id,sale_id,installment_no,due_date,amount)
             VALUES ($1,$2,1,current_date,10)`,[tenant,sale]);
-        await api(owner,path+"/inactive","PATCH");
+        await api(owner,path+"/inactive","PATCH",undefined,409);
         await api(owner,path,"DELETE",undefined,409);
         await pool.query(`INSERT INTO payments(tenant_id,sale_id,received_by,amount,payment_method)
             VALUES ($1,$2,$3,10,'cash')`,[tenant,sale,legacy.operator]);
@@ -270,8 +270,10 @@ test("branch management", async t => {
             await assert.rejects(allocate(otherVendor,payment),{code:"23503"});
             // Net zero still leaves an open purchase and an unapplied advance.
             await api(owner,path,"DELETE",undefined,409);
-            assert.equal((await api(owner,path)).status, "inactive");
+            await api(owner,path+"/inactive","PATCH",undefined,409);
             await allocate(vendor,payment);
+            await api(owner,path+"/inactive","PATCH");
+            assert.equal((await api(owner,path)).status, "inactive");
         });
         const results=await Promise.all([1,2].map(()=>api(owner,path,"DELETE",{reason:"Settled"},null)));
         assert.deepEqual(results.sort(),[200,404]);

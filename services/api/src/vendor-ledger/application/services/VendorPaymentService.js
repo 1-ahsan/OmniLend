@@ -9,6 +9,12 @@ const roles={
 export class VendorPaymentService {
     constructor(dependencies) { Object.assign(this,dependencies); }
 
+    reconcileReturn(actor,doc,client) {
+        check(client?.getTransactionStatus?.()==="T" && actor.role==="MANAGER" && doc.approvedBy===actor.id &&
+            doc.branchId===actor.branchId && doc.status==="approved",409,"Active approved return required");
+        return this.reconcile.execute(this.repository(client,actor),doc);
+    }
+
     async execute(operation,actor,{id,body,key,filters,history}) {
         check(!history || operation==="read",400,"Invalid history operation");
         const access=history?"history":operation;

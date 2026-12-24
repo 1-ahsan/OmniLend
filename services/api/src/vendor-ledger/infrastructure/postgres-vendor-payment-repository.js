@@ -53,6 +53,42 @@ export class PostgresVendorPaymentRepository extends IVendorPaymentRepository {
         return users.map(u=>u.id);
     }
 
+    async returnBalance(doc) {
+        const balance=await this.one(`SELECT obligation,outstanding FROM vendor_purchase_balances
+            WHERE tenant_id=$1 AND branch_id=$2 AND vendor_id=$3 AND id=$4`,[this.branch,doc.vendorId,doc.purchaseId]);
+        check(balance?.obligation,409,"Missing purchase obligation");
+        return balance;
+    }
+
+    async returnAllocations(doc) {
+        const args=[this.branch,doc.vendorId,doc.purchaseId];
+        await this.rows(`SELECT p.id FROM vendor_payments p JOIN effective_vendor_allocations a
+            ON a.tenant_id=p.tenant_id AND a.vendor_payment_id=p.id
+            WHERE a.tenant_id=$1 AND a.branch_id=$2 AND a.vendor_id=$3 AND a.purchase_id=$4
+            ORDER BY p.id FOR UPDATE OF p`,args);
+        return this.rows(`SELECT * FROM effective_vendor_allocations
+            WHERE tenant_id=$1 AND branch_id=$2 AND vendor_id=$3 AND purchase_id=$4
+            ORDER BY created_at DESC,id DESC FOR UPDATE`,args);
+    }
+
+    async advanceVersion(doc,id) {
+        const p=await this.one(`UPDATE vendor_payments SET version=version+1,updated_at=now(),updated_by=$5
+            WHERE tenant_id=$1 AND branch_id=$2 AND vendor_id=$3 AND id=$4 AND status='approved' RETURNING version`,
+            [this.branch,doc.vendorId,id,this.actor.id]);
+        check(p,409,"Payment unavailable");
+        return p.version;
+    }
+
+    async releaseAllocation(doc,row,version,replacement) {
+        const insert=(amount,reversal)=>this.one(`INSERT INTO vendor_payment_allocations(tenant_id,branch_id,vendor_id,
+            vendor_payment_id,purchase_id,payment_version,amount,reversal_of,purchase_return_id,created_by)
+            VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+            [this.branch,doc.vendorId,row.vendor_payment_id,doc.purchaseId,version,amount,reversal,doc.id,this.actor.id]);
+        const reversal=await insert(row.amount,row.id);
+        const retained=replacement==="0.00"?null:await insert(replacement,null);
+        return {reversalId:reversal.id,replacementId:retained?.id??null};
+    }
+
     async lockPurchases(payment,previous) {
         const ids=[...payment.allocations,...previous].map(item=>item.purchaseId);
         const rows=await this.rows(`SELECT p.id,b.outstanding FROM purchases p
@@ -143,7 +179,7 @@ export class PostgresVendorPaymentRepository extends IVendorPaymentRepository {
             const table=history==="corrections"?"vendor_payment_corrections":"vendor_payment_allocations";
             const columns=history==="corrections"
                 ? 'corrected_by AS "correctedBy",reason,previous_values AS "previousValues",new_values AS "newValues",previous_version AS "previousVersion",new_version AS "newVersion"'
-                : 'purchase_id AS "purchaseId",amount,payment_version AS "paymentVersion",reversal_of AS "reversalOf",created_by AS "createdBy"';
+                : 'purchase_id AS "purchaseId",amount,payment_version AS "paymentVersion",purchase_return_id AS "purchaseReturnId",reversal_of AS "reversalOf",created_by AS "createdBy"';
             return readPage(this,pagination,`SELECT id,created_at AS "createdAt",${columns} FROM ${table}
                 WHERE tenant_id=$1 AND vendor_payment_id=$2 AND ($3::uuid IS NULL OR branch_id=$3)
                 ORDER BY created_at DESC,id`,[id,this.branch]);
