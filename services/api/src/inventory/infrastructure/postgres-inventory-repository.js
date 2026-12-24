@@ -75,6 +75,20 @@ export class PostgresInventoryRepository extends IInventoryRepository {
         return rows[0];
     }
 
+    async canReceive(actor, batch, client) {
+        if (actor.role === "OWNER") return this.allowed(actor, client);
+        if (actor.role !== "MANAGER" || actor.branchId !== batch.branch) return false;
+        const result = await client.query(`SELECT 1 ${authenticationContext}
+            AND u.id=$1 AND u.tenant_id=$2 AND r.name='MANAGER' AND NOT u.must_change_password
+            AND e.branch_id=$3 AND e.id=$4
+            AND EXISTS(SELECT FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id
+                WHERE rp.role_id=r.id AND p.code='purchase:approve')
+            AND EXISTS(SELECT FROM purchases x WHERE x.tenant_id=u.tenant_id AND x.branch_id=e.branch_id
+                AND x.id=$5 AND x.status='approved' AND x.manager_id=e.id AND x.approved_by=u.id)`,
+            [actor.id,actor.tenantId,batch.branch,actor.employeeId,batch.purchase]);
+        return result.rowCount === 1;
+    }
+
     async lockReceipt(tenant, batch, client) {
         const { branch, purchase, units } = batch;
         const one = async (sql, args) => (await client.query(sql, args)).rows[0];

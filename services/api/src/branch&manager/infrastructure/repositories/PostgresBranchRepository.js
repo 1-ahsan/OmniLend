@@ -25,6 +25,13 @@ export default class PostgresBranchRepository extends IBranchRepository {
         return rows[0];
     }
 
+    async hasPendingPurchases(branchId, tenantId, client) {
+        const result = await client.query(
+            "SELECT 1 FROM purchases WHERE tenant_id=$1 AND branch_id=$2 AND status='pending_approval' LIMIT 1",
+            [tenantId,branchId]);
+        return result.rowCount > 0;
+    }
+
     // Financial writers must lock tenant first, then this branch FOR SHARE.
     // Require active for new business. Allow settlement on inactive, never deleted.
     async hasObligations(branchId, tenantId, client) {
