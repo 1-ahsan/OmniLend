@@ -21,6 +21,10 @@ export class PurchaseReturnService {
                 const repo=this.repository(client,actor), access=this.access(client,actor);
                 if (write) await access.lockBranch();
                 await access.authorize("purchase_return:"+permissions[operation]);
+                if (operation==="read" && !id && filters?.actionable==="true") {
+                    check(roles[actor.role].includes("approve"),403,"Approval access denied");
+                    await access.authorize("purchase_return:"+permissions.approve);
+                }
                 if (operation==="create" && actor.role==="MANAGER") await access.authorize("purchase_return:approve");
                 const old=write && id?await repo.find(id,true):null;
                 if (old) {

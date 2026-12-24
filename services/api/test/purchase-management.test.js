@@ -105,6 +105,8 @@ test("purchase management", async t => {
     const pending = await create("first");
     assert.equal(pending.referenceNumber,"PUR-000001");
     assert.equal(pending.status,"pending_approval");
+    const badge=async()=> (await api(manager,"?actionable=true&limit=1")).pagination.total;
+    assert.equal(await badge(),1);
     const path="/"+pending.id;
     const reservations=async()=> (await row("SELECT count(*)::int n FROM purchase_item_unit_identifiers WHERE reservation_active")).n;
     assert.equal(await reservations(),1);
@@ -112,12 +114,15 @@ test("purchase management", async t => {
     await api(operator,path+"/approve","POST",{version:1},403);
     await api(outsider,path,"GET",undefined,404);
     await api(manager,path+"/reject","POST",{version:1,reason:"Fix price"});
+    assert.equal(await badge(),0);
     assert.equal(await reservations(),0);
     await api(operator,path,"PATCH",{version:2,reason:"Revised",items:body("fixed").items});
     await api(operator,path+"/submit","POST",{version:3});
+    assert.equal(await badge(),1);
     assert.equal(await reservations(),1);
     const received=(await api(manager,path+"/approve","POST",{version:4})).data;
     assert.equal(received.status,"received");
+    assert.equal(await badge(),0);
     assert.equal(await reservations(),0);
     await api(manager,path+"/approve","POST",{version:5},409);
     await api(operator,"","POST",body("fixed"),409);
@@ -272,4 +277,50 @@ test("purchase management", async t => {
     });
     await concurrency(t,{pool,tenant,branch,api,manager,operator,owner,create,body,row,old,product});
     await transferTests(t,{api,row,pool,tenant,branch,second:destination,third,manager,operator,owner,outsider,secondManager:receiver,unrelated:secondManager,body,product,create});
+
+    await t.test("actionable financial queues enforce approval and paginate within branch",async()=>{
+        for (let i=0;i<2;i++) {
+            await create("queue-"+i);
+            await api(operator,"/../vendor-payments","POST",{vendorId:old.id,amount:"0.10",paymentMethod:"cash",allocations:[]},201);
+            const serialNumber="queue-return-"+i;
+            const purchase=await create(serialNumber,manager);
+            await api(operator,"/../purchase-returns","POST",{purchaseId:purchase.id,reason:"Wrong item",units:[{serialNumber}]},201);
+        }
+        for (const [path,permission] of [["","purchase"],["/../vendor-payments","vendor_payment"],
+            ["/../purchase-returns","purchase_return"]]) {
+            const url=path+"?actionable=true&limit=1";
+            const read=(query="",actor=manager,status=200)=>api(actor,url+query,"GET",undefined,status);
+            const ordinary=path+"?status=pending_approval&limit=100";
+            const {data,pagination}=await api(manager,ordinary);
+            assert.ok(data.length>=2);
+            assert.deepEqual(await api(manager,ordinary+"&actionable=false"),{data,pagination});
+            const total=pagination.total;
+            for (const page of [1,2,1,total+1]) {
+                const result=await read("&status=pending_approval&page="+page);
+                assert.deepEqual(result.pagination,{page,limit:1,total,totalPages:total});
+                assert.deepEqual(result.data.map(r=>r.id),data.slice(page-1,page).map(r=>r.id));
+            }
+            assert.equal((await read()).pagination.total,total);
+            assert.deepEqual(await read("&status=approved"),{data:[],pagination:{page:1,limit:1,total:0,totalPages:0}});
+            await read("&status=invalid",manager,400);
+            await api(manager,path+"?actionable=1","GET",undefined,400);
+            await read("&branchId="+second,manager,403);
+            for (const actor of [operator,owner]) await read("",actor,403);
+            for (const actor of [foreignManager,secondManager]) assert.equal((await read("",actor)).pagination.total,0);
+            for (const removed of [["approve"],["approve","reject"],["view","reject"]]) {
+                const {rows}=await pool.query(`DELETE FROM role_permissions rp USING roles r,permissions p
+                    WHERE rp.role_id=r.id AND rp.permission_id=p.id AND r.name='MANAGER'
+                    AND p.code=ANY($1) RETURNING rp.role_id,rp.permission_id`,[removed.map(a=>permission+":"+a)]);
+                try {
+                    assert.equal(rows.length,removed.length);
+                    await read("",manager,403);
+                    await read("&status=approved",manager,403);
+                    if (!removed.includes("view")) await api(manager,ordinary);
+                } finally {
+                    for (const r of rows) await pool.query("INSERT INTO role_permissions(role_id,permission_id) VALUES($1,$2)",
+                        [r.role_id,r.permission_id]);
+                }
+            }
+        }
+    });
 });

@@ -20,6 +20,10 @@ export class PurchaseService {
                 const repo = this.repository(client,actor);
                 if (operation!=="read") await repo.lockBranch(id);
                 await repo.authorize(permissions[operation]);
+                if (operation==="read" && !id && filters?.actionable==="true") {
+                    check(roles[actor.role].includes("approve"),403,"Approval access denied");
+                    await repo.authorize(permissions.approve);
+                }
                 if (operation==="read") return this.read.execute(repo,actor,id,filters,history);
                 const old = id ? await repo.lockPurchase(id) : null;
                 if (old) {

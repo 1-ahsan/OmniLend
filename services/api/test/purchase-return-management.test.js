@@ -32,6 +32,8 @@ export async function returnTests(t,ctx) {
         await api(operator,path,"POST",request(p,{imei},"return-first"),409);
         const before=await stock(),key=randomUUID();
         const r=await submit(data,operator,key);
+        const badge=async()=> (await api(manager,path+"?actionable=true&limit=1")).pagination.total;
+        assert.equal(await badge(),1);
         assert.equal((await submit(data,operator,key)).id,r.id);
         await api(operator,path,"POST",request(p,"return-second"),409,key);
         assert.equal(await stock(),before-1);
@@ -47,11 +49,14 @@ export async function returnTests(t,ctx) {
         await api(outsider,url,"GET",undefined,404);
         await api(secondManager,url,"GET",undefined,404);
         const rejected=(await decide(r,"reject")).data;
+        assert.equal(await badge(),0);
         assert.equal(await stock(),before);
         const edit=(await api(operator,url,"PATCH",{version:rejected.version,reason:"Confirmed serial"})).data;
         const again=(await api(operator,url+"/submit","POST",{version:edit.version})).data;
+        assert.equal(await badge(),1);
         assert.equal(await stock(),before-1);
         const done=(await decide(again)).data;
+        assert.equal(await badge(),0);
         assert.equal(await stock(),before-1);
         assert.equal(done.reconciliation.outstanding,"0.10");
         assert.equal((await api(manager,unit)).data.status,"RETURNED_TO_VENDOR");
