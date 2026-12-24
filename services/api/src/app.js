@@ -8,6 +8,8 @@ import { vendorLedgerRoutes, vendorPaymentRoutes } from "./vendor-ledger/vendor-
 import { purchaseReturnRoutes } from "./purchase-return/purchase-return.module.js";
 import { purchaseRoutes } from "./purchase/purchase.module.js";
 import { vendorRoutes } from "./vendor/vendor.module.js";
+import { personRoutes } from "./person/person.module.js";
+import { customerRoutes } from "./customer/customer.module.js";
 import { authRoutes, authenticate } from "./security/authentication/index.js";
 // import { authorize } from "./security/authorization/index.js"
 import { tenant } from "./tenant/index.js"
@@ -50,6 +52,12 @@ app.use("/api/organization-policies/salary-policies", authenticate, salaryPolicy
 app.use("/api/organization-policies/manager-limits", authenticate, managerLimitRouter);
 app.use("/api/organization-policies/designations", authenticate, designationRouter);
 app.use("/api/notifications", authenticate, notificationRouter);
+app.use(["/api/persons", "/api/customers"], (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+app.use("/api/persons", authenticate, personRoutes);
+app.use("/api/customers", authenticate, customerRoutes);
 app.use("/api/inventory", authenticate, inventoryRoutes);
 app.use("/api/stock-transfers", authenticate, stockTransferRoutes);
 app.use("/api/vendors", authenticate, vendorLedgerRoutes);
