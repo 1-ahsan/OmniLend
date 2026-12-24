@@ -132,6 +132,8 @@ export async function transferTests(t,ctx) {
         };
         await move(branch);
         try {
+            const badge=await api(secondManager,base+"?actionable=true&q="+encodeURIComponent(d.transferNumber));
+            assert.equal(badge.pagination.total,0);
             const result=await post(secondManager,d,"approve",selection,403);
             assert.match(result.message,/Requester/);
         } finally { await move(second); }
@@ -203,5 +205,73 @@ export async function transferTests(t,ctx) {
                 await c.query("UPDATE branches SET status='active',deleted_at=NULL WHERE id=$1",[ctx.third]);
             }
         } finally { await c.query("ROLLBACK"); c.release(); }
+    });
+    await t.test("transfer directory filters, badge counts and access",async()=>{
+        const list=(actor,query="",status=200)=>api(actor,base+"?"+query,"GET",undefined,status);
+        const extra=await row(`INSERT INTO products(tenant_id,name,company,model)
+            VALUES($1,'Phone %_','Example','Search') RETURNING id`,[tenant]);
+        const before=(await list(manager,"direction=outgoing&status=pending_approval")).pagination.total;
+        const doc=(await api(secondManager,base,"POST",{sourceBranchId:branch,
+            items:[...request().items,{productId:extra.id,quantity:1}]},201)).data;
+        await start();
+        const badge="actionable=true&limit=1";
+        const total=before+2,ids=new Set();
+        for (let page=1;page<=total;page++) {
+            const result=await list(manager,page===1?badge:badge+"&page="+page);
+            assert.deepEqual(result.pagination,{page,limit:1,total,totalPages:total});
+            assert.equal(result.data.length,1);
+            ids.add(result.data[0].id);
+        }
+        assert.equal(ids.size,total);
+        assert.ok(ids.has(doc.id));
+        const ref="q="+encodeURIComponent(doc.transferNumber.toLowerCase());
+        for (const [actor,query] of [[manager,"direction=incoming"],[secondManager,"direction=outgoing"],
+            [secondManager,badge],[ctx.unrelated,"direction=all"],[outsider,""],[manager,badge+"&direction=incoming"],
+            [manager,badge+"&status=approved"]]) {
+            const result=await list(actor,ref+"&"+query);
+            assert.equal(result.pagination.total,0);
+            assert.deepEqual(result.data,[]);
+        }
+        for (const [actor,query] of [[manager,"direction=outgoing"],[secondManager,"direction=incoming"],
+            [owner,"direction=all&actionable=false"],[manager,badge]]) {
+            assert.equal((await list(actor,ref+"&"+query)).pagination.total,1);
+        }
+        const combined="direction=incoming&status=pending_approval&q=";
+        for (const term of ["pHoNe","sTOck"]) {
+            const result=await list(secondManager,combined+term);
+            assert.equal(result.pagination.total,total);
+            assert.equal(result.data.filter(x=>x.id===doc.id).length,1);
+        }
+        assert.equal((await list(secondManager,combined+"%25_")).pagination.total,1);
+        for (const query of ["direction=other","actionable=1","q=a&q=b","direction=all&direction=incoming"])
+            await list(manager,query,400);
+        await list(owner,badge,403);
+        await list(owner,"direction=incoming",403);
+        await list(operator,badge,403);
+        const permission=await row(`DELETE FROM role_permissions rp USING roles r,permissions p
+            WHERE rp.role_id=r.id AND rp.permission_id=p.id AND r.name='MANAGER'
+            AND p.code='stock_transfer:approve' RETURNING rp.*`);
+        try {
+            await list(manager,ref);
+            await list(manager,badge,403);
+        } finally {
+            await pool.query("INSERT INTO role_permissions(role_id,permission_id) VALUES($1,$2)",
+                [permission.role_id,permission.permission_id]);
+        }
+        // Branch lifecycle constraints require moving the active employee first.
+        const moveReceiver=id=>pool.query("UPDATE employees SET branch_id=$1 WHERE id=(SELECT employee_id FROM users WHERE id=$2)",
+            [id,secondManager.id]);
+        await moveReceiver(ctx.third);
+        try {
+            for (const change of ["status='inactive'","deleted_at=now()"]) {
+                await pool.query("UPDATE branches SET "+change+" WHERE id=$1",[second]);
+                try {
+                    assert.equal((await list(manager,badge+"&"+ref)).pagination.total,0);
+                    assert.equal((await list(manager,ref)).pagination.total,1);
+                } finally {
+                    await pool.query("UPDATE branches SET status='active',deleted_at=NULL WHERE id=$1",[second]);
+                }
+            }
+        } finally { await moveReceiver(second); }
     });
 }
