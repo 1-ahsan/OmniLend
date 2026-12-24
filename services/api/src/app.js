@@ -4,6 +4,7 @@ import { designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePo
 import { notificationRouter } from './shared/notifications/index.js';
 import { inventoryRoutes } from "./inventory/inventory.module.js";
 import { vendorLedgerRoutes, vendorPaymentRoutes } from "./vendor-ledger/vendor-ledger.module.js";
+import { purchaseReturnRoutes } from "./purchase-return/purchase-return.module.js";
 import { purchaseRoutes } from "./purchase/purchase.module.js";
 import { vendorRoutes } from "./vendor/vendor.module.js";
 import { authRoutes, authenticate } from "./security/authentication/index.js";
@@ -51,6 +52,7 @@ app.use("/api/notifications", authenticate, notificationRouter);
 app.use("/api/inventory", authenticate, inventoryRoutes);
 app.use("/api/vendors", authenticate, vendorLedgerRoutes);
 app.use("/api/vendor-payments", authenticate, vendorPaymentRoutes);
+app.use("/api/purchase-returns", authenticate, purchaseReturnRoutes);
 app.use("/api/purchases", authenticate, purchaseRoutes);
 app.use("/api/vendors", authenticate,vendorRoutes); // tocken
 app.use("/api/auth", authRoutes);

@@ -16,7 +16,7 @@ export class ReadInventory {
         if (kind !== "summary") allowed.push("fromDate","toDate",kind === "units" ? "status" : "movementType");
         check(Object.keys(filters).every(k => allowed.includes(k)) && typeof q === "string" && q.length <= 100
             && !q.includes("\0") && (status === undefined || statuses.includes(status))
-            && (movementType === undefined || movementType === "RECEIVED"), 400, "Invalid inventory filter");
+            && (movementType === undefined || ["RECEIVED","RETURNED_TO_VENDOR"].includes(movementType)), 400, "Invalid inventory filter");
         for (const date of [fromDate,toDate]) {
             if (date !== undefined) check(typeof date === "string" && /^[1-9]\d{3}-\d\d-\d\d$/.test(date)
                 && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().startsWith(date), 400, "Invalid date");

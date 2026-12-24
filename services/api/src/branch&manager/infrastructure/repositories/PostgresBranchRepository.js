@@ -44,6 +44,8 @@ export default class PostgresBranchRepository extends IBranchRepository {
     async hasObligations(branchId, tenantId, client) {
         const { rows } = await client.query(`
             SELECT EXISTS (
+                SELECT FROM purchase_returns WHERE branch_id=$1 AND tenant_id=$2 AND status='pending_approval'
+            ) OR EXISTS (
                 SELECT FROM sales s
                 WHERE s.branch_id=$1 AND s.tenant_id=$2 AND (
                     EXISTS (SELECT FROM sale_installments i
@@ -56,7 +58,7 @@ export default class PostgresBranchRepository extends IBranchRepository {
             ) OR EXISTS (
                 SELECT FROM purchases p LEFT JOIN vendor_purchase_balances b USING(tenant_id,id)
                 WHERE p.branch_id=$1 AND p.tenant_id=$2 AND (p.status IN ('draft','approved','pending_approval')
-                  OR (p.status='received' AND (b.obligation IS DISTINCT FROM p.total_amount OR b.outstanding<>0)))
+                  OR (p.status='received' AND (b.obligation IS DISTINCT FROM p.total_amount-approved_return_value(p.tenant_id,p.id) OR b.outstanding<>0)))
             ) OR EXISTS (
                 SELECT FROM vendor_payments p LEFT JOIN vendor_payment_balances b USING(tenant_id,id)
                 WHERE p.branch_id=$1 AND p.tenant_id=$2 AND (p.status IN ('pending_approval','legacy')

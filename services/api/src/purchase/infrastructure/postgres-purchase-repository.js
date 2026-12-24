@@ -64,7 +64,16 @@ export class PostgresPurchaseRepository extends IPurchaseRepository {
                 FROM purchase_items i WHERE i.tenant_id=p.tenant_id AND i.purchase_id=p.id),'[]') items
             FROM purchases p WHERE ${scope} AND p.id=$4`,[...this.scope,id]);
         check(result,404,"Purchase unavailable");
-        if (result.status==="received") result.receivedQuantity=result.totalQuantity;
+        if (result.status==="received") {
+            result.receivedQuantity=result.totalQuantity;
+            const summary=await this.one(`SELECT coalesce(sum(total_quantity) FILTER(WHERE status='approved'),0)::int AS "returnedQuantity",
+                coalesce(sum(total_quantity) FILTER(WHERE status='pending_approval'),0)::int AS "pendingReturnQuantity",
+                approved_return_value($1,$2) AS "returnedAmount",
+                $3::numeric-approved_return_value($1,$2) AS "effectiveObligation"
+                FROM purchase_returns WHERE tenant_id=$1 AND purchase_id=$2`,[this.tenant,id,result.totalAmount]);
+            Object.assign(result,summary,{returnState:!summary.returnedQuantity?"NOT_RETURNED":
+                summary.returnedQuantity===result.totalQuantity?"FULLY_RETURNED":"PARTIALLY_RETURNED"});
+        }
         return result;
     }
 
@@ -176,7 +185,8 @@ export class PostgresPurchaseRepository extends IPurchaseRepository {
 
     async dependencies(id) {
         // Sales currently identify products, not individual purchased units.
-        const row = await this.one(`SELECT EXISTS(SELECT FROM vendor_payments WHERE tenant_id=$1 AND purchase_id=$2)
+        const row = await this.one(`SELECT EXISTS(SELECT FROM purchase_returns WHERE tenant_id=$1 AND purchase_id=$2 AND status IN ('pending_approval','approved'))
+            OR EXISTS(SELECT FROM vendor_payments WHERE tenant_id=$1 AND purchase_id=$2)
             OR EXISTS(SELECT FROM effective_vendor_allocations WHERE tenant_id=$1 AND purchase_id=$2)
             OR EXISTS(SELECT FROM inventory_units u WHERE u.tenant_id=$1 AND u.purchase_id=$2 AND
                 (u.status <> 'AVAILABLE' OR u.branch_id<>u.origin_branch_id OR EXISTS(
