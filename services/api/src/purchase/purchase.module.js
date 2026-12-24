@@ -1,3 +1,4 @@
+import { vendorLedgerService } from "../vendor-ledger/vendor-ledger.module.js";
 import { pool } from "../config/database.js";
 import { PostgresUnitOfWork } from "../config/PostgresUnitOfWork.js";
 import { auditLogService } from "../shared/audit-loging/index.js";
@@ -16,11 +17,11 @@ import { PostgresPurchaseRepository } from "./infrastructure/postgres-purchase-r
 import { createPurchaseController } from "./presentation/purchase-controller.js";
 import { createPurchaseRoutes } from "./presentation/purchase-routes.js";
 
-const approve=new ApprovePurchase(inventoryService);
+const approve=new ApprovePurchase(inventoryService,vendorLedgerService);
 export const purchaseService=new PurchaseService({
     work:new PostgresUnitOfWork(pool),repository:(client,actor)=>new PostgresPurchaseRepository(client,actor),
     audit:auditLogService,notifications:notificationService,vendors:vendorService,
     create:new CreatePurchase(vendorService,approve),approve,read:new ReadPurchases(),
-    update:new UpdatePurchase(),submit:new SubmitPurchase(),reject:new RejectPurchase(),correct:new CorrectPurchase()
+    update:new UpdatePurchase(),submit:new SubmitPurchase(),reject:new RejectPurchase(),correct:new CorrectPurchase(vendorLedgerService)
 });
 export const purchaseRoutes=createPurchaseRoutes(createPurchaseController(purchaseService));

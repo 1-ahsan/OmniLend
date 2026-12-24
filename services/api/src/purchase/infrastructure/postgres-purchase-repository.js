@@ -177,6 +177,7 @@ export class PostgresPurchaseRepository extends IPurchaseRepository {
     async dependencies(id) {
         // Sales currently identify products, not individual purchased units.
         const row = await this.one(`SELECT EXISTS(SELECT FROM vendor_payments WHERE tenant_id=$1 AND purchase_id=$2)
+            OR EXISTS(SELECT FROM effective_vendor_allocations WHERE tenant_id=$1 AND purchase_id=$2)
             OR EXISTS(SELECT FROM inventory_units u WHERE u.tenant_id=$1 AND u.purchase_id=$2 AND
                 (u.status <> 'AVAILABLE' OR u.branch_id<>u.origin_branch_id OR EXISTS(
                     SELECT FROM sales s JOIN sale_items i ON i.tenant_id=s.tenant_id AND i.sale_id=s.id

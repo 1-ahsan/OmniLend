@@ -7,6 +7,8 @@ export default class ChangeBranchStatus extends BranchMutation {
         return this.mutate(actor, branchId, action, async (client, branch) => {
             if (branch.status === status) return branch;
             if (status === "inactive") {
+                check(!await this.branchRepository.hasPendingPayments(branchId, actor.tenantId, client),
+                    409, "Resolve pending vendor payments before deactivation");
                 check(!await this.branchRepository.hasPendingPurchases(branchId, actor.tenantId, client),
                     409, "Resolve pending purchases before deactivation");
             }
