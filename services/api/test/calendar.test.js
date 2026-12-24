@@ -27,9 +27,9 @@ test("calendar integration", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|033|034)_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "016_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|033|034)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(

@@ -26,9 +26,9 @@ test("branch management", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "(016|032)_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|032|033|034)_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -59,7 +59,7 @@ test("branch management", async t => {
     const manager = await account(tenant,"tenant_manager","MANAGER",legacy.manager);
 
 
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|031|032)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|031|032|033|034)_.*" });
 
     const { default: app } = await import("../src/app.js");
     server = app.listen(0, "127.0.0.1");
