@@ -1,7 +1,9 @@
 import { check, changes, fields, reason, cost, uuid, difference } from "../../domain/purchase.js";
 
 export class CorrectPurchase {
-    async execute({repo,old,body,log,notify}) {
+    constructor(ledger) { this.ledger=ledger; }
+
+    async execute({actor,client,repo,old,body,log,notify}) {
         changes(body,["reason","version"]);
         const why=reason(body);
         check(old.status==="received",409,"Received purchase required");
@@ -20,6 +22,7 @@ export class CorrectPurchase {
         const next=await repo.save(old.id,"received",body);
         check(next.notes!==old.notes || next.purchaseDate!==old.purchaseDate
             || next.items.some((item,i)=>item.unitCost!==old.items[i].unitCost),400,"Correction must change purchase");
+        await this.ledger.postAdjustment(actor,old,next,client);
         await repo.correction(old,next,why);
         await log("corrected",old,next,why);
         await notify("corrected",next);

@@ -25,6 +25,13 @@ export default class PostgresBranchRepository extends IBranchRepository {
         return rows[0];
     }
 
+    async hasPendingPayments(branchId, tenantId, client) {
+        const result = await client.query(
+            "SELECT 1 FROM vendor_payments WHERE tenant_id=$1 AND branch_id=$2 AND status='pending_approval' LIMIT 1",
+            [tenantId,branchId]);
+        return result.rowCount > 0;
+    }
+
     async hasPendingPurchases(branchId, tenantId, client) {
         const result = await client.query(
             "SELECT 1 FROM purchases WHERE tenant_id=$1 AND branch_id=$2 AND status='pending_approval' LIMIT 1",
@@ -47,11 +54,13 @@ export default class PostgresBranchRepository extends IBranchRepository {
                          WHERE p.tenant_id=s.tenant_id AND p.sale_id=s.id))
                 )
             ) OR EXISTS (
-                SELECT FROM purchases b
-                WHERE b.branch_id=$1 AND b.tenant_id=$2 AND b.status IN ('approved','received')
-                AND b.total_amount > (SELECT COALESCE(SUM(v.amount),0) FROM vendor_payments v
-                    WHERE v.tenant_id=b.tenant_id AND v.branch_id=b.branch_id AND v.purchase_id=b.id
-                    AND v.vendor_id=b.vendor_id)
+                SELECT FROM purchases p LEFT JOIN vendor_purchase_balances b USING(tenant_id,id)
+                WHERE p.branch_id=$1 AND p.tenant_id=$2 AND (p.status IN ('draft','approved','pending_approval')
+                  OR (p.status='received' AND (b.obligation IS DISTINCT FROM p.total_amount OR b.outstanding<>0)))
+            ) OR EXISTS (
+                SELECT FROM vendor_payments p LEFT JOIN vendor_payment_balances b USING(tenant_id,id)
+                WHERE p.branch_id=$1 AND p.tenant_id=$2 AND (p.status IN ('pending_approval','legacy')
+                  OR (p.status='approved' AND (b.paid IS DISTINCT FROM p.amount OR b.available<>0)))
             ) AS unresolved`, [branchId, tenantId]);
         return rows[0].unresolved;
     }

@@ -1,3 +1,4 @@
+import { ledgerTests } from "./vendor-ledger.js";
 import { concurrency, waitForBlock } from "./purchase-concurrency.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -29,7 +30,7 @@ test("purchase management", async t => {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
         migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -67,12 +68,12 @@ test("purchase management", async t => {
     const outsider = await account(other,"tenant_owner","OWNER");
     const manager = await account(tenant,"tenant_manager","MANAGER",legacy.manager);
     const operator = await account(tenant,"tenant_user","DATA_OPERATOR",legacy.operator);
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|032|033|034|035|036)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|032|033|034|035|036|037|038|039|040)_.*" });
     const row = async (sql, args = []) => (await pool.query(sql, args)).rows[0];
     const foreignVendor=await row("INSERT INTO vendors(tenant_id,name) VALUES ($1,\'Vendor\') RETURNING id",[other]);
     const old = await row("INSERT INTO vendors(tenant_id,name) VALUES ($1,'Legacy') RETURNING *",[tenant]);
     await runner({...migration,direction:"up"});
-    await runner({...migration,direction:"down",count:2});
+    await runner({...migration,direction:"down",count:4});
     await runner({...migration,direction:"up"});
     const { default: app } = await import("../src/app.js");
     const { inventoryService } = await import("../src/inventory/inventory.module.js");
@@ -122,8 +123,8 @@ test("purchase management", async t => {
     assert.equal((await api(owner,"?q=PUR&page=1&limit=1")).pagination.total,1);
     assert.equal((await row(`SELECT metadata FROM notifications WHERE recipient_user_id=$1
         AND type='purchase.corrected'`,[owner.id])).metadata.important,true);
-    await pool.query(`INSERT INTO vendor_payments(tenant_id,vendor_id,purchase_id,branch_id,received_by,amount,payment_method)
-        VALUES($1,$2,$3,$4,$5,0.1,'cash')`,[tenant,old.id,pending.id,branch,legacy.manager]);
+    await api(manager,"/../vendor-payments","POST",{vendorId:old.id,amount:"0.10",paymentMethod:"cash",
+        allocations:[{purchaseId:pending.id,amount:"0.10"}]},201);
     await api(manager,path+"/corrections","POST",{...correction,version:6},409);
     await api(manager,path+"/corrections","POST",{version:6,reason:"Invoice",notes:"Verified"});
     await assert.rejects(pool.query("UPDATE purchases SET reference_number='changed' WHERE id=$1",[pending.id]),{code:"23514"});
@@ -165,7 +166,7 @@ test("purchase management", async t => {
             (SELECT status FROM purchases WHERE id=$1) status`,[p.id]);
         const before=await snapshot();
         for (const [table,condition] of [["notifications","type='purchase.received'"],["audit_logs","action='purchase.received'"],
-            ["inventory_unit_identifiers","identifier_value='rollback'"]]) {
+            ["vendor_ledger_entries","entry_type='purchase_received'"],["inventory_unit_identifiers","identifier_value='rollback'"]]) {
             await pool.query("ALTER TABLE "+table+" ADD CONSTRAINT test_failure CHECK (NOT ("+condition+")) NOT VALID");
             try {
                 await api(manager,"/"+p.id+"/approve","POST",{version:1},500);
@@ -232,6 +233,7 @@ test("purchase management", async t => {
         }
     });
 
+    await ledgerTests(t,{api,row,pool,tenant,branch,second,manager,operator,owner,outsider,secondManager,old,create,legacy,product,auto});
     await t.test("a branch lifecycle transaction winning the lock prevents owner edits",async()=>{
         const p=await row(`INSERT INTO purchases(tenant_id,branch_id,operator_id,vendor_id,status)
             VALUES($1,$2,$3,$4,'received') RETURNING id`,[tenant,third,legacy.manager,old.id]);
