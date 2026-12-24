@@ -1,3 +1,4 @@
+import { saleDraftRoutes } from "./sale-draft/sale-draft.module.js";
 import {stockTransferRoutes} from "./stock-transfer/stock-transfer.module.js";
 import express from "express";
 import { employeeRouter } from "./employee/index.js";
@@ -52,10 +53,11 @@ app.use("/api/organization-policies/salary-policies", authenticate, salaryPolicy
 app.use("/api/organization-policies/manager-limits", authenticate, managerLimitRouter);
 app.use("/api/organization-policies/designations", authenticate, designationRouter);
 app.use("/api/notifications", authenticate, notificationRouter);
-app.use(["/api/persons", "/api/customers"], (req, res, next) => {
+app.use(["/api/persons", "/api/customers", "/api/sale-drafts"], (req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
+app.use("/api/sale-drafts", authenticate, saleDraftRoutes);
 app.use("/api/persons", authenticate, personRoutes);
 app.use("/api/customers", authenticate, customerRoutes);
 app.use("/api/inventory", authenticate, inventoryRoutes);

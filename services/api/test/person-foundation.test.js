@@ -1,3 +1,4 @@
+import { draftTests } from "./sale-drafts.js";
 import { guarantorTests } from "./guarantor-foundation.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -66,6 +67,13 @@ test("person and customer foundation", async t => {
             VALUES ($1,$2,$3,'Manager','manager',300,10,'active')`,[employeeId,tenantId,branchId]);
         return {...await account(tenantId,"tenant_manager","MANAGER",employeeId),branchId};
     }
+    const operators = [];
+    for (let i=0;i<2;i++) {
+        const employeeId = randomUUID();
+        await pool.query(`INSERT INTO employees(id,tenant_id,branch_id,name,role,salary,bonus,employment_status)
+            VALUES ($1,$2,$3,'Operator','operator',300,10,'active')`,[employeeId,tenant,branch]);
+        operators.push({...await account(tenant,"tenant_user","DATA_OPERATOR",employeeId),branchId:branch});
+    }
     const peer = await branchManager(tenant,third);
     const foreign = await branchManager(other,foreignBranch);
     await runner({ ...migration, direction: "up", ignorePattern: "(016|043|044|045|046|047|048|049|050|051|052|053|054)_.*" });
@@ -84,7 +92,7 @@ test("person and customer foundation", async t => {
         const historical = {...migration,direction:"up",ignorePattern:"(016|050|051|052|053|054)_.*"};
         await runner(historical);
         assert.equal((await row("SELECT * FROM customers")).person_id,null);
-        await runner({...migration,direction:"down",count:3});
+        await runner({...migration,direction:"down",count:5});
         assert.deepEqual(await row("SELECT * FROM customers"),original);
         await runner(historical);
         assert.deepEqual(await row("SELECT * FROM sales"),sale);
@@ -194,6 +202,7 @@ test("person and customer foundation", async t => {
     });
 
     await guarantorTests(t,{pool,row,uow,api,tenant,manager,peer,owner,operator,outsider,input,first,approveFixture});
+    await draftTests(t,{pool,row,migration,base,manager,peer,owner,outsider,foreign,operators,input,first});
 
 
     await t.test("revoking sensitive access blocks disclosure without hiding masked profiles",async () => {
