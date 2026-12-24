@@ -1,9 +1,15 @@
 export class AuthController {
 
-  constructor(loginUser, changePassword) {
+  constructor(loginUser, changePassword, getSelfProfile) {
+    this.getSelfProfile = getSelfProfile;
     this.changePassword = changePassword;
     this.loginUser = loginUser;
   }
+
+  me = async (req, res) => {
+    const data = await this.getSelfProfile.execute(req.user);
+    res.json({ success: true, message: "Profile retrieved successfully", data });
+  };
 
   change = async (req, res) => {
     res.set("Cache-Control", "no-store");

@@ -27,9 +27,9 @@ test("calendar integration", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054)_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "016_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -183,7 +183,7 @@ test("calendar integration", async t => {
         assert.deepEqual(await counts(), before);
     });
     await t.test("rollback 022 and 021", async () => {
-        await runner({ ...migration, direction: "down", count: 11 });
+        await runner({ ...migration, direction: "down", count: 12 });
         const tables = await pool.query(`SELECT to_regclass('attendance_policies') AS a,
             to_regclass('attendance_policy_working_days') AS w,to_regclass('organization_holidays') AS h`);
         assert.deepEqual(tables.rows[0], { a: null, w: null, h: null });

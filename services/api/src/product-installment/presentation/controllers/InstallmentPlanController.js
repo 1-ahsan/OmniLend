@@ -8,7 +8,8 @@ export default class InstallmentPlanController {
             const data = await this.service.execute(action, {
                 user: req.user,
                 id: req.params.productId ?? req.params.id,
-                body: req.body
+                body: req.body,
+                filters: req.query
             });
             if (data.copiedFrom) {
                 return res.status(201).json({

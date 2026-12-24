@@ -8,6 +8,7 @@ export function createInstallmentPlanRoutes(controller, authenticate, authorize)
 
     router.post(collection, authenticate, permission("create"), controller.handle("create"));
     router.get(collection, authenticate, permission("view"), controller.handle("list"));
+    router.get("/installment-plans/pending", authenticate, permission("view"), controller.handle("pending"));
     router.get(item, authenticate, permission("view"), controller.handle("view"));
     router.put(item, authenticate, permission("update"), controller.handle("update"));
     router.delete(item, authenticate, permission("delete"), controller.handle("delete"));

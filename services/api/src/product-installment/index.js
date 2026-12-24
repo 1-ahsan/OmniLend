@@ -6,6 +6,7 @@ import InstallmentPlanService from "./application/services/InstallmentPlanServic
 import InstallmentPlanController from "./presentation/controllers/InstallmentPlanController.js";
 import { createInstallmentPlanRoutes } from "./presentation/routers/InstallmentPlanRouter.js";
 import CreateInstallmentPlan from "./application/usecases/installment-plan/CreateInstallmentPlan.js";
+import GetPendingInstallmentPlans from "./application/usecases/installment-plan/GetPendingInstallmentPlans.js";
 import GetInstallmentPlansByProduct from "./application/usecases/installment-plan/GetInstallmentPlansByProduct.js";
 import GetInstallmentPlanById from "./application/usecases/installment-plan/GetInstallmentPlanById.js";
 import UpdateInstallmentPlan from "./application/usecases/installment-plan/UpdateInstallmentPlan.js";
@@ -32,6 +33,7 @@ const postgresProductRepository = new PostgresProductRepository(pool);
 const postgresUnitOfWork = new PostgresUnitOfWork(pool);
 
 const createProduct = new CreateProduct({
+    unitOfWork: postgresUnitOfWork,
     productRepository: postgresProductRepository,
     auditLogService: auditLogService
 });
@@ -42,6 +44,7 @@ const getAllProducts = new GetAllProducts(
     {productRepository: postgresProductRepository}
 )
 const updateProduct = new UpdateProduct({
+    unitOfWork: postgresUnitOfWork,
     productRepository: postgresProductRepository,
     auditLogService
 });
@@ -56,8 +59,7 @@ const productController = new ProductController(
     getProductById,
     getAllProducts,
     updateProduct,
-    deleteProduct,
-    postgresUnitOfWork
+    deleteProduct
 );
 
 const productRouter = createProductRoutes(productController);
@@ -69,6 +71,7 @@ const installmentPlanService = new InstallmentPlanService({
     unitOfWork: postgresUnitOfWork,
     operations: {
         create: new CreateInstallmentPlan(),
+        pending: new GetPendingInstallmentPlans(),
         list: new GetInstallmentPlansByProduct(),
         view: new GetInstallmentPlanById(),
         update: new UpdateInstallmentPlan(),

@@ -1,0 +1,25 @@
+# The API image needs only npm manifests and runtime JavaScript.
+**
+!package.json
+!package-lock.json
+!src/**/*.js
+
+# Keep private material excluded even inside the source tree.
+**/.env*
+**/*.env
+**/*.env.*
+**/*backup*
+**/*.dump
+**/*.sql*
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.jwk*
+**/*secret*
+**/*private*
+**/*identity-key*
+**/*cnic-key*
+**/keys/**
+**/.git/**
+**/node_modules/**

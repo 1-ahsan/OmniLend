@@ -19,14 +19,23 @@ export default class InstallmentPlanService {
         this.operations = operations;
     }
 
-    async execute(action, { user, id, body }) {
-        validateId(id);
+    async execute(action, { user, id, body, filters = {} }) {
+        if (action !== "pending") {
+            validateId(id);
+        }
         const { tenantId, id: userId } = user;
         if (!tenantId || !userId) {
             fail(403, "Tenant account required.");
         }
 
         return this.unitOfWork.execute(async client => {
+            if (action === "pending") {
+                const actor = await this.getActor(tenantId, userId, "view", client);
+                if (actor.role !== "manager" || !(actor.canApprove || actor.canReject)) {
+                    fail(403, "Access denied.");
+                }
+                return this.operations.pending.execute({ filters, repository: this.repository, actor, client });
+            }
             const readOnly = action === "list" || action === "view";
             const permission = readOnly ? "view" : action;
             const actor = await this.getActor(tenantId, userId, permission, client);

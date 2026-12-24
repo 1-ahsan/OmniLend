@@ -1,0 +1,512 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="BE-I1-01" name="BE-I1-01 — Check sellable stock">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1080" background="#FFFFFF" shadow="0" math="0" pageHeight="1090">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="BE-I1-01-row2-box" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="24" y="482" width="1032" height="455" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-row2-operator" value="loop" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="26" y="484" width="67" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-row2-tab1" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="24" y="513" as="sourcePoint" />
+            <mxPoint x="89" y="513" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-01-row2-tab2" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="89" y="513" as="sourcePoint" />
+            <mxPoint x="103" y="499" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-01-row2-tab3" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="103" y="499" as="sourcePoint" />
+            <mxPoint x="103" y="482" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-01-row4-box" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="46" y="622" width="988" height="287" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-row4-operator" value="alt" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="48" y="624" width="67" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-row4-tab1" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="46" y="653" as="sourcePoint" />
+            <mxPoint x="111" y="653" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-01-row4-tab2" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="111" y="653" as="sourcePoint" />
+            <mxPoint x="125" y="639" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-01-row4-tab3" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="125" y="639" as="sourcePoint" />
+            <mxPoint x="125" y="622" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-01-row6-separator" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;dashed=1;dashPattern=6 4;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="46" y="762" as="sourcePoint" />
+            <mxPoint x="1034" y="762" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-01-life0" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;dashed=1;dashPattern=7 5;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="145" y="258" as="sourcePoint" />
+            <mxPoint x="145" y="983" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-01-life1" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;dashed=1;dashPattern=7 5;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="940" y="258" as="sourcePoint" />
+            <mxPoint x="940" y="983" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-01-title" value="BE-I1-01   —   Check sellable stock" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=27;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="15" y="12" width="1050" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-roles" value="One acting user — Tenant Owner or Branch Manager or Data Operator" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=19;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="15" y="57" width="1050" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-scope" value="Tenant-wide visibility. Branch filters narrow the search for every role." style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="30" y="89" width="1020" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-actor0" value="" style="shape=umlActor;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="127" y="155" width="36" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-actor-name0" value="Authorized User" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="33" y="224" width="224" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-system" value=":OmniLend" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontSize=22;fontStyle=1;align=center;verticalAlign=middle;;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="831" y="182" width="218" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-row0" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=block;endFill=1;endSize=11;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="145" y="378" as="sourcePoint" />
+            <mxPoint x="940" y="378" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-01-row0-message" value="Get inventory summary (product or search text)" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="344" width="771" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-row1" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=open;endFill=0;endSize=11;dashed=1;dashPattern=6 4;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="940" y="468" as="sourcePoint" />
+            <mxPoint x="145" y="468" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-01-row1-message" value="Product totals and branch breakdown" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="434" width="771" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-row2-guard" value="[user selects or changes filters]" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=left;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="155" y="486" width="778" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-row3" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=block;endFill=1;endSize=11;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="145" y="608" as="sourcePoint" />
+            <mxPoint x="940" y="608" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-01-row3-message" value="Get inventory summary (branch, product, page)" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="574" width="771" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-row4-guard" value="[products match]" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=left;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="155" y="626" width="778" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-row5" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=open;endFill=0;endSize=11;dashed=1;dashPattern=6 4;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="940" y="748" as="sourcePoint" />
+            <mxPoint x="145" y="748" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-01-row5-message" value="Sellable quantities for matching products" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="714" width="771" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-row6-guard" value="[no products match]" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=left;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="155" y="766" width="778" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-01-row7" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=open;endFill=0;endSize=11;dashed=1;dashPattern=6 4;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="940" y="888" as="sourcePoint" />
+            <mxPoint x="145" y="888" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-01-row7-message" value="Empty result and pagination" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="854" width="771" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="BE-I1-02" name="BE-I1-02 — Identify a serialized unit">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1080" background="#FFFFFF" shadow="0" math="0" pageHeight="1090">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="BE-I1-02-row2-box" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="24" y="482" width="1032" height="237" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-row2-operator" value="opt" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="26" y="484" width="67" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-row2-tab1" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="24" y="513" as="sourcePoint" />
+            <mxPoint x="89" y="513" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-02-row2-tab2" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="89" y="513" as="sourcePoint" />
+            <mxPoint x="103" y="499" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-02-row2-tab3" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="103" y="499" as="sourcePoint" />
+            <mxPoint x="103" y="482" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-02-row6-box" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="24" y="740" width="1032" height="237" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-row6-operator" value="opt" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="26" y="742" width="67" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-row6-tab1" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="24" y="771" as="sourcePoint" />
+            <mxPoint x="89" y="771" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-02-row6-tab2" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="89" y="771" as="sourcePoint" />
+            <mxPoint x="103" y="757" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-02-row6-tab3" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="103" y="757" as="sourcePoint" />
+            <mxPoint x="103" y="740" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-02-life0" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;dashed=1;dashPattern=7 5;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="145" y="258" as="sourcePoint" />
+            <mxPoint x="145" y="1023" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-02-life1" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;dashed=1;dashPattern=7 5;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="940" y="258" as="sourcePoint" />
+            <mxPoint x="940" y="1023" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-02-title" value="BE-I1-02   —   Identify a serialized unit" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=27;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="15" y="12" width="1050" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-roles" value="One acting user — Tenant Owner or Branch Manager or Data Operator" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=19;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="15" y="57" width="1050" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-scope" value="Claimed units remain visible tenant-wide. The AVAILABLE filter excludes them." style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="30" y="89" width="1020" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-actor0" value="" style="shape=umlActor;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="127" y="155" width="36" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-actor-name0" value="Authorized User" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="33" y="224" width="224" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-system" value=":OmniLend" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontSize=22;fontStyle=1;align=center;verticalAlign=middle;;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="831" y="182" width="218" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-row0" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=block;endFill=1;endSize=11;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="145" y="378" as="sourcePoint" />
+            <mxPoint x="940" y="378" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-02-row0-message" value="Search available units (serial number or IMEI)" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="344" width="771" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-row1" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=open;endFill=0;endSize=11;dashed=1;dashPattern=6 4;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="940" y="468" as="sourcePoint" />
+            <mxPoint x="145" y="468" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-02-row1-message" value="Matching sellable units and pagination" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="434" width="771" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-row2-guard" value="[no match and user removes the status filter]" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=left;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="155" y="486" width="778" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-row3" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=block;endFill=1;endSize=11;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="145" y="608" as="sourcePoint" />
+            <mxPoint x="940" y="608" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-02-row3-message" value="Search units (same identifier, all statuses)" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="574" width="771" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-row4" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=open;endFill=0;endSize=11;dashed=1;dashPattern=6 4;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="940" y="698" as="sourcePoint" />
+            <mxPoint x="145" y="698" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-02-row4-message" value="Matching units with status and pendingReturn flag" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="664" width="771" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-row6-guard" value="[user selects a matching unit]" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=left;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="155" y="744" width="778" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-row7" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=block;endFill=1;endSize=11;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="145" y="866" as="sourcePoint" />
+            <mxPoint x="940" y="866" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-02-row7-message" value="Get inventory unit (unit ID)" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="832" width="771" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-02-row8" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=open;endFill=0;endSize=11;dashed=1;dashPattern=6 4;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="940" y="956" as="sourcePoint" />
+            <mxPoint x="145" y="956" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-02-row8-message" value="Origin, current branch, purchase, identifiers and return eligibility" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="922" width="771" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="BE-I1-03" name="BE-I1-03 — Trace movements">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1080" background="#FFFFFF" shadow="0" math="0" pageHeight="1305">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="BE-I1-03-row0-box" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="24" y="302" width="1032" height="455" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row0-operator" value="loop" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="26" y="304" width="67" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row0-tab1" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="24" y="333" as="sourcePoint" />
+            <mxPoint x="89" y="333" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row0-tab2" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="89" y="333" as="sourcePoint" />
+            <mxPoint x="103" y="319" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row0-tab3" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="103" y="319" as="sourcePoint" />
+            <mxPoint x="103" y="302" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row2-box" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="46" y="442" width="988" height="287" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row2-operator" value="alt" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="48" y="444" width="67" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row2-tab1" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="46" y="473" as="sourcePoint" />
+            <mxPoint x="111" y="473" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row2-tab2" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="111" y="473" as="sourcePoint" />
+            <mxPoint x="125" y="459" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row2-tab3" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="125" y="459" as="sourcePoint" />
+            <mxPoint x="125" y="442" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row4-separator" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;dashed=1;dashPattern=6 4;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="46" y="582" as="sourcePoint" />
+            <mxPoint x="1034" y="582" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row8-box" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="24" y="778" width="1032" height="455" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row8-operator" value="opt" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="26" y="780" width="67" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row8-tab1" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="24" y="809" as="sourcePoint" />
+            <mxPoint x="89" y="809" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row8-tab2" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="89" y="809" as="sourcePoint" />
+            <mxPoint x="103" y="795" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row8-tab3" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="103" y="795" as="sourcePoint" />
+            <mxPoint x="103" y="778" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row10-box" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="46" y="918" width="988" height="287" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row10-operator" value="alt" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="48" y="920" width="67" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row10-tab1" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="46" y="949" as="sourcePoint" />
+            <mxPoint x="111" y="949" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row10-tab2" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="111" y="949" as="sourcePoint" />
+            <mxPoint x="125" y="935" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row10-tab3" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="125" y="935" as="sourcePoint" />
+            <mxPoint x="125" y="918" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row12-separator" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;dashed=1;dashPattern=6 4;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="46" y="1058" as="sourcePoint" />
+            <mxPoint x="1034" y="1058" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-life0" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;dashed=1;dashPattern=7 5;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="145" y="258" as="sourcePoint" />
+            <mxPoint x="145" y="1279" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-life1" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=none;dashed=1;dashPattern=7 5;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="940" y="258" as="sourcePoint" />
+            <mxPoint x="940" y="1279" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-title" value="BE-I1-03   —   Trace movements" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=27;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="15" y="12" width="1050" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-roles" value="One acting user — Tenant Owner or Branch Manager or Data Operator" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=19;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="15" y="57" width="1050" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-scope" value="Tenant-wide movement history. Date filters use UTC." style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="30" y="89" width="1020" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-actor0" value="" style="shape=umlActor;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="127" y="155" width="36" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-actor-name0" value="Authorized User" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="33" y="224" width="224" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-system" value=":OmniLend" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontSize=22;fontStyle=1;align=center;verticalAlign=middle;;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="831" y="182" width="218" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row0-guard" value="[initial search or user corrects the date range]" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=left;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="155" y="306" width="778" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row1" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=block;endFill=1;endSize=11;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="145" y="428" as="sourcePoint" />
+            <mxPoint x="940" y="428" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row1-message" value="Search movements (type, dates, optional branch)" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="394" width="771" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row2-guard" value="[valid date range]" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=left;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="155" y="446" width="778" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row3" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=open;endFill=0;endSize=11;dashed=1;dashPattern=6 4;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="940" y="568" as="sourcePoint" />
+            <mxPoint x="145" y="568" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row3-message" value="Movement events with unit and reference IDs" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="534" width="771" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row4-guard" value="[invalid date range]" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=left;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="155" y="586" width="778" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row5" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=open;endFill=0;endSize=11;dashed=1;dashPattern=6 4;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="940" y="708" as="sourcePoint" />
+            <mxPoint x="145" y="708" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row5-message" value="400 — Invalid dates" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="674" width="771" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row8-guard" value="[user chooses a unit]" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=left;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="155" y="782" width="778" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row9" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=block;endFill=1;endSize=11;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="145" y="904" as="sourcePoint" />
+            <mxPoint x="940" y="904" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row9-message" value="Get unit movements (unit ID, page)" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="870" width="771" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row10-guard" value="[unit visible]" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=left;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="155" y="922" width="778" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row11" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=open;endFill=0;endSize=11;dashed=1;dashPattern=6 4;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="940" y="1044" as="sourcePoint" />
+            <mxPoint x="145" y="1044" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row11-message" value="Previous and new states, branches and references" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="1010" width="771" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row12-guard" value="[unit missing or outside tenant scope]" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=left;fontSize=17;fontStyle=1;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="155" y="1062" width="778" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-I1-03-row13" style="edgeStyle=none;rounded=0;strokeColor=#000000;fillColor=#FFFFFF;strokeWidth=1.6;startArrow=none;shadow=0;endArrow=open;endFill=0;endSize=11;dashed=1;dashPattern=6 4;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="940" y="1184" as="sourcePoint" />
+            <mxPoint x="145" y="1184" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-I1-03-row13-message" value="404 — Inventory resource unavailable" style="text;strokeColor=none;fillColor=#FFFFFF;whiteSpace=wrap;verticalAlign=middle;align=center;fontSize=18;fontStyle=0;fontFamily=Helvetica;fontColor=#000000;shadow=0;gradientColor=none;" vertex="1" parent="1">
+          <mxGeometry x="157" y="1150" width="771" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

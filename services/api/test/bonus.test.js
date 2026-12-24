@@ -27,7 +27,7 @@ test("bonus integration", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054)_.*", log: () => {}
     };
 
     ({ pool } = await import("../src/config/database.js"));
@@ -203,7 +203,7 @@ test("bonus integration", async t => {
         assert.deepEqual(await balances(), before);
     });
     await t.test("rollback 023", async () => {
-        await runner({ ...migration, direction: "down", count: 9 });
+        await runner({ ...migration, direction: "down", count: 10 });
         assert.deepEqual((await pool.query(`SELECT to_regclass('bonus_policies') AS p,
             to_regclass('bonus_policy_designations') AS d`)).rows[0], { p: null, d: null });
     });

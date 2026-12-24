@@ -1,3 +1,4 @@
+import { fail, validateId } from "./product-validation.js";
 
 export default class DeleteProduct {
     constructor({ productRepository, auditLogService, unitOfWork }) {
@@ -7,17 +8,8 @@ export default class DeleteProduct {
     }
 
     async execute({ productId, tenantId, userId }) {
-        if (!productId) {
-            throw new Error("Product ID is required.");
-        }
-
-        if (!tenantId) {
-            throw new Error("Tenant ID is required.");
-        }
-
-        if (!userId) {
-            throw new Error("User ID is required.");
-        }
+        validateId(productId);
+        if (!tenantId || !userId) fail(403, "Tenant account required.");
 
         return await this.unitOfWork.execute(async (client) => {
 
@@ -30,7 +22,7 @@ export default class DeleteProduct {
                 );
 
             if (!existingProduct) {
-                throw new Error("Product not found.");
+                fail(404, "Product not found.");
             }
 
             const deactivated = await this.productRepository.isUsed(productId, tenantId, client);

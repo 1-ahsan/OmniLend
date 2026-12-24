@@ -19,7 +19,12 @@ export default class PostgresInstallmentPlanRepository extends IInstallmentPlanR
                        SELECT 1 FROM role_permissions rp
                        JOIN permissions p ON p.id = rp.permission_id
                        WHERE rp.role_id = r.id AND p.code = 'installment-plan:approve'
-                   ) AS "canApprove"
+                   ) AS "canApprove",
+                   EXISTS (
+                       SELECT 1 FROM role_permissions rp
+                       JOIN permissions p ON p.id = rp.permission_id
+                       WHERE rp.role_id = r.id AND p.code = 'installment-plan:reject'
+                   ) AS "canReject"
             FROM users u
             JOIN roles r ON r.id = u.role_id
             JOIN role_permissions rp ON rp.role_id = r.id
@@ -39,6 +44,28 @@ export default class PostgresInstallmentPlanRepository extends IInstallmentPlanR
               AND b.status = 'active' AND b.deleted_at IS NULL
             FOR SHARE OF e, b`, [tenantId, actor.employeeId]);
         return { ...actor, branchId: branch.rows[0]?.id };
+    }
+
+    async listPending(actor, client, pagination) {
+        const offset = pagination ? (pagination.page - 1) * pagination.limit : 0;
+        const { rows } = await client.query(`
+            WITH pending AS (
+                SELECT i.*, p.name AS product_name FROM installment_plans i
+                JOIN products p ON p.tenant_id = i.tenant_id AND p.id = i.product_id
+                WHERE i.tenant_id = $1 AND i.created_branch_id = $2 AND i.approval_status = 'pending'
+            ), page AS (
+                SELECT * FROM pending ORDER BY updated_at, id LIMIT $3 OFFSET $4
+            )
+            SELECT counts.total, i.id, i.name, i.product_id, i.product_name,
+                   i.base_amount, i.monthly_installment, i.no_of_installments,
+                   i.approval_status, i.created_by_user_id, e.name AS created_by_full_name,
+                   i.created_at, i.updated_at
+            FROM (SELECT count(*)::int AS total FROM pending) counts
+            LEFT JOIN page i ON true
+            LEFT JOIN users u ON u.tenant_id = i.tenant_id AND u.id = i.created_by_user_id
+            LEFT JOIN employees e ON e.tenant_id = u.tenant_id AND e.id = u.employee_id
+            ORDER BY i.updated_at ASC, i.id ASC`, [actor.tenantId, actor.branchId, pagination?.limit, offset]);
+        return { totalPending: rows[0].total, plans: rows.filter(row => row.id).map(({ total, ...plan }) => mapPlan(plan)) };
     }
 
     async list(productId, actor, client) {

@@ -13,29 +13,29 @@ export function createProductRoutes(controller) {
     // Create product
     router.post(
         "/",
-        // authorize("product:create"),
+        authorize("product:create"),
         controller.create
     );
     router.get(
         "/:id",
-        // authorize("product:view"),
+        authorize("product:view"),
         controller.getById
     );
 
     router.get(
         "/",
-        // authorize("product:view"),
+        authorize("product:view"),
         controller.getAll
     );
 
     router.put(
         "/:id",
-        // authorize("product:update"),
+        authorize("product:update"),
         controller.update
     );
     router.delete(
         "/:id",
-        // authorize("product:delete"),
+        authorize("product:delete"),
         controller.delete
     )
 

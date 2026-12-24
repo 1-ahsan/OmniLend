@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env*
+!.env.example
+
+.fe-m1-backup/
+.expo/

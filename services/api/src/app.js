@@ -1,8 +1,16 @@
+import { saleDraftRoutes } from "./sale-draft/sale-draft.module.js";
+import {stockTransferRoutes} from "./stock-transfer/stock-transfer.module.js";
 import express from "express";
 import { employeeRouter } from "./employee/index.js";
-import { designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./organization-policies/index.js";
+import { participationLimitRouter, designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./organization-policies/index.js";
 import { notificationRouter } from './shared/notifications/index.js';
+import { inventoryRoutes } from "./inventory/inventory.module.js";
+import { vendorLedgerRoutes, vendorPaymentRoutes } from "./vendor-ledger/vendor-ledger.module.js";
+import { purchaseReturnRoutes } from "./purchase-return/purchase-return.module.js";
+import { purchaseRoutes } from "./purchase/purchase.module.js";
 import { vendorRoutes } from "./vendor/vendor.module.js";
+import { personRoutes,personCorrectionRoutes } from "./person/person.module.js";
+import { customerRoutes } from "./customer/customer.module.js";
 import { authRoutes, authenticate } from "./security/authentication/index.js";
 // import { authorize } from "./security/authorization/index.js"
 import { tenant } from "./tenant/index.js"
@@ -33,11 +41,12 @@ app.use(cors({
         "http://127.0.0.1:4273"
     ],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"],
 }));
 
 app.use(express.json());
 
+app.use("/api/organization-policies/participation-limits", authenticate, participationLimitRouter);
 app.use("/api/organization-policies/bonus-policies", authenticate, bonusPolicyRouter);
 app.use("/api/organization-policies/attendance-policies", authenticate, attendancePolicyRouter);
 app.use("/api/organization-policies/holidays", authenticate, holidayRouter);
@@ -45,6 +54,20 @@ app.use("/api/organization-policies/salary-policies", authenticate, salaryPolicy
 app.use("/api/organization-policies/manager-limits", authenticate, managerLimitRouter);
 app.use("/api/organization-policies/designations", authenticate, designationRouter);
 app.use("/api/notifications", authenticate, notificationRouter);
+app.use(["/api/persons", "/api/person-corrections", "/api/customers", "/api/sale-drafts"], (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+app.use("/api/sale-drafts", authenticate, saleDraftRoutes);
+app.use("/api/persons", authenticate, personRoutes);
+app.use("/api/person-corrections", authenticate, personCorrectionRoutes);
+app.use("/api/customers", authenticate, customerRoutes);
+app.use("/api/inventory", authenticate, inventoryRoutes);
+app.use("/api/stock-transfers", authenticate, stockTransferRoutes);
+app.use("/api/vendors", authenticate, vendorLedgerRoutes);
+app.use("/api/vendor-payments", authenticate, vendorPaymentRoutes);
+app.use("/api/purchase-returns", authenticate, purchaseReturnRoutes);
+app.use("/api/purchases", authenticate, purchaseRoutes);
 app.use("/api/vendors", authenticate,vendorRoutes); // tocken
 app.use("/api/auth", authRoutes);
 app.use("/api/tenant", authenticate,tenant);
@@ -63,6 +86,16 @@ app.use((req, res) => {
 
 // Central error handler.
 app.use((error, req, res, next) => {
+  if (error.statusCode === 409 && error.code === "PARTICIPATION_LIMIT_EXCEEDED") {
+    const { message, code, position, category } = error;
+    return res.status(409).json({ message, code, position, category });
+  }
+  if (error.statusCode === 409 && error.code === "STALE_PARTICIPATION_POLICY") {
+    return res.status(409).json({ message: error.message, code: error.code });
+  }
+  if (error.constraint === "pending_branch_corrections") {
+    return res.status(409).json({ message: "Pending corrections changed during closure. Retry the branch operation." });
+  }
   if (error.constraint === "active_employee_assignment") {
     return res.status(409).json({ message: "Active employees still use this branch or designation." });
   }

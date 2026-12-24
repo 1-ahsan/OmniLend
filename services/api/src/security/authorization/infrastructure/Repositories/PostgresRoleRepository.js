@@ -3,7 +3,7 @@ import { IRoleRepository } from "../../domain/Repositories/IRoleRepository.js";
 
 export class PostgresRoleRepository extends IRoleRepository {
 
-    async findPermissionsByUserId(userId) {
+    async findPermissionsByUserId(userId, client = pool) {
 
         const query = `
             SELECT p.code
@@ -22,7 +22,7 @@ export class PostgresRoleRepository extends IRoleRepository {
             WHERE u.id = $1
         `;
 
-        const result = await pool.query(query, [userId]);
+        const result = await client.query(query, [userId]);
 
         return result.rows.map(row => row.code);
     }

@@ -1,0 +1,22 @@
+import { Pressable, Text, View } from 'react-native'
+import { router } from 'expo-router'
+import { ChevronRight } from 'lucide-react-native'
+import Screen from '../../src/components/Screen'
+import { modules } from '../../src/config/modules'
+
+export default function More() {
+  return (
+    <Screen title="More">
+      <View className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        {modules.map(([title, Icon, route]) => (
+          <Pressable key={title} accessibilityRole="button" className="flex-row items-center gap-3 border-b border-slate-100 p-4 active:bg-teal-50"
+            onPress={() => router.push(route ?? { pathname: '/module', params: { title } })}>
+            <Icon size={21} color="#0f766e" />
+            <Text className="flex-1 text-base font-medium text-slate-800">{title}</Text>
+            <ChevronRight size={18} color="#64748b" />
+          </Pressable>
+        ))}
+      </View>
+    </Screen>
+  )
+}

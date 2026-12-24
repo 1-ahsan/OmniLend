@@ -5,6 +5,14 @@ export default class IBranchRepository {
         throw new Error("Method 'lockBranch()' must be implemented");
     }
 
+    async hasPendingPayments(branchId, tenantId, client) {
+        throw new Error("Method 'hasPendingPayments()' must be implemented");
+    }
+
+    async hasPendingPurchases(branchId, tenantId, client) {
+        throw new Error("Not implemented");
+    }
+
     async hasObligations(branchId, tenantId, client) {
         throw new Error("Method 'hasObligations()' must be implemented");
     }
@@ -35,6 +43,10 @@ export default class IBranchRepository {
 
     async updateStatus(branchId, tenantId, status, client) {
         throw new Error("Method 'updateStatus()' must be implemented");
+    }
+
+    async discardBranchDrafts(branchId, tenantId, client) {
+        throw new Error("Implement discardBranchDrafts");
     }
 
     async softDelete(branchId, tenantId, client) {

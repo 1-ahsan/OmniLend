@@ -27,7 +27,7 @@ test("notification integration", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054)_.*", log: () => {}
     };
     await runner({ ...migration, direction: "up" });
     ({ pool } = await import("../src/config/database.js"));
@@ -128,8 +128,21 @@ test("notification integration", async t => {
         assert.equal(await count(manager), 1);
         assert.equal(await count(admin), 1);
     });
+    await t.test("only a JSON boolean true marks an inbox alert important", async () => {
+        const alert = await service.notify({ ...event, metadata: { important: true } });
+        const findAlert = async () => (await api(owner)).items.find(item => item.id === alert.id);
+        const item = await findAlert();
+        assert.equal(item.important, true);
+        assert.deepEqual(Object.keys(item).sort(),
+            ["created_at", "id", "important", "message", "read_at", "title", "type"]);
+        assert.equal((await api(outsider)).items.some(n => n.id === alert.id), false);
+        for (const metadata of [{}, ...[false, null, "true", "bad", 1, [], {}].map(important => ({ important }))]) {
+            await pool.query("UPDATE notifications SET metadata=$1 WHERE id=$2", [metadata, alert.id]);
+            assert.deepEqual(await findAlert(), { ...item, important: false });
+        }
+    });
     await t.test("migration rollback", async () => {
-        await runner({ ...migration, direction: "down", count: 15 });
+        await runner({ ...migration, direction: "down", count: 16 });
         assert.equal((await pool.query("SELECT to_regclass('notifications') AS relation")).rows[0].relation, null);
     });
 });
