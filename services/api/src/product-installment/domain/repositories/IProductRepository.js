@@ -9,6 +9,7 @@ export default class IProductRepository {
         throw new Error("Method 'findById()' must be implemented.");
     }
 
+    // Return { data, total } with total measured before pagination.
     async getAll(tenantId, filters, client) {
         throw new Error("Method 'getAll()' must be implemented.");
     }

@@ -138,6 +138,35 @@ test("employee identity and self-profile", async t => {
     };
     assert.deepEqual(await me(staff.accessToken), profile);
     assert.deepEqual(await request(`/auth/me?tenantId=${other}&employeeId=${first.id}`, staff.accessToken), profile);
+    await t.test("live Manager grants agree with Product middleware", async () => {
+        const { accessToken, user } = session;
+        const check = async status => {
+            const permissions = await grants(user.id);
+            const current = await request(`/auth/me?userId=${ownerId}&tenantId=${other}`, accessToken);
+            assert.deepEqual(current.permissions, permissions);
+            assert.equal(permissions.includes("product:create"), status === 400);
+            // Invalid input reaches Product validation only if permission is granted.
+            await request("/product", accessToken, {}, status);
+        };
+        await check(400);
+        const { rows: removed } = await pool.query(`
+            DELETE FROM role_permissions rp USING users u, permissions p
+            WHERE u.id=$1 AND u.role_id=rp.role_id AND p.id=rp.permission_id
+                AND p.code='product:create' RETURNING rp.*`, [user.id]);
+        await check(403);
+        assert.ok((await grants(user.id)).includes("product:view"));
+        await request("/product", accessToken);
+        const rest = await pool.query(`DELETE FROM role_permissions WHERE role_id=$1 RETURNING *`,
+            [removed[0].role_id]);
+        await check(403);
+        assert.deepEqual((await session.refresh()).permissions, []);
+        await request("/product", accessToken, undefined, 403);
+        for (const grant of [...removed, ...rest.rows]) {
+            await pool.query("INSERT INTO role_permissions(role_id,permission_id) VALUES ($1,$2)",
+                [grant.role_id, grant.permission_id]);
+        }
+        await check(400);
+    });
     await pool.query("UPDATE employees SET branch_id=NULL WHERE id=$1", [session.user.employeeId]);
     await me(session.accessToken, 401);
     const unassigned = await session.refresh();

@@ -35,8 +35,6 @@ export default class ProductController {
                 });
             }
 
-            console.log(req.body);
-
             // Execute application use case
             const product = await this.createProduct.execute({
                 tenantId,
@@ -89,23 +87,16 @@ export default class ProductController {
 
         try {
 
-            const filters = {
-                search: req.query.search,
-                isActive: req.query.isActive !== undefined
-                    ? req.query.isActive === "true"
-                    : undefined
-            };
-
-            const products = await this.getAllProducts.execute({
+            const result = await this.getAllProducts.execute({
                 tenantId: req.user.tenantId,
-                filters
+                filters: req.query
             });
 
             return res.status(200).json({
                 success: true,
                 message: "Products retrieved successfully.",
-                count: products.length,
-                data: products
+                count: result.data.length,
+                ...result
             });
 
         } catch (error) {
@@ -147,6 +138,8 @@ export default class ProductController {
             });
             return res.status(200).json({
                 success: true,
+                outcome: deactivated ? "deactivated" : "deleted",
+                deactivated,
                 message: deactivated ? "Product is in use and was deactivated." : "Product Deleted",
                 data: product
             })
