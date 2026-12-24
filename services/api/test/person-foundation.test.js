@@ -99,6 +99,13 @@ test("person and customer foundation", async t => {
         await runner(historical);
         assert.deepEqual(await row("SELECT * FROM sales"),sale);
         await runner({...migration,direction:"up",ignorePattern:"(016|052|053|054)_.*"});
+        await assert.rejects(runner({...migration,direction:"up"}),/Customer reconciliation required/);
+        assert.deepEqual(await row("SELECT * FROM sales"),sale);
+        assert.equal((await row("SELECT name FROM customers")).name,original.name);
+        // Retire only the deliberately unlinked fixture after checking the migration refused it.
+        await pool.query("DELETE FROM sales WHERE id=$1",[sale.id]);
+        await pool.query("DELETE FROM customers WHERE id=$1",[original.id]);
+        await runner({...migration,direction:"up"});
     });
     const { customerService } = await import("../src/customer/customer.module.js");
     const { PostgresUnitOfWork } = await import("../src/config/PostgresUnitOfWork.js");
@@ -158,7 +165,7 @@ test("person and customer foundation", async t => {
         const person = await row("SELECT * FROM persons");
         assert.equal(person.cnic_encrypted.length,41);
         assert.equal(person.cnic_lookup.length,32);
-        assert.equal((await row("SELECT cnic FROM customers WHERE person_id=$1",[first.personId])).cnic,null);
+        assert.equal((await row("SELECT * FROM customers WHERE person_id=$1",[first.personId])).cnic,undefined);
         const shared = await approveFixture(manager,{...input,cnic:"1234512345672"});
         assert.notEqual(shared.personId,first.personId);
         assert.equal((await row("SELECT count(*)::int n FROM persons")).n,2);

@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { runner } from "node-pg-migrate";
 import { randomUUID } from "node:crypto";
 import { TokenService } from "../src/security/authentication/infrastructure/security/TokenService.js";
+import { canonicalCustomerTests } from "./canonical-customer.js";
 import { correctionConcurrency } from "./person-correction-concurrency.js";
 
 export async function correctionTests(t,fixture) {
     const {pool,row,migration,base,manager,peer,operator,owner,outsider,foreign,operators,first,input,uow} = fixture;
+    await canonicalCustomerTests(t,fixture);
     const [author,other] = operators;
     const {personCorrectionService:service} = await import("../src/person/person.module.js");
     const {personId} = first;
@@ -33,7 +35,7 @@ export async function correctionTests(t,fixture) {
     }
 
     await t.test("048 and 049 rollback and replay preserve Person and draft tables",async () => {
-        await runner({...migration,direction:"down",count:4});
+        await runner({...migration,direction:"down",count:5});
         const result = await row("SELECT to_regclass('person_correction_requests') AS corrections,to_regclass('sale_drafts') AS drafts");
         assert.deepEqual(result,{corrections:null,drafts:"sale_drafts"});
         await runner({...migration,direction:"up"});

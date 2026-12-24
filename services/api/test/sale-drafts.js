@@ -14,7 +14,7 @@ export async function draftTests(t,{pool,row,migration,base,manager,peer,owner,o
     };
     const before = await permanent();
     await t.test("046/047 rollback and replay preserve approved records",async () => {
-        await runner({...migration,direction:"down",count:6});
+        await runner({...migration,direction:"down",count:7});
         assert.equal((await row("SELECT to_regclass('sale_drafts') AS name")).name,null);
         await runner({...migration,direction:"up"});
         assert.deepEqual(await permanent(),before);

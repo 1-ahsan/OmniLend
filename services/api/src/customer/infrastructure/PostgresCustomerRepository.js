@@ -16,9 +16,9 @@ export class PostgresCustomerRepository extends ICustomerRepository {
     }
 
     async establish(actor,personId,saleId,client) {
-        const result = await client.query(`INSERT INTO customers(tenant_id,person_id,name,established_by,
+        const result = await client.query(`INSERT INTO customers(tenant_id,person_id,established_by,
             established_branch_id,established_sale_id,established_at)
-            SELECT tenant_id,id,name,$3,$4,$5,clock_timestamp() FROM persons WHERE tenant_id=$1 AND id=$2
+            SELECT tenant_id,id,$3,$4,$5,clock_timestamp() FROM persons WHERE tenant_id=$1 AND id=$2
             RETURNING id`,[actor.tenantId,personId,actor.id,actor.branchId,saleId]);
         return result.rows[0].id;
     }
