@@ -2,6 +2,7 @@ import express from "express";
 import { employeeRouter } from "./employee/index.js";
 import { designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./organization-policies/index.js";
 import { notificationRouter } from './shared/notifications/index.js';
+import { inventoryRoutes } from "./inventory/inventory.module.js";
 import { vendorRoutes } from "./vendor/vendor.module.js";
 import { authRoutes, authenticate } from "./security/authentication/index.js";
 // import { authorize } from "./security/authorization/index.js"
@@ -45,6 +46,7 @@ app.use("/api/organization-policies/salary-policies", authenticate, salaryPolicy
 app.use("/api/organization-policies/manager-limits", authenticate, managerLimitRouter);
 app.use("/api/organization-policies/designations", authenticate, designationRouter);
 app.use("/api/notifications", authenticate, notificationRouter);
+app.use("/api/inventory", authenticate, inventoryRoutes);
 app.use("/api/vendors", authenticate,vendorRoutes); // tocken
 app.use("/api/auth", authRoutes);
 app.use("/api/tenant", authenticate,tenant);
