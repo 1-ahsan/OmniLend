@@ -44,12 +44,33 @@ import PublishBonusPolicy from "./application/usecases/bonus/PublishBonusPolicy.
 import ResetBonusPolicy from "./application/usecases/bonus/ResetBonusPolicy.js";
 import DiscontinueBonusPolicy from "./application/usecases/bonus/DiscontinueBonusPolicy.js";
 
+import ParticipationLimitService from "./application/services/ParticipationLimitService.js";
+import PostgresParticipationLimitRepository from "./infrastructure/repositories/PostgresParticipationLimitRepository.js";
+import GetParticipationLimits from "./application/usecases/participation/GetParticipationLimits.js";
+import ListParticipationLimits from "./application/usecases/participation/ListParticipationLimits.js";
+import PublishParticipationLimits from "./application/usecases/participation/PublishParticipationLimits.js";
+import ParticipationLimitController from "./presentation/controllers/ParticipationLimitController.js";
+import { createParticipationLimitRouter } from "./presentation/routers/participationLimitRouter.js";
+
 const bonuses = new PostgresBonusPolicyRepository(pool);
 const calendar = new PostgresCalendarRepository(pool);
 const policies = new PostgresPolicyRepository(pool);
 const repository = new PostgresDesignationRepository(pool);
 const unitOfWork = new PostgresUnitOfWork(pool);
 export const organizationPolicyService = new OrganizationPolicyService(repository, policies, calendar, bonuses);
+const participationRepository = new PostgresParticipationLimitRepository();
+export const participationLimitService = new ParticipationLimitService(participationRepository);
+const participationDependencies = {
+    repository: participationRepository, participation: participationLimitService,
+    designations: repository, service: organizationPolicyService, unitOfWork,
+    audit: auditLogService, notifications: notificationService
+};
+export const participationLimitRouter = createParticipationLimitRouter(new ParticipationLimitController({
+    get: new GetParticipationLimits(participationDependencies),
+    list: new ListParticipationLimits(participationDependencies),
+    publish: new PublishParticipationLimits(participationDependencies)
+}), authorize);
+
 const controller = new DesignationController({
     create: new CreateDesignation(repository, unitOfWork, auditLogService, notificationService),
     update: new UpdateDesignation(repository, unitOfWork, auditLogService, notificationService),

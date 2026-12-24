@@ -69,3 +69,7 @@ Success uses `{"success":true,"data":...}`. POST returns 201, other successes 20
   forbidden, 404 missing or hidden resource, 409 overlap, unsafe dates or capacity
   conflict, 422 salary violation and 500 unexpected failure. Never substitute system
   values on request failure. A capacity conflict requires explicit staffing or policy action.
+
+## Participation limits
+
+[Participation limits](PARTICIPATION_LIMITS_API.md) are tenant-wide. Only Owners can view or publish them. All draft writers are subject to enforcement.

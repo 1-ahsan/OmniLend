@@ -241,6 +241,12 @@ export default class PostgresBranchRepository extends IBranchRepository {
     }
 
 
+    async discardBranchDrafts(branchId, tenantId, client) {
+        const result = await client.query("DELETE FROM sale_drafts WHERE tenant_id=$1 AND branch_id=$2",
+            [tenantId, branchId]);
+        return result.rowCount;
+    }
+
     async softDelete(branchId, tenantId, client = this.pool) {
 
         const query = `
