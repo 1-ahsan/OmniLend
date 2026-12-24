@@ -40,7 +40,7 @@ app.use(cors({
         "http://127.0.0.1:4273"
     ],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"],
 }));
 
 app.use(express.json());
