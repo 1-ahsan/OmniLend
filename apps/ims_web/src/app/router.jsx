@@ -1,16 +1,69 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 
+import LoginPage from '../features/auth/pages/LoginPaje.jsx';
 import ReplacePasswordPage from '../features/auth/pages/ReplacePasswordPage.jsx';
 import ProfilePage from '../features/auth/pages/ProfilePage.jsx';
-import LoginPage from '../features/auth/pages/LoginPaje.jsx';
+import ApprovalsPage from '../features/approvals/pages/ApprovalsPage.jsx';
+import PlanApprovalsPage from '../features/product/pages/PlanApprovalsPage.jsx';
 import ManagerDashboard from '../features/dashboard/pages/ManagerDashboard.jsx';
 import DataOperatorDashboard from '../features/dashboard/pages/DataOperatorDashboard.jsx';
+import ProductAccess from '../features/product/components/ProductAccess.jsx';
 import ProductListPage from '../features/product/pages/ProductListPage.jsx';
 import AddProductPage from '../features/product/pages/AddProductPage.jsx';
 import EditProductPage from '../features/product/pages/EditProductPage.jsx';
 import ViewProductPage from '../features/product/pages/ViewProductPage.jsx';
 
+import VendorFormPage from '../features/vendor/pages/VendorFormPage.jsx';
+import VendorDetailsPage from '../features/vendor/pages/VendorDetailsPage.jsx';
+import VendorsPage from '../features/vendor/pages/VendorsPage.jsx';
+import NewPurchasePage from '../features/purchase/pages/NewPurchasePage.jsx';
+import PurchaseDetailsPage from '../features/purchase/pages/PurchaseDetailsPage.jsx';
+import PurchaseApprovalsPage from '../features/purchase/pages/PurchaseApprovalsPage.jsx';
+import PurchaseReviewPage from '../features/purchase/pages/PurchaseReviewPage.jsx';
+import PurchasesPage from '../features/purchase/pages/PurchasesPage.jsx';
+import RecordPaymentPage from '../features/vendorPayment/pages/RecordPaymentPage.jsx';
+import PaymentDetailsPage from '../features/vendorPayment/pages/PaymentDetailsPage.jsx';
+import VendorPaymentsPage from '../features/vendorPayment/pages/VendorPaymentsPage.jsx';
+import CreateReturnPage from '../features/purchaseReturn/pages/CreateReturnPage.jsx';
+import ReturnDetailsPage from '../features/purchaseReturn/pages/ReturnDetailsPage.jsx';
+import PurchaseReturnsPage from '../features/purchaseReturn/pages/PurchaseReturnsPage.jsx';
+import StockDetailsPage from '../features/inventory/pages/StockDetailsPage.jsx';
+import StockOverviewPage from '../features/inventory/pages/StockOverviewPage.jsx';
+import TransferRequestPage from '../features/stockTransfer/pages/TransferRequestPage.jsx';
+import TransferDetailsPage from '../features/stockTransfer/pages/TransferDetailsPage.jsx';
+import StockTransfersPage from '../features/stockTransfer/pages/StockTransfersPage.jsx';
+
 import ProtectedRoute from './ProtectedRoute';
+
+function moduleRoutes(base) {
+    return [
+        { path: `${base}/vendors`, element: <VendorsPage /> },
+        { path: `${base}/vendors/register`, element: base === '/manager' ? <VendorFormPage /> : <Navigate to={`${base}/vendors`} replace /> },
+        { path: `${base}/vendors/:id`, element: <VendorDetailsPage /> },
+        { path: `${base}/vendors/:id/edit`, element: base === '/manager' ? <VendorFormPage /> : <Navigate to={`${base}/vendors`} replace /> },
+        { path: `${base}/purchases`, element: <PurchasesPage /> },
+        { path: `${base}/purchases/new`, element: <NewPurchasePage /> },
+        { path: `${base}/purchases/:id/edit`, element: <NewPurchasePage /> },
+        { path: `${base}/purchases/:id`, element: <PurchaseDetailsPage /> },
+        { path: `${base}/vendor-payments/new`, element: <RecordPaymentPage /> },
+        { path: `${base}/vendor-payments/:id/edit`, element: <RecordPaymentPage /> },
+        { path: `${base}/vendor-payments/:id/allocate`, element: <RecordPaymentPage allocate /> },
+        { path: `${base}/vendor-payments/:id`, element: <PaymentDetailsPage /> },
+        { path: `${base}/vendor-payments`, element: <VendorPaymentsPage /> },
+        { path: `${base}/purchase-returns/new`, element: <CreateReturnPage /> },
+        { path: `${base}/purchase-returns/:id/edit`, element: <CreateReturnPage /> },
+        { path: `${base}/purchase-returns/:id`, element: <ReturnDetailsPage /> },
+        { path: `${base}/purchase-returns`, element: <PurchaseReturnsPage /> },
+        { path: `${base}/stock-overview`, element: <StockOverviewPage /> },
+        { path: `${base}/stock-overview/units/:unitId`, element: <StockDetailsPage /> },
+        { path: `${base}/stock-overview/:stockId`, element: <StockDetailsPage /> },
+        ...(base === '/manager' ? [
+            { path: `${base}/stock-transfers/new`, element: <TransferRequestPage /> },
+            { path: `${base}/stock-transfers/:id`, element: <TransferDetailsPage /> },
+            { path: `${base}/stock-transfers`, element: <StockTransfersPage /> },
+        ] : []),
+    ];
+}
 
 const router = createBrowserRouter([
     {
@@ -28,6 +81,7 @@ const router = createBrowserRouter([
             />
         ),
         children: [
+            ...moduleRoutes('/manager'),
             {
                 path: '/manager',
                 element: <ManagerDashboard />,
@@ -37,20 +91,60 @@ const router = createBrowserRouter([
                 element: <ProfilePage />,
             },
             {
+                path: '/manager/stock-transfer-approvals',
+                element: <StockTransfersPage approvals />,
+            },
+            {
+                path: '/manager/stock-transfer-approvals/:id',
+                element: <TransferDetailsPage approvals />,
+            },
+            {
+                path: '/manager/purchase-return-approvals',
+                element: <PurchaseReturnsPage approvals />,
+            },
+            {
+                path: '/manager/purchase-return-approvals/:id',
+                element: <ReturnDetailsPage approvals />,
+            },
+            {
+                path: '/manager/vendor-payment-approvals',
+                element: <VendorPaymentsPage approvals />,
+            },
+            {
+                path: '/manager/vendor-payment-approvals/:id',
+                element: <PaymentDetailsPage approvals />,
+            },
+            {
+                path: '/manager/purchase-approvals',
+                element: <PurchaseApprovalsPage />,
+            },
+            {
+                path: '/manager/purchase-approvals/:id',
+                element: <PurchaseReviewPage />,
+            },
+            {
+                path: '/manager/approvals',
+                element: <ApprovalsPage />,
+            },
+            {
+                path: '/manager/approvals/plans',
+                element: <PlanApprovalsPage />,
+            },
+            {
                 path: '/manager/products',
-                element: <ProductListPage />,
+                element: <ProductAccess required={['product:view']} page={ProductListPage} />,
             },
             {
                 path: '/manager/products/add',
-                element: <AddProductPage />,
+                element: <ProductAccess required={['product:create']} page={AddProductPage} />,
             },
             {
                 path: '/manager/products/:id',
-                element: <ViewProductPage />,
+                element: <ProductAccess required={['product:view']} page={ViewProductPage} />,
             },
             {
                 path: '/manager/products/:id/edit',
-                element: <EditProductPage />,
+                element: <ProductAccess required={['product:view', 'product:update']} page={EditProductPage} />,
             },
         ],
     },
@@ -61,6 +155,7 @@ const router = createBrowserRouter([
             />
         ),
         children: [
+            ...moduleRoutes('/data-operator'),
             {
                 path: '/data-operator',
                 element: <DataOperatorDashboard />,
@@ -71,19 +166,19 @@ const router = createBrowserRouter([
             },
             {
                 path: '/data-operator/products',
-                element: <ProductListPage />,
+                element: <ProductAccess required={['product:view']} page={ProductListPage} />,
             },
             {
                 path: '/data-operator/products/add',
-                element: <AddProductPage />,
+                element: <ProductAccess required={['product:create']} page={AddProductPage} />,
             },
             {
                 path: '/data-operator/products/:id',
-                element: <ViewProductPage />,
+                element: <ProductAccess required={['product:view']} page={ViewProductPage} />,
             },
             {
                 path: '/data-operator/products/:id/edit',
-                element: <EditProductPage />,
+                element: <ProductAccess required={['product:view', 'product:update']} page={EditProductPage} />,
             },
         ],
     },
