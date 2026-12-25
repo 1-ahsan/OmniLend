@@ -1,6 +1,6 @@
 import {IPurchaseReturnRepository} from "../domain/IPurchaseReturnRepository.js";
 import {check} from "../domain/purchase-return.js";
-import {readPage} from "../../vendor-ledger/infrastructure/postgres-vendor-ledger-repository.js";
+import {readPage} from "../../config/readPage.js";
 import {authenticationContext} from "../../security/authentication/infrastructure/authenticationContext.js";
 
 const columns=`r.id,r.branch_id AS "branchId",r.purchase_id AS "purchaseId",r.vendor_id AS "vendorId",

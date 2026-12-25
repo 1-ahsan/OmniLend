@@ -1,4 +1,4 @@
-import { readPage } from "./postgres-vendor-ledger-repository.js";
+import { readPage } from "../../config/readPage.js";
 import { IVendorPaymentRepository } from "../domain/IVendorPaymentRepository.js";
 import { check } from "../domain/vendor-payment.js";
 import { authenticationContext } from "../../security/authentication/infrastructure/authenticationContext.js";
