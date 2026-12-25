@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { ApprovalQueue } from '../utils/approvalQueue.js';
+import { useContext, useEffect, useState } from 'react';
 import InstallmentPlanForm from './InstallmentPlanForm.jsx';
 import installmentPlanService from '../services/installmentPlanService.js';
-import managerService from '../services/managerService.js';
+import { getSession } from '../../auth/utils/authSession.js';
 import DeletePlanDialog from './DeletePlanDialog.jsx';
 import PlanReviewDialog from './PlanReviewDialog.jsx';
 import { canDeletePlan, canEditPlan, canReviewPlan } from '../utils/planAccess.js';
@@ -15,7 +16,7 @@ function PlanTable({ plans, onView, canEdit, onEdit, canDelete, onDelete, canRev
                 <thead className="bg-gray-50 text-gray-600 border-b border-gray-200">
                     <tr>
                         <th className="px-5 py-3 font-medium">Plan Name</th>
-                        <th className="px-5 py-3 font-medium">Down Payment</th>
+                        <th className="px-5 py-3 font-medium">Base Amount</th>
                         <th className="px-5 py-3 font-medium">Monthly Installment</th>
                         <th className="px-5 py-3 font-medium">Number of Installments</th>
                         <th className="px-5 py-3 font-medium">Approval Status</th>
@@ -91,12 +92,11 @@ function PlanTable({ plans, onView, canEdit, onEdit, canDelete, onDelete, canRev
 }
 
 export default function InstallmentPlans({ productId, productName, isActive }) {
-    const user = JSON.parse(sessionStorage.getItem('user') || 'null');
+    const user = getSession()?.user;
+    const queue = useContext(ApprovalQueue);
     const canView = user?.permissions?.includes('installment-plan:view');
     const canCreate = user?.permissions?.includes('installment-plan:create') ?? true;
-    const managerId = user?.accountType === 'tenant_manager' ? user.employeeId : null;
-    const [managerBranchId, setManagerBranchId] = useState(null);
-    const [branchError, setBranchError] = useState('');
+    const managerBranchId = user?.accountType === 'tenant_manager' ? user.branchId : null;
     const [review, setReview] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [editingPlan, setEditingPlan] = useState(null);
@@ -127,33 +127,6 @@ export default function InstallmentPlans({ productId, productName, isActive }) {
         return () => { active = false; };
     }, [productId, canView, revision]);
 
-    const needsBranch = Boolean(managerId && plans?.length && canView !== false
-        && ['update', 'delete', 'approve', 'reject'].some(action =>
-            user.permissions?.includes(`installment-plan:${action}`) !== false
-        ));
-
-    useEffect(() => {
-        if (!needsBranch) return;
-
-        let active = true;
-        managerService.getManagerById(managerId)
-            .then(({ data }) => {
-                if (!data?.branch_id) throw new Error('Missing manager branch.');
-                if (active) {
-                    setManagerBranchId(data.branch_id);
-                    setBranchError('');
-                }
-            })
-            .catch(() => {
-                if (active) {
-                    setManagerBranchId(null);
-                    setBranchError('Unable to verify your branch for plan changes.');
-                }
-            });
-
-        return () => { active = false; };
-    }, [managerId, needsBranch]);
-
     function canEdit(plan) {
         return canEditPlan(user, plan, managerBranchId);
     }
@@ -163,7 +136,7 @@ export default function InstallmentPlans({ productId, productName, isActive }) {
     }
 
     function canReview(plan, action) {
-        return canReviewPlan(user, plan, managerBranchId, action);
+        return !(action === 'approve' && queue?.denied) && canReviewPlan(user, plan, managerBranchId, action);
     }
 
     function openReview(plan, action) {
@@ -176,6 +149,7 @@ export default function InstallmentPlans({ productId, productName, isActive }) {
         setActionError(message);
         setReview(null);
         setPlans(null);
+        queue?.refresh();
         setRevision(value => value + 1);
     }
 
@@ -189,6 +163,7 @@ export default function InstallmentPlans({ productId, productName, isActive }) {
         await installmentPlanService.deletePlan(deleteTarget.id);
         setNotice(`Plan "${deleteTarget.name}" deleted successfully.`);
         setDeleteTarget(null);
+        queue?.refresh();
         setRevision(value => value + 1);
     }
 
@@ -216,12 +191,14 @@ export default function InstallmentPlans({ productId, productName, isActive }) {
             ? message || 'The original plan was kept and a new pending plan was created.'
             : 'Plan updated and awaiting approval.');
         setEditingPlan(null);
+        queue?.refresh();
         setRevision(value => value + 1);
     }
 
     async function createPlan(payload) {
         await installmentPlanService.createPlan(productId, payload);
         setShowForm(false);
+        queue?.refresh();
         setRevision(value => value + 1);
     }
 
@@ -248,7 +225,6 @@ export default function InstallmentPlans({ productId, productName, isActive }) {
                     </button>
                 )}
             </div>
-            {branchError && <p role="alert" className="mb-3 text-sm text-red-600">{branchError}</p>}
             {actionError && <p role="alert" className="mb-3 text-sm text-red-600">{actionError}</p>}
             {notice && <p role="status" className="mb-3 text-sm text-green-700">{notice}</p>}
             {review && canReview(review.plan, review.action) && (
@@ -291,7 +267,11 @@ export default function InstallmentPlans({ productId, productName, isActive }) {
                 />
             )}
             {error ? (
-                <p role="alert" className="text-sm text-red-600">{error.message}</p>
+                <p role="alert" className="text-sm text-red-600">{error.message} <button type="button" className="text-blue-700" onClick={() => {
+                    setError(null);
+                    setPlans(null);
+                    setRevision(value => value + 1);
+                }}>Retry</button></p>
             ) : plans.length ? (
                 <PlanTable
                     plans={plans}

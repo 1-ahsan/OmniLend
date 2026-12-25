@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import installmentPlanService from '../services/installmentPlanService.js';
-import { parseAmount, formatTotal } from '../utils/planAmounts.js';
 import PlanDialog from './PlanDialog.jsx';
 import PlanStatus from './PlanStatus.jsx';
 
@@ -10,19 +9,14 @@ function formatDate(value) {
 }
 
 function PlanFields({ plan, productName }) {
-    const total = formatTotal(
-        parseAmount(String(plan.baseAmount)),
-        parseAmount(String(plan.monthlyInstallment)),
-        Number(plan.noOfInstallments)
-    );
     const fields = [
         ['Plan name', plan.name],
         ['Product name', productName],
-        ['Down payment', plan.baseAmount],
+        ['Base amount', plan.baseAmount],
         ['Monthly installment', plan.monthlyInstallment],
         ['Number of installments', plan.noOfInstallments],
-        ['Total payable', total || '—'],
         ['Approval status', <PlanStatus key="status" value={plan.approvalStatus} />],
+        ...(plan.createdByFullName ? [['Created by', plan.createdByFullName]] : []),
         ['Created', formatDate(plan.createdAt)],
         ['Last updated', formatDate(plan.updatedAt)],
     ];
@@ -33,9 +27,9 @@ function PlanFields({ plan, productName }) {
     }
 
     return (
-        <dl className="space-y-3 text-sm">
+        <dl className="grid grid-cols-1 gap-x-5 gap-y-2 text-sm sm:grid-cols-2">
             {fields.map(([label, value]) => (
-                <div key={label} className="grid grid-cols-2 gap-3">
+                <div key={label} className={label === 'Rejection reason' ? 'sm:col-span-2' : ''}>
                     <dt className="text-gray-500">{label}</dt>
                     <dd className="whitespace-pre-wrap wrap-anywhere text-gray-800">{value ?? '—'}</dd>
                 </div>
@@ -44,11 +38,12 @@ function PlanFields({ plan, productName }) {
     );
 }
 
-export default function InstallmentPlanDetails({ planId, productName, onClose }) {
+export default function InstallmentPlanDetails({ planId, productName, onClose, details }) {
     const [plan, setPlan] = useState(null);
     const [error, setError] = useState('');
 
     useEffect(() => {
+        if (details) return;
         let active = true;
         installmentPlanService.getPlanById(planId)
             .then(({ data }) => {
@@ -60,14 +55,14 @@ export default function InstallmentPlanDetails({ planId, productName, onClose })
             });
 
         return () => { active = false; };
-    }, [planId]);
+    }, [planId, details]);
 
     return (
         <PlanDialog title="Installment Plan Details" onCancel={onClose}>
             {error ? (
                 <p role="alert" className="text-sm text-red-600">{error}</p>
-            ) : plan ? (
-                <PlanFields plan={plan} productName={productName} />
+            ) : details || plan ? (
+                <PlanFields plan={details || plan} productName={productName} />
             ) : (
                 <p role="status" className="text-sm text-gray-500">Loading plan details...</p>
             )}

@@ -1,8 +1,9 @@
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import AppLayout from '../../../shared/layouts/AppLayout';
+import { canChangeProduct } from '../utils/productAccess.js';
 import productService from '../services/productService.js';
 
 export default function AddProductPage() {
@@ -10,6 +11,15 @@ export default function AddProductPage() {
 }
 
 export function ProductForm({ id }) {
+    if (!canChangeProduct(id ? 'update' : 'create')) {
+        return <AppLayout title="Products"><p role="alert">Product write permission unavailable.</p></AppLayout>;
+    }
+    return <Editor id={id} />;
+}
+
+function Editor({ id }) {
+    const original = useRef(null);
+    const [attempt, setAttempt] = useState(0);
     const navigate = useNavigate();
     const isEdit = Boolean(id);
     const title = isEdit ? 'Edit Product' : 'Add Product';
@@ -50,6 +60,7 @@ export function ProductForm({ id }) {
                 const { data } = await productService.getProductById(id);
                 if (cancelled) return;
 
+                original.current = data;
                 setFormData({
                     name: data.name ?? '',
                     company: data.company ?? '',
@@ -60,7 +71,7 @@ export function ProductForm({ id }) {
 
                 setAttributes(
                     Object.entries(data.modelAttributes ?? {}).map(
-                        ([key, value]) => ({ key, value: String(value) })
+                        ([key, value]) => ({ key, value: typeof value === 'string' ? value : JSON.stringify(value) })
                     )
                 );
             } catch (error) {
@@ -75,7 +86,7 @@ export function ProductForm({ id }) {
         return () => {
             cancelled = true;
         };
-    }, [id]);
+    }, [id, attempt]);
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
@@ -112,10 +123,8 @@ export function ProductForm({ id }) {
         if (loading) return;
         setError('');
 
-        if (!formData.name.trim() ||
-            !formData.company.trim() ||
-            !formData.model.trim()) {
-            setError('Product name, company and model are required.');
+        if (!formData.name.trim()) {
+            setError('Product name is required.');
             return;
         }
 
@@ -139,7 +148,9 @@ export function ProductForm({ id }) {
                 return;
             }
 
-            modelAttributes[key] = value;
+            const previous = original.current?.modelAttributes?.[key];
+            const displayed = typeof previous === 'string' ? previous : JSON.stringify(previous);
+            modelAttributes[key] = displayed === attribute.value ? previous : value;
         }
 
         const payload = {
@@ -154,7 +165,12 @@ export function ProductForm({ id }) {
             setLoading(true);
 
             if (isEdit) {
-                await productService.updateProduct(id, payload);
+                const changes = {};
+                for (const [key, value] of Object.entries(payload)) {
+                    const previous = original.current[key] ?? (key === 'modelAttributes' ? {} : '');
+                    if (JSON.stringify(value) !== JSON.stringify(previous)) changes[key] = value;
+                }
+                if (Object.keys(changes).length) await productService.updateProduct(id, changes);
             } else {
                 await productService.createProduct(payload);
             }
@@ -179,6 +195,7 @@ export function ProductForm({ id }) {
                 </button>
                 <p className={fetchError ? 'text-sm text-red-600' : 'text-sm text-gray-500'}>
                     {fetchError || 'Loading product...'}
+                    {fetchError && <button type="button" onClick={() => setAttempt(value => value + 1)}>Retry</button>}
                 </p>
             </AppLayout>
         );
@@ -186,7 +203,7 @@ export function ProductForm({ id }) {
 
     return (
         <AppLayout title={title}>
-            <div className="max-w-3xl space-y-5">
+            <div className="@container mx-auto max-w-7xl space-y-5">
 
                 <div>
                     <h1 className="text-xl font-semibold text-gray-800">
@@ -202,24 +219,26 @@ export function ProductForm({ id }) {
 
                 <form
                     onSubmit={handleSubmit}
-                    className="bg-white border border-gray-200 rounded-lg p-6 space-y-5"
+                    className="bg-white border border-gray-200 rounded-lg p-4 @xl:p-6 space-y-5"
                 >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-4">
                         {[
                             { name: 'name', label: 'Product Name' },
                             { name: 'company', label: 'Company' },
                             { name: 'model', label: 'Model' },
                         ].map((field) => (
                             <div key={field.name} className="space-y-1">
-                                <label className="text-sm font-medium text-gray-700">
-                                    {field.label}
+                                <label htmlFor={field.name} className="text-sm font-medium text-gray-700">
+                                    {field.label}{field.name === 'name' ? ' *' : ' (optional)'}
                                 </label>
 
                                 <input
+                                    id={field.name}
                                     name={field.name}
                                     value={formData[field.name]}
                                     onChange={handleChange}
-                                    required
+                                    required={field.name === 'name'}
+                                    maxLength={field.name === 'name' ? 180 : 120}
                                     className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                                 />
                             </div>
@@ -227,11 +246,12 @@ export function ProductForm({ id }) {
                     </div>
 
                     <div className="space-y-1">
-                        <label className="text-sm font-medium text-gray-700">
+                        <label htmlFor="description" className="text-sm font-medium text-gray-700">
                             Description
                         </label>
 
                         <textarea
+                            id="description"
                             name="description"
                             value={formData.description}
                             onChange={handleChange}
@@ -251,14 +271,10 @@ export function ProductForm({ id }) {
                         Active Product
                     </label>
 
-                    {isEdit && (
-                        <p className="text-xs text-amber-700">
-                            Active status changes cannot currently be saved by the server.
-                        </p>
-                    )}
 
-                    <div className="space-y-3">
-                        <div className="flex items-center justify-between">
+
+                    <div className="space-y-3 border-t border-gray-200 pt-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-gray-800">
                                 Model Attributes
                             </h3>
@@ -276,9 +292,10 @@ export function ProductForm({ id }) {
                         {attributes.map((attribute, index) => (
                             <div
                                 key={index}
-                                className="flex items-center gap-3"
+                                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 @xl:grid-cols-[1fr_1fr_auto] @xl:gap-3"
                             >
                                 <input
+                                    aria-label={`Attribute name ${index + 1}`}
                                     placeholder="Attribute name"
                                     value={attribute.key}
                                     onChange={(e) =>
@@ -292,6 +309,7 @@ export function ProductForm({ id }) {
                                 />
 
                                 <input
+                                    aria-label={`Attribute value ${index + 1}`}
                                     placeholder="Value"
                                     value={attribute.value}
                                     onChange={(e) =>
@@ -307,7 +325,7 @@ export function ProductForm({ id }) {
                                 <button
                                     type="button"
                                     onClick={() => removeAttribute(index)}
-                                    className="text-gray-400 hover:text-red-600"
+                                    className="col-start-2 row-start-1 row-span-2 rounded-md p-2.5 text-gray-500 hover:text-red-600 @xl:col-start-3 @xl:row-span-1"
                                     title="Remove attribute"
                                 >
                                     <Trash2 size={17} />
@@ -322,7 +340,7 @@ export function ProductForm({ id }) {
                         </p>
                     )}
 
-                    <div className="flex justify-end gap-3 pt-3 border-t border-gray-200">
+                    <div className="flex flex-wrap justify-end gap-3 pt-3 border-t border-gray-200">
                         <button
                             type="button"
                             onClick={returnToList}

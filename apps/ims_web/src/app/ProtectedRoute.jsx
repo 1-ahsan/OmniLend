@@ -1,36 +1,77 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { useLayoutEffect, useSyncExternalStore } from 'react';
+import { refreshPermissions } from '../services/api/apiClient.js';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import {
+    getSession, permissionState, invalidateSession, isCurrent, sessionRevision, sessionSnapshot, subscribeSession,
+} from '../features/auth/utils/authSession.js';
 
-// export default function ProtectedRoute({ allowedAccountTypes }) {
-//     const token = sessionStorage.getItem('accessToken');
-//     const user = JSON.parse(sessionStorage.getItem('user') || 'null');
+export default function ProtectedRoute({
+    allowedAccountTypes = [],
+    replacementOnly = false,
+    guestOnly = false,
+}) {
+    const revision = useSyncExternalStore(subscribeSession, sessionRevision);
+    const location = useLocation();
+    const session = getSession();
 
-//     if (!token || !user) {
-//         return <Navigate to="/login" replace />;
-//     }
+    useLayoutEffect(() => {
+        const snapshot = sessionSnapshot();
+        let timer;
 
-//     if (!allowedAccountTypes.includes(user.accountType)) {
-//         return <Navigate to="/login" replace />;
-//     }
+        function revalidate() {
+            clearTimeout(timer);
+            if (!isCurrent(snapshot)) return;
+            const current = getSession();
+            if (!current) {
+                if (snapshot.token !== null || snapshot.identity !== null) invalidateSession(snapshot);
+                return;
+            }
+            const remaining = current.expiresAt - Date.now();
+            timer = setTimeout(revalidate, Math.min(remaining, 2147483647));
+        }
 
-//     return <Outlet />;
-// }
+        function refresh() {
+            const current = getSession();
+            if (current && !current.restricted && document.visibilityState !== 'hidden') {
+                refreshPermissions().catch(() => {});
+            }
+        }
 
-export default function ProtectedRoute({ allowedAccountTypes }) {
-    const token = sessionStorage.getItem('accessToken');
-    const user = JSON.parse(sessionStorage.getItem('user') || 'null');
+        function resume(event) {
+            if (event.persisted || !isCurrent(snapshot)) {
+                window.location.reload();
+                return;
+            }
+            revalidate();
+            if (event.type !== 'pageshow') refresh();
+        }
 
-    console.log('Protected Route:', {
-        tokenExists: !!token,
-        user,
-        allowedAccountTypes,
-    });
+        revalidate();
+        const { permissions, error } = permissionState();
+        if (permissions === null && !error) refresh();
+        window.addEventListener('pageshow', resume);
+        window.addEventListener('focus', resume);
+        document.addEventListener('visibilitychange', resume);
+        return () => {
+            clearTimeout(timer);
+            window.removeEventListener('pageshow', resume);
+            window.removeEventListener('focus', resume);
+            document.removeEventListener('visibilitychange', resume);
+        };
+    }, [revision, location.key]);
 
-    if (!token || !user) {
-        return <Navigate to="/login" replace />;
+    if (guestOnly) {
+        return session ? <Navigate to={session.destination} replace /> : <Outlet />;
     }
 
-    if (!allowedAccountTypes.includes(user.accountType)) {
-        return <Navigate to="/login" replace />;
+    if (!session) return <Navigate to="/login" replace />;
+
+    if (session.restricted) {
+        return replacementOnly ? <Outlet /> : <Navigate to="/replace-password" replace />;
+    }
+
+    if (replacementOnly || !allowedAccountTypes.includes(session.user.accountType)) {
+        return <Navigate to={session.destination} replace />;
     }
 
     return <Outlet />;
