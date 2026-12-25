@@ -66,10 +66,7 @@ export class PersonService {
     async relationships(actor,id) {
         await this.authorize(actor,"person:view_relationships");
         await this.authorize(actor,"customer:view");
-        const view = await this.repository.allowed(actor,"guarantor:view");
-        const history = view && ["OWNER","MANAGER"].includes(actor.role)
-            && await this.repository.allowed(actor,"guarantor:history");
-        return this.getRelationships.execute(actor,uuid(id),{view,history});
+        return this.getRelationships.execute(actor,uuid(id));
     }
 
     async get(actor,id,options = {}) {
@@ -80,8 +77,8 @@ export class PersonService {
             const personId = uuid(id);
             if (options.sensitive) {
                 await this.authorize(actor,"person:view_sensitive",client);
-                const customer = await this.customers.find(actor.tenantId,{personId},client);
-                check(actor.role === "OWNER" || (actor.role === "MANAGER" && customer?.branchId === actor.branchId),
+                const branchId = await this.establishmentBranch(actor,personId,client);
+                check(actor.role === "OWNER" || (actor.role === "MANAGER" && branchId === actor.branchId),
                     403,"Sensitive profile unavailable");
             }
             return this.getPerson.execute(actor,personId,options.sensitive ? this.keys() : null,client);

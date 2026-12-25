@@ -1,8 +1,8 @@
 import { pool } from "../config/database.js";
 import { PostgresUnitOfWork } from "../config/PostgresUnitOfWork.js";
 import { auditLogService } from "../shared/audit-loging/index.js";
-import { PostgresGuarantorRepository } from "../guarantor/infrastructure/PostgresGuarantorRepository.js";
-import { PostgresCustomerRepository } from "../customer/infrastructure/PostgresCustomerRepository.js";
+import { createGuarantorRelationships } from "../guarantor/guarantor-relationships.js";
+import { customerRelationships } from "../customer/customer-relationships.js";
 import { PostgresPersonRepository } from "./infrastructure/PostgresPersonRepository.js";
 import { IdentityKeys } from "./infrastructure/IdentityKeys.js";
 import { PersonService } from "./application/services/PersonService.js";
@@ -33,12 +33,12 @@ import { AssertSaleApprovalEligible } from "./application/usecases/corrections/A
 
 const unitOfWork = new PostgresUnitOfWork(pool);
 const repository = new PostgresPersonRepository(pool);
-const customers = new PostgresCustomerRepository(pool);
+const guarantorRelationships = createGuarantorRelationships(repository.allowed.bind(repository));
 export const personService = new PersonService({
-    repository,customers,keys:() => new IdentityKeys(),unitOfWork,
+    repository,establishmentBranch:customerRelationships.establishmentBranch,keys:() => new IdentityKeys(),unitOfWork,
     resolvePerson:new ResolvePerson(repository,auditLogService),lookupPerson:new LookupPerson(repository),
     searchPersons:new SearchPersons(repository),getPerson:new GetPersonById(repository,auditLogService),
-    getRelationships:new GetPersonRelationships(repository,customers,new PostgresGuarantorRepository(pool))
+    getRelationships:new GetPersonRelationships(repository,customerRelationships.summary,guarantorRelationships.summary)
 });
 
 export const personCorrectionService = new PersonCorrectionService({
