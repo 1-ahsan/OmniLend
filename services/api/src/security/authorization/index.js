@@ -5,7 +5,7 @@ import { requirePermission } from "./presentation/Middlewares/RequirePermission.
 
 const roleRepository = new PostgresRoleRepository();
 
- const authorizationService =
+export const authorizationService =
     new AuthorizationService(roleRepository);
 
 

@@ -26,6 +26,10 @@ export class VendorPaymentService {
                 const repo=this.repository(client,actor);
                 if (operation!=="read") await repo.lockBranch(id);
                 await repo.authorize("vendor_payment:"+(access==="read"?"view":access));
+                if (operation==="read" && !id && filters?.actionable==="true") {
+                    check(roles[actor.role].includes("approve"),403,"Approval access denied");
+                    await repo.authorize("vendor_payment:approve");
+                }
                 if (operation==="read") return this.read.execute({repo,actor,id,filters,history});
                 const old=id?await repo.find(id,true):null;
                 if (old) {

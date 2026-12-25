@@ -81,6 +81,14 @@ test("branch pending installment plans", async t => {
     await request(tokens.generateAccessToken({ ...manager, iat: 1 }),401);
     assert.deepEqual(await request(), { totalPending: 0, plans: [] });
 
+    const badge = pending + "?actionable=true&limit=1";
+    const page = n => request(token,200,badge + "&page=" + n);
+    assert.deepEqual((await page(1)).pagination,{page:1,limit:1,total:0,totalPages:0});
+    for (const actor of [operator,owner]) await request(tokens.generateAccessToken(actor),403,badge);
+    for (const query of ["page=0","limit=101","page=1.5","actionable=yes","limit=1&limit=2"]) {
+        await request(token,400,pending + "?" + query);
+    }
+
     async function seed(user, branchId, name) {
         const product = randomUUID(), id = randomUUID();
         await pool.query(`INSERT INTO products(id,tenant_id,name,company,model)
@@ -94,6 +102,15 @@ test("branch pending installment plans", async t => {
     await seed(operator, second, "Other branch");
     const first = await seed(operator, branch, "First");
     const next = await seed(operator, branch, "Next");
+    for (const n of [1,2,3,1]) {
+        const result = await page(n);
+        assert.deepEqual(result.pagination,{page:n,limit:1,total:2,totalPages:2});
+        assert.equal(result.totalPending,2);
+        assert.deepEqual(result.plans.map(p=>p.id),[first.id,next.id].slice(n-1,n));
+    }
+    assert.deepEqual((await request(token,200,pending+"?page=1")).pagination,
+        {page:1,limit:20,total:2,totalPages:1});
+    assert.deepEqual(await request(token,200,pending+"?actionable=true"),await request());
     const queue = await request(token,200,pending + "?tenantId=" + other + "&branchId=" + second);
     assert.equal(queue.totalPending,2);
     assert.deepEqual(queue.plans.map(p => p.id), [first.id,next.id]);
@@ -107,6 +124,7 @@ test("branch pending installment plans", async t => {
     });
     const item = "/installment-plans/" + first.id;
     await request(token,200,item + "/reject","PATCH",{ rejectionReason: "Revise" });
+    assert.equal((await page(1)).pagination.total,1);
     assert.equal((await request()).totalPending,1);
     await request(tokens.generateAccessToken(operator),200,item,"PUT",{
         name: "Revised", baseAmount: 1200, monthlyInstallment: 100, noOfInstallments: 12
@@ -116,6 +134,7 @@ test("branch pending installment plans", async t => {
     assert.ok(revised.plans[1].updatedAt > plan.createdAt);
     await request(token,200,item + "/approve","PATCH");
     assert.equal((await request()).totalPending,1);
+    assert.equal((await page(1)).pagination.total,1);
     const list = await request(token,200,"/product/" + first.product + "/installment-plans");
     assert.equal(list[0].approvalStatus,"approved");
 
@@ -129,11 +148,16 @@ test("branch pending installment plans", async t => {
     }
     await permissions("view","approve");
     await request();
+    await request(token,200,badge);
+    await permissions("approve");
+    await request(token,403,badge);
     await permissions("approve","reject");
     await request(token,403);
     await permissions("view");
     await request(token,403);
+    await request(token,403,badge);
     await permissions("view","reject");
+    await request(token,403,badge);
     await request();
     await pool.query(`UPDATE users SET must_change_password=true,
         temporary_password_expires_at=NOW()+interval '1 hour' WHERE id=$1`, [manager.id]);

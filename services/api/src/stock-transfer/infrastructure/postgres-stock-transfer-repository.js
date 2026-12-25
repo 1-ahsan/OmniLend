@@ -130,10 +130,23 @@ export class PostgresStockTransferRepository extends IStockTransferRepository {
             [doc.sourceBranchId,doc.destinationBranchId]);
     }
 
-    async page(operation,doc,{page,limit,q="",status}) {
+    async page(operation,doc,{page,limit,q="",status,direction="all",actionable=false}) {
         const queries={
-            read:[`SELECT ${columns} FROM stock_transfers WHERE ${scope} AND ($3::text IS NULL OR status=$3)
-                ORDER BY requested_at DESC,id`,this.branch,status],
+            read:[`SELECT ${columns} FROM stock_transfers t WHERE ${scope} AND ($3::text IS NULL OR status=$3)
+                AND ($4='all' OR ($4='incoming' AND destination_branch_id=$2)
+                    OR ($4='outgoing' AND source_branch_id=$2))
+                AND (NOT $5::boolean OR (status='pending_approval' AND source_branch_id=$2 AND requested_by<>$6
+                    AND EXISTS(SELECT FROM branches b WHERE b.tenant_id=t.tenant_id AND b.id=t.source_branch_id
+                        AND b.status='active' AND b.deleted_at IS NULL)
+                    AND EXISTS(SELECT FROM branches b WHERE b.tenant_id=t.tenant_id AND b.id=t.destination_branch_id
+                        AND b.status='active' AND b.deleted_at IS NULL)))
+                AND ($7='' OR strpos(lower(transfer_number),lower($7))>0
+                    OR EXISTS(SELECT FROM branches b WHERE b.tenant_id=t.tenant_id
+                        AND b.id IN (t.source_branch_id,t.destination_branch_id) AND strpos(lower(b.branch_name),lower($7))>0)
+                    OR EXISTS(SELECT FROM stock_transfer_items i JOIN products p
+                        ON p.tenant_id=i.tenant_id AND p.id=i.product_id
+                        WHERE i.tenant_id=t.tenant_id AND i.stock_transfer_id=t.id AND strpos(lower(p.name),lower($7))>0))
+                ORDER BY requested_at DESC,id`,this.branch,status,direction,actionable,this.actor.id,q],
             sources:["SELECT id,branch_name AS name FROM branches WHERE tenant_id=$1 AND id<>$2 AND status='active' AND deleted_at IS NULL ORDER BY branch_name,id",this.branch],
             history:[`SELECT version,actor_user_id AS "actorId",previous_status AS "previousStatus",new_status AS "newStatus",
                 metadata,created_at AS "createdAt" FROM stock_transfer_events WHERE tenant_id=$1 AND stock_transfer_id=$2 ORDER BY version`,doc?.id],

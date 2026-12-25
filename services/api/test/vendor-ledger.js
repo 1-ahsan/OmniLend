@@ -70,6 +70,8 @@ export async function ledgerTests(t,{api,row,pool,tenant,branch,second,manager,o
         const a=await create("ledger-a",manager), b=await create("ledger-b",manager);
         const body=input("0.25",[item(a,"0.10"),item(b,"0.03")]);
         const pending=await pay(body,operator);
+        const badge=async()=> (await api(manager,path+"?actionable=true&limit=1")).pagination.total;
+        assert.equal(await badge(),1);
         assert.equal(await count(pending.id),0);
         await api(operator,vendor+"ledger","GET",undefined,403);
         await api(operator,vendor+"balance","GET",undefined,403);
@@ -79,11 +81,14 @@ export async function ledgerTests(t,{api,row,pool,tenant,branch,second,manager,o
         await api(manager,vendor+"ledger?branchId="+second,"GET",undefined,403);
         await act(operator,pending,"approve",{},403);
         const rejected=(await act(manager,pending,"reject",{reason:"Verify"})).data;
+        assert.equal(await badge(),0);
         assert.equal(await count(rejected.id),0);
         const edited=(await api(operator,path+"/"+pending.id,"PATCH",{version:2,reason:"Checked",notes:"Verified"})).data;
         assert.ok(await row("SELECT FROM notifications WHERE entity_id=$1 AND recipient_user_id=$2 AND type='vendor_payment.updated'",[pending.id,owner.id]));
         const submitted=(await act(operator,edited,"submit")).data;
+        assert.equal(await badge(),1);
         const approved=(await act(manager,submitted,"approve")).data;
+        assert.equal(await badge(),0);
         assert.equal(approved.availableAdvance,"0.12");
         assert.equal(approved.allocatedAmount,"0.13");
         const applied=(await act(manager,approved,"allocations",{allocations:[item(b,"0.07")]})).data;

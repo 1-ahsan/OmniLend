@@ -12,7 +12,7 @@ export class ReadPurchases {
             if (!history) return purchase;
         }
         fields(filters,history ? ["page","limit"] :
-            ["page","limit","q","status","productId","vendorId","branchId","fromDate","toDate"]);
+            ["page","limit","q","actionable","status","productId","vendorId","branchId","fromDate","toDate"]);
         const {q="",status,fromDate,toDate}=filters;
         for (const key of ["productId","vendorId","branchId"]) if (key in filters) uuid(filters[key]);
         if (filters.branchId && actor.role!=="OWNER") check(uuid(filters.branchId)===actor.branchId,403,"Branch denied");
@@ -24,6 +24,14 @@ export class ReadPurchases {
         check(!fromDate || !toDate || fromDate<=toDate,400,"Invalid date range");
         const page=positive(filters.page ?? "1",2147483647);
         const limit=positive(filters.limit ?? "20",100);
+        const {actionable="false"}=filters;
+        check(["true","false"].includes(actionable),400,"Invalid actionable filter");
+        if (actionable==="true") {
+            if (filters.status && filters.status!=="pending_approval") {
+                return {data:[],pagination:{page,limit,total:0,totalPages:0}};
+            }
+            filters={...filters,status:"pending_approval"};
+        }
         const {data,total}=await repo.list({...filters,q:q.trim(),limit,offset:(page-1)*limit},id);
         return {data,pagination:{page,limit,total,totalPages:Math.ceil(total/limit)}};
     }

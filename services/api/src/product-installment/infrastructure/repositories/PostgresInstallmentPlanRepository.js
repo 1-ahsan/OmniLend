@@ -46,20 +46,26 @@ export default class PostgresInstallmentPlanRepository extends IInstallmentPlanR
         return { ...actor, branchId: branch.rows[0]?.id };
     }
 
-    async listPending(actor, client) {
+    async listPending(actor, client, pagination) {
+        const offset = pagination ? (pagination.page - 1) * pagination.limit : 0;
         const { rows } = await client.query(`
-            SELECT i.id, i.name, i.product_id, p.name AS product_name,
+            WITH pending AS (
+                SELECT i.*, p.name AS product_name FROM installment_plans i
+                JOIN products p ON p.tenant_id = i.tenant_id AND p.id = i.product_id
+                WHERE i.tenant_id = $1 AND i.created_branch_id = $2 AND i.approval_status = 'pending'
+            ), page AS (
+                SELECT * FROM pending ORDER BY updated_at, id LIMIT $3 OFFSET $4
+            )
+            SELECT counts.total, i.id, i.name, i.product_id, i.product_name,
                    i.base_amount, i.monthly_installment, i.no_of_installments,
                    i.approval_status, i.created_by_user_id, e.name AS created_by_full_name,
                    i.created_at, i.updated_at
-            FROM installment_plans i
-            JOIN products p ON p.tenant_id = i.tenant_id AND p.id = i.product_id
+            FROM (SELECT count(*)::int AS total FROM pending) counts
+            LEFT JOIN page i ON true
             LEFT JOIN users u ON u.tenant_id = i.tenant_id AND u.id = i.created_by_user_id
             LEFT JOIN employees e ON e.tenant_id = u.tenant_id AND e.id = u.employee_id
-            WHERE i.tenant_id = $1 AND i.created_branch_id = $2
-              AND i.approval_status = 'pending'
-            ORDER BY i.updated_at ASC, i.id ASC`, [actor.tenantId, actor.branchId]);
-        return rows.map(mapPlan);
+            ORDER BY i.updated_at ASC, i.id ASC`, [actor.tenantId, actor.branchId, pagination?.limit, offset]);
+        return { totalPending: rows[0].total, plans: rows.filter(row => row.id).map(({ total, ...plan }) => mapPlan(plan)) };
     }
 
     async list(productId, actor, client) {
