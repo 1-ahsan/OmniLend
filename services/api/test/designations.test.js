@@ -27,9 +27,9 @@ test("designation integration", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|033|034)_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|018|019|020|021|022|023|024|025|026|027|028|029|030|031)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|018|019|020|021|022|023|024|025|026|027|028|029|030|031|032|033|034)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -148,7 +148,7 @@ test("designation integration", async t => {
         assert.deepEqual(await counts(), before);
     });
     await t.test("rollback migration 018 only", async () => {
-        await runner({ ...migration, direction: "down", count: 14 });
+        await runner({ ...migration, direction: "down", count: 15 });
         assert.equal((await pool.query("SELECT to_regclass('employee_designations') AS d")).rows[0].d, null);
     });
 });

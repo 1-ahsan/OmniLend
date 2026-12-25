@@ -1,10 +1,13 @@
 import { Router } from "express";
+import { authorize } from "../../security/authorization/index.js";
 
 export function createVendorRoutes(controller) {
-  const router = Router();
-
-  router.post("/", controller.create);
-  router.get("/", controller.search);
-
-  return router;
+    const router = Router();
+    router.post("/", authorize("vendor:create"), controller.create);
+    router.get("/", authorize("vendor:view"), controller.search);
+    router.get("/:id", authorize("vendor:view"), controller.get);
+    router.put("/:id", authorize("vendor:update"), controller.update);
+    router.patch("/:id/deactivate", authorize("vendor:deactivate"), controller.status(false));
+    router.patch("/:id/reactivate", authorize("vendor:reactivate"), controller.status(true));
+    return router;
 }

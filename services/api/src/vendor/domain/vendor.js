@@ -1,50 +1,49 @@
-export function validateVendor(input) {
-  const name =
-    typeof input.name === "string" ? input.name.trim() : "";
+export function check(condition, statusCode, message) {
+    if (!condition) throw Object.assign(new Error(message), { statusCode });
+}
 
-  if (!name) {
-    const error = new Error("Vendor name is required.");
-    error.statusCode = 400;
-    throw error;
-  }
+export function validateId(id) {
+    check(typeof id === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id),
+        400, "Invalid vendor ID");
+}
 
-  if (name.length > 60) {
-    const error = new Error("Vendor name must be 150 characters or fewer.");
-    error.statusCode = 400;
-    throw error;
-  }
+const limits = {
+    name: 150, contactPerson: 150, phone: 30, address: 500,
+    alternatePhone: 30, email: 255, city: 100, cnicNtn: 30, notes: 2000
+};
+const required = ["name", "contactPerson", "phone", "address"];
 
-  const phone =
-    typeof input.phone === "string" ? input.phone.trim() : "";
+export function cleanText(value, limit, field) {
+    check(typeof value === "string" && value.isWellFormed() && !value.includes("\0")
+        && [...value.trim()].length <= limit, 400, "Invalid " + field);
+    return value.trim();
+}
 
-  const email =
-    typeof input.email === "string" ? input.email.trim() : "";
-
-  const address =
-    typeof input.address === "string" ? input.address.trim() : "";
-
-  if (phone.length > 20) {
-    const error = new Error("Phone must be 30 characters or fewer.");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  if (email.length > 50) {
-    const error = new Error("Email must be 255 characters or fewer.");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    const error = new Error("Please provide a valid email address.");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  return {
-    name,
-    phone: phone || null,
-    email: email || null,
-    address: address || null,
-  };
+export function validateVendor(input, partial = false) {
+    check(input && typeof input === "object" && !Array.isArray(input) && Object.keys(input).length,
+        400, "Vendor fields required");
+    const data = {};
+    for (const [field, raw] of Object.entries(input)) {
+        check(Object.hasOwn(limits, field), 400, "Unknown or protected vendor field");
+        let value = raw === null ? null : cleanText(raw, limits[field], field);
+        if (required.includes(field)) check(value, 400, field + " is required");
+        if (value && ["phone", "alternatePhone"].includes(field)) {
+            check(/^\+?\d+(?:[ -]\d+)*$/.test(value), 400, "Invalid phone");
+            value = value.replace(/[ -]/g, "");
+            check(/^\+?\d{10,15}$/.test(value), 400, "Invalid phone length");
+        }
+        if (value && field === "email") {
+            check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), 400, "Invalid email");
+            value = value.toLowerCase();
+        }
+        if (value && field === "cnicNtn") {
+            value = value.replace(/[ -]/g, "");
+            check(/^(?:\d{7,8}|\d{13})$/.test(value), 400, "Invalid CNIC/NTN");
+        }
+        data[field] = value || null;
+    }
+    if (!partial) {
+        for (const field of required) check(data[field], 400, field + " is required");
+    }
+    return data;
 }
