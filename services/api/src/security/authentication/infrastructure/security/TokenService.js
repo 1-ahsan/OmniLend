@@ -16,7 +16,8 @@ export class TokenService {
       token_version: user.tokenVersion, purpose: user.mustChangePassword ? "replace_password" : "access"
     });
     return { accessToken, mustChangePassword: user.mustChangePassword,
-      user: { ...user.identity(), email: user.email } };
+      user: { ...user.identity(), email: user.email,
+        fullName: user.fullName, designation: user.designation } };
   }
 
   generateAccessToken(payload) {
