@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { TokenService } from "../src/security/authentication/infrastructure/security/TokenService.js";
+import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
 import { runner } from "node-pg-migrate";
 
 test("attendance defaults", async t => {
@@ -36,7 +36,7 @@ test("attendance defaults", async t => {
     await addTenant(tenant);
     await runner({ ...migration, direction: "up" });
     await addTenant(other);
-    const { organizationPolicyService: policy } = await import("../src/organization-policies/index.js");
+    const { organizationPolicyService: policy } = await import("../src/modules/organization-policies/index.js");
     const { default: app } = await import("../src/app.js");
     server = app.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -197,7 +197,7 @@ test("attendance defaults", async t => {
         assert.ok(applicable.some(row=>row.id===bonus.id));
         assert.equal((await api(outsider,bonuses+"/applicable/"+custom.id+"?at="+today)).length,0);
         const {makeDue} = await import("./transferFixture.js");
-        const {transferProcessor} = await import("../src/employee/index.js");
+        const {transferProcessor} = await import("../src/modules/organization-management/employee/index.js");
         await makeDue(pool);
         assert.deepEqual((await transferProcessor.runOnce()).map(r=>r.status),["completed","completed"]);
     });

@@ -6,9 +6,9 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import pg from "pg";
 import { readPage } from "../src/config/readPage.js";
-import { PostgresVendorLedgerRepository } from "../src/vendor-ledger/infrastructure/postgres-vendor-ledger-repository.js";
-import { PostgresVendorPaymentRepository } from "../src/vendor-ledger/infrastructure/postgres-vendor-payment-repository.js";
-import { PostgresPurchaseReturnRepository } from "../src/purchase-return/infrastructure/postgres-purchase-return-repository.js";
+import { PostgresVendorLedgerRepository } from "../src/modules/procurement/vendor-ledger/infrastructure/postgres-vendor-ledger-repository.js";
+import { PostgresVendorPaymentRepository } from "../src/modules/procurement/vendor-ledger/infrastructure/postgres-vendor-payment-repository.js";
+import { PostgresPurchaseReturnRepository } from "../src/modules/procurement/purchase-return/infrastructure/postgres-purchase-return-repository.js";
 
 async function capturePages() {
     const calls = [];
@@ -94,7 +94,7 @@ test("readPage has a single dependency-free implementation and three direct cons
             definitions.push(file);
             assert.doesNotMatch(source, /\bimport\b/);
         } else if (/\breadPage\(/.test(source)) {
-            assert.match(source, /from ["']\.\.\/\.\.\/config\/readPage\.js["']/);
+            assert.match(source, /from ["']\.\.\/\.\.\/\.\.\/\.\.\/config\/readPage\.js["']/);
             consumers.push(file);
         }
     }

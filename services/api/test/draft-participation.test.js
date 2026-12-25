@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { DraftParticipation } from "../src/sale-draft/application/DraftParticipation.js";
-import { PostgresSaleDraftRepository } from "../src/sale-draft/infrastructure/PostgresSaleDraftRepository.js";
+import { DraftParticipation } from "../src/modules/sales/sale-draft/application/DraftParticipation.js";
+import { PostgresSaleDraftRepository } from "../src/modules/sales/sale-draft/infrastructure/PostgresSaleDraftRepository.js";
 
 const actor = { tenantId: "tenant-a", branchId: "branch-a", role: "MANAGER" };
 const buyer = { position: 0, lookup: Buffer.alloc(32, 1) };
@@ -14,7 +14,7 @@ const limits = (customer = null, guarantor = null, combined = null) => ({
 });
 
 test("Organization Policies has no draft participant SQL", () => {
-    const root = fileURLToPath(new URL("../src/organization-policies/", import.meta.url));
+    const root = fileURLToPath(new URL("../src/modules/organization-policies/", import.meta.url));
     for (const file of readdirSync(root, { recursive: true })) {
         if (file.endsWith(".js")) assert.doesNotMatch(readFileSync(join(root, file), "utf8"), /sale_draft_participants/i, file);
     }

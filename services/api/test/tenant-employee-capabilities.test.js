@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { lockTenantForUpdate } from "../src/tenant/index.js";
-import { ownerRecipientIds } from "../src/employee/index.js";
-import { PostgresTenantRepository } from "../src/tenant/infrastructure/repositories/PostgresTenantRepository.js";
-import PostgresEmployeeRepository from "../src/employee/infrastructure/repositories/PostgresEmployeeRepository.js";
-import { vendorService } from "../src/vendor/vendor.module.js";
-import "../src/branch&manager/index.js";
+import { lockTenantForUpdate } from "../src/modules/organization-management/tenant/index.js";
+import { ownerRecipientIds } from "../src/modules/organization-management/employee/index.js";
+import { PostgresTenantRepository } from "../src/modules/organization-management/tenant/infrastructure/repositories/PostgresTenantRepository.js";
+import PostgresEmployeeRepository from "../src/modules/organization-management/employee/infrastructure/repositories/PostgresEmployeeRepository.js";
+import { vendorService } from "../src/modules/procurement/vendor/vendor.module.js";
+import "../src/modules/organization-management/index.js";
 
 test("tenant and owner capabilities reject missing, pooled, idle and failed clients before querying", async t => {
     const query = t.mock.fn();
@@ -59,10 +59,10 @@ test("tenant and owner capabilities propagate the original database failure", as
 test("Branch and Vendor import restricted capabilities without foreign repository construction", () => {
     assert.equal(vendorService.lockTenantForUpdate, lockTenantForUpdate);
     assert.equal("tenants" in vendorService, false);
-    for (const path of ["branch&manager/index.js", "vendor/vendor.module.js"]) {
+    for (const path of ["modules/organization-management/index.js", "modules/procurement/vendor/vendor.module.js"]) {
         const source = readFileSync(new URL("../src/" + path, import.meta.url), "utf8");
         assert.doesNotMatch(source, /Postgres(?:Tenant|Employee)Repository|(?:tenant|employee)\/infrastructure/);
         assert.match(source, /import \{ lockTenantForUpdate \} from/);
-        if (path.startsWith("branch")) assert.match(source, /import \{ employeeOperations, ownerRecipientIds \} from/);
+        if (path === "modules/organization-management/index.js") assert.match(source, /import \{ employeeOperations, ownerRecipientIds \} from/);
     }
 });

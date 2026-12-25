@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
-import { PersonService } from "../src/person/application/services/PersonService.js";
-import { SaleDraftService } from "../src/sale-draft/application/SaleDraftService.js";
-import { DraftParticipants } from "../src/sale-draft/application/DraftParticipants.js";
+import { PersonService } from "../src/modules/identity/person/application/services/PersonService.js";
+import { SaleDraftService } from "../src/modules/sales/sale-draft/application/SaleDraftService.js";
+import { DraftParticipants } from "../src/modules/sales/sale-draft/application/DraftParticipants.js";
 
 const actor = { role:"MANAGER", tenantId:randomUUID(), branchId:randomUUID(), employeeId:randomUUID() };
 const owner = { tenantId:actor.tenantId, role:"OWNER" };
@@ -56,7 +56,7 @@ function fixture() {
 }
 
 test("Sales injects only draft identity access and never constructs a Person repository", async () => {
-    const root = new URL("../src/sale-draft/", import.meta.url);
+    const root = new URL("../src/modules/sales/sale-draft/", import.meta.url);
     for (const file of readdirSync(root, {recursive:true}).filter(name => name.endsWith(".js"))) {
         assert.doesNotMatch(readFileSync(new URL(file, root), "utf8"), /PersonRepository|personService\.repository/);
     }

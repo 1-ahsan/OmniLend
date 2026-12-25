@@ -2,7 +2,7 @@ import { waitForBlock } from "./purchase-concurrency.js";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { runner } from "node-pg-migrate";
-import { TokenService } from "../src/security/authentication/infrastructure/security/TokenService.js";
+import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
 
 export async function draftTests(t,{pool,row,migration,base,manager,peer,owner,outsider,foreign,operators,input,first}) {
     const [creator,colleague] = operators;

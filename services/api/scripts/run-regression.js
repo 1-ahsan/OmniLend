@@ -131,7 +131,7 @@ async function main() {
     requireSafe(tests.length, "No regression entry points found");
     const ctl = process.env.PATH.split(":").map(dir => resolve(dir, "pg_ctl")).find(existsSync);
     process.env.REGRESSION_CTL = ctl;
-    // Keep fixture sockets short while preserving ../database/migrations and src/employee/worker.js.
+    // Keep fixture sockets short while preserving ../database/migrations and src/modules/organization-management/employee/worker.js.
     const root = mkdtempSync(resolve(api, "../..") + "/.");
     const cwd = join(root, "a");
     let group;

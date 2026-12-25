@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { runner } from "node-pg-migrate";
-import { TokenService } from "../src/security/authentication/infrastructure/security/TokenService.js";
+import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
 import { participationRaces } from "./participation-concurrency.js";
-import { validLimit } from "../src/organization-policies/domain/entities/ParticipationLimit.js";
+import { validLimit } from "../src/modules/organization-policies/domain/entities/ParticipationLimit.js";
 
 export async function participationTests(t, fixture) {
     const { pool,row,migration,base,owner,outsider,manager,peer,foreign,operators,tenant,first,input,uow } = fixture;
-    const { assertApprovalAllowed } = await import("../src/sale-draft/sale-draft.module.js");
+    const { assertApprovalAllowed } = await import("../src/modules/sales/sale-draft/sale-draft.module.js");
     const policy = "/organization-policies/participation-limits";
     const drafts = "/sale-drafts";
     const limits = (maxCustomerParticipation=null,maxGuarantorParticipation=null,maxCombinedParticipation=null) =>
