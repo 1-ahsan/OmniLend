@@ -1,6 +1,8 @@
 
 import { ENV } from '../../config/env';
 
+import { sessionSnapshot, checkRequest, invalidateSession, getSession, isCurrent, setPermissions } from '../../features/auth/utils/authSession.js';
+
 const apiRequest = async (endpoint, options = {}) => {
     const {
         method = 'GET',
@@ -9,7 +11,9 @@ const apiRequest = async (endpoint, options = {}) => {
         auth = true,
     } = options;
 
-    const token = sessionStorage.getItem('accessToken');
+    const snapshot = sessionSnapshot();
+    checkRequest(snapshot, auth);
+    const token = snapshot.token;
 
     const requestHeaders = {
         ...headers,
@@ -39,11 +43,41 @@ const apiRequest = async (endpoint, options = {}) => {
             }
         );
 
-        const result = await response.json();
+        if (auth && response.status === 401) {
+            if (method === 'POST' && endpoint === '/auth/change-password') {
+                const body = await response.json().catch(() => null);
+                checkRequest(snapshot, true);
+                // The backend also uses this message for a concurrent credential change.
+                if (body?.message === 'Invalid credentials') {
+                    throw Object.assign(new Error('Check your current password and try again.'), {
+                        status: 401,
+                        code: 'CURRENT_PASSWORD',
+                    });
+                }
+            }
+            invalidateSession(snapshot);
+            throw Object.assign(new Error('Session expired.'), { status: 401 });
+        }
 
-        if (!response.ok || result.success === false) {
+        let result;
+        try {
+            result = await response.json();
+        } catch {
+            const error = new Error('Unexpected server response. Please try again.');
+            error.status = response.status;
+            throw error;
+        }
+
+        checkRequest(snapshot, auth);
+        if (auth && response.status === 403 && result?.message === 'Invalid token purpose.') {
+            invalidateSession(snapshot);
+        } else if (auth && response.status === 403 && !endpoint.startsWith('/auth/')) {
+            refreshPermissions().catch(() => {});
+        }
+
+        if (!response.ok || result?.success === false) {
             const error = new Error(
-                result.message || 'Something went wrong.'
+                result?.message || 'Something went wrong.'
             );
             error.status = response.status;
             throw error;
@@ -61,5 +95,30 @@ const apiRequest = async (endpoint, options = {}) => {
         throw error;
     }
 };
+
+let profileRequest;
+
+export function refreshPermissions() {
+    const session = getSession();
+    if (!session || session.restricted) return Promise.reject(new Error('Normal access required.'));
+    if (profileRequest && isCurrent(profileRequest.snapshot)) return profileRequest.promise;
+
+    const snapshot = sessionSnapshot();
+    const promise = apiRequest('/auth/me').then(response => {
+        checkRequest(snapshot, true);
+        if (response.success !== true || !response.data?.email || !Array.isArray(response.data.permissions)) {
+            throw new Error('Invalid profile response.');
+        }
+        setPermissions(snapshot, response.data.permissions);
+        return response.data;
+    }).catch(error => {
+        setPermissions(snapshot, null, error.message);
+        throw error;
+    }).finally(() => {
+        if (profileRequest?.snapshot === snapshot) profileRequest = null;
+    });
+    profileRequest = { snapshot, promise };
+    return promise;
+}
 
 export default apiRequest;

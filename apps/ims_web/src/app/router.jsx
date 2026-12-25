@@ -1,5 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 
+import ReplacePasswordPage from '../features/auth/pages/ReplacePasswordPage.jsx';
+import ProfilePage from '../features/auth/pages/ProfilePage.jsx';
 import LoginPage from '../features/auth/pages/LoginPaje.jsx';
 import ManagerDashboard from '../features/dashboard/pages/ManagerDashboard.jsx';
 import DataOperatorDashboard from '../features/dashboard/pages/DataOperatorDashboard.jsx';
@@ -12,8 +14,12 @@ import ProtectedRoute from './ProtectedRoute';
 
 const router = createBrowserRouter([
     {
-        path: '/login',
-        element: <LoginPage />,
+        element: <ProtectedRoute guestOnly />,
+        children: [{ path: '/login', element: <LoginPage /> }],
+    },
+    {
+        element: <ProtectedRoute replacementOnly />,
+        children: [{ path: '/replace-password', element: <ReplacePasswordPage /> }],
     },
     {
         element: (
@@ -25,6 +31,10 @@ const router = createBrowserRouter([
             {
                 path: '/manager',
                 element: <ManagerDashboard />,
+            },
+            {
+                path: '/manager/profile',
+                element: <ProfilePage />,
             },
             {
                 path: '/manager/products',
@@ -54,6 +64,10 @@ const router = createBrowserRouter([
             {
                 path: '/data-operator',
                 element: <DataOperatorDashboard />,
+            },
+            {
+                path: '/data-operator/profile',
+                element: <ProfilePage />,
             },
             {
                 path: '/data-operator/products',
