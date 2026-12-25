@@ -1,6 +1,6 @@
 import { pool } from "../config/database.js";
 import { PostgresUnitOfWork } from "../config/PostgresUnitOfWork.js";
-import { auditLogService } from "../shared/audit-loging/index.js";
+import { auditLogService,hasVersionedEvent } from "../shared/audit-loging/index.js";
 import { createGuarantorRelationships } from "../guarantor/guarantor-relationships.js";
 import { customerRelationships } from "../customer/customer-relationships.js";
 import { PostgresPersonRepository } from "./infrastructure/PostgresPersonRepository.js";
@@ -54,7 +54,7 @@ export const personCorrectionService = new PersonCorrectionService({
         list:new ListPersonCorrections(),
         update:new UpdatePersonCorrection(),
         withdraw:new WithdrawPersonCorrection(),
-        approve:new ApprovePersonCorrection(),
+        approve:new ApprovePersonCorrection(hasVersionedEvent),
         reject:new RejectPersonCorrection(),
         status:new GetPersonCorrectionStatus()
     }

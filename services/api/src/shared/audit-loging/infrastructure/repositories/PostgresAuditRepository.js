@@ -10,6 +10,17 @@ export default class PostgresAuditLogRepository
         this.pool = pool;
     }
 
+    async hasVersionedEvent({ tenantId, branchId, actorUserId, entityType, entityId, action, version }, client) {
+        if (typeof client?.query !== "function" || client.getTransactionStatus?.() !== "T") {
+            throw new Error("Audit evidence requires an active transaction");
+        }
+        const result = await client.query(`SELECT FROM audit_logs
+            WHERE tenant_id=$1 AND branch_id=$2 AND actor_user_id=$3 AND entity_type=$4
+            AND entity_id=$5 AND action=$6 AND new_values->>'version'=$7 LIMIT 1`,
+            [tenantId, branchId, actorUserId, entityType, entityId, action, String(version)]);
+        return result.rowCount === 1;
+    }
+
     // Create audit log
     async create(auditLog, client = this.pool) {
 

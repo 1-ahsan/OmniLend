@@ -55,6 +55,46 @@ export async function correctionTests(t,fixture) {
 
     const draft = await call(201,author,"POST",root,body);
     const path = root+"/"+draft.id;
+    await t.test("approval requires the exact Manager review and rolls back a failed evidence lookup",async t => {
+        const {auditLogService,hasVersionedEvent} = await import("../src/shared/audit-loging/index.js");
+        const criteria = {
+            tenantId:manager.tenantId,branchId:manager.branchId,actorUserId:peer.id,
+            entityType:"person_correction",entityId:draft.id,action:"person.correction_review_viewed",version:1
+        };
+        const approve = expected => call(expected,manager,"POST",path+"/approve",{version:1});
+        const stored = await payload(draft.id);
+        const unchanged = async () => {
+            assert.deepEqual(await person(),original);
+            assert.deepEqual(await call(200,owner,"GET",path),draft);
+            assert.deepEqual(await payload(draft.id),stored);
+        };
+        await approve(409);
+        await unchanged();
+        // Hold every dimension except reviewer constant, independent of the peer's current assignment.
+        await uow.execute(async client => {
+            const {actorUserId,version,...event} = criteria;
+            await auditLogService.log({...event,userId:actorUserId,newValues:{status:"pending",version}},client);
+            assert.equal(await hasVersionedEvent(criteria,client),true);
+            for (const mismatch of [
+                {tenantId:outsider.tenantId},{branchId:peer.branchId},{actorUserId:manager.id},
+                {entityType:"person"},{entityId:personId},{action:"person.correction_viewed"},{version:2}
+            ]) assert.equal(await hasVersionedEvent({...criteria,...mismatch},client),false);
+        });
+        await approve(409);
+        await unchanged();
+        let removed;
+        const lookup = t.mock.method(service.operations.approve,"hasVersionedEvent",async (actual,client) => {
+            // This transactional deletion must roll back when PostgreSQL rejects the evidence query.
+            removed = await client.query("DELETE FROM person_correction_payloads WHERE request_id=$1",[draft.id]);
+            return hasVersionedEvent({...actual,entityId:"invalid-uuid"},client);
+        });
+        await approve(500);
+        assert.equal(lookup.mock.callCount(),1);
+        assert.deepEqual(lookup.mock.calls[0].arguments[0],{...criteria,actorUserId:manager.id});
+        assert.equal(removed.rowCount,1);
+        await assert.rejects(lookup.mock.calls[0].result,{code:"22P02"});
+        await unchanged();
+    });
     await t.test("operators and Manager in the requesting branch can read proposals, Owner sees metadata",async () => {
         const stored = await payload(draft.id);
         assert.ok(!stored.encrypted_payload.includes(changes.name));
@@ -174,6 +214,19 @@ export async function correctionTests(t,fixture) {
             assert.equal((await row("SELECT reason_code FROM person_correction_requests WHERE id=$1",[r.id])).reason_code,null);
             assert.equal(await payload(r.id),undefined);
         }
+    });
+    await t.test("resolved history and pagination use request metadata without review evidence",async t => {
+        const lookup = t.mock.method(service.operations.approve,"hasVersionedEvent",() => assert.fail("unexpected lookup"));
+        const rejected = await call(200,owner,"GET",root+"?status=rejected");
+        assert.ok(rejected.length>=2);
+        for (const page of [1,2]) {
+            const item = rejected[page-1];
+            assert.equal(item.status,"rejected");
+            assert.deepEqual(await call(200,owner,"GET",root+"?status=rejected&limit=1&page="+page),[item]);
+            assert.deepEqual(await call(200,manager,"GET",root+"/"+item.id),item);
+            assert.ok(!("changes" in item || "current" in item));
+        }
+        assert.equal(lookup.mock.callCount(),0);
     });
     await t.test("revoked proposal permission prevents review and approval, stale Person versions block approval",async () => {
         const r = await call(201,author,"POST",root,body);
