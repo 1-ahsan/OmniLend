@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { TokenService } from "../src/security/authentication/infrastructure/security/TokenService.js";
+import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
 import { runner } from "node-pg-migrate";
 
 test("employee foundation", async t => {
@@ -65,8 +65,8 @@ test("employee foundation", async t => {
         SELECT id,tenant_id,employee_id,account_type,role_id,status,token_version FROM users ORDER BY id`)).rows;
     const originalAccounts = await snapshots();
     await runner({ ...migration,direction:"up" });
-    const { employeeService } = await import("../src/employee/index.js");
-    const { userService } = await import("../src/users/index.js");
+    const { employeeService } = await import("../src/modules/organization-management/employee/index.js");
+    const { userService } = await import("../src/system-foundations/users/index.js");
     const { default: app } = await import("../src/app.js");
     server = app.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -177,7 +177,7 @@ test("employee foundation", async t => {
         }
     });
     await t.test("concurrent reassignment serializes contiguous periods and rejects overlaps",async () => {
-        const { transferProcessor } = await import("../src/employee/index.js");
+        const { transferProcessor } = await import("../src/modules/organization-management/employee/index.js");
         for (const destinationBranchId of [second,third]) {
             await api(owner,"/employees/"+row.id+"/transfers","POST",{destinationBranchId,reason:"Move"},201);
             await makeDue(pool);

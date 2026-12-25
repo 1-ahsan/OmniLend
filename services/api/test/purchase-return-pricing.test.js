@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculatePrice } from "../src/purchase-return/domain/purchase-return.js";
-import { price } from "../src/purchase-return/application/usecases/price-purchase-return.js";
-import { ApprovePurchaseReturn } from "../src/purchase-return/application/usecases/approve-purchase-return.js";
+import { calculatePrice } from "../src/modules/procurement/purchase-return/domain/purchase-return.js";
+import { price } from "../src/modules/procurement/purchase-return/application/usecases/price-purchase-return.js";
+import { ApprovePurchaseReturn } from "../src/modules/procurement/purchase-return/application/usecases/approve-purchase-return.js";
 
 const unit = (inventoryUnitId, unitCost) => ({ inventoryUnitId, unitCost });
 const units = [unit("a", "0.10"), unit("b", "0.20")];

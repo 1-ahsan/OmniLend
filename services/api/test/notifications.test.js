@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { TokenService } from "../src/security/authentication/infrastructure/security/TokenService.js";
+import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
 import { runner } from "node-pg-migrate";
 import { PostgresUnitOfWork } from "../src/config/PostgresUnitOfWork.js";
 

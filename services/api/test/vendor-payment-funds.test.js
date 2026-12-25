@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateFunding } from "../src/vendor-ledger/domain/vendor-payment.js";
-import { validateFunds } from "../src/vendor-ledger/application/usecases/validate-vendor-payment-funds.js";
-import { PostgresVendorPaymentRepository } from "../src/vendor-ledger/infrastructure/postgres-vendor-payment-repository.js";
+import { validateFunding } from "../src/modules/procurement/vendor-ledger/domain/vendor-payment.js";
+import { validateFunds } from "../src/modules/procurement/vendor-ledger/application/usecases/validate-vendor-payment-funds.js";
+import { PostgresVendorPaymentRepository } from "../src/modules/procurement/vendor-ledger/infrastructure/postgres-vendor-payment-repository.js";
 
 const allocation = (purchaseId, amount) => ({ purchaseId, amount });
 const payment = (amount, allocations = [allocation("b", "0.20"), allocation("a", "0.10")]) =>

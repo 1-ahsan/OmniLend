@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PostgresUnitOfWork } from "../src/config/PostgresUnitOfWork.js";
-import { isPlanDeletionConflict } from "../src/product-installment/infrastructure/installment-plan-errors.js";
-import InstallmentPlanController from "../src/product-installment/presentation/controllers/InstallmentPlanController.js";
+import { isPlanDeletionConflict } from "../src/modules/product-installment/infrastructure/installment-plan-errors.js";
+import InstallmentPlanController from "../src/modules/product-installment/presentation/controllers/InstallmentPlanController.js";
 
 const conflict = { status: 409, body: { success: false, message: "Plan is in use." } };
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { runner } from "node-pg-migrate";
 import { randomUUID } from "node:crypto";
-import { TokenService } from "../src/security/authentication/infrastructure/security/TokenService.js";
+import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
 import { canonicalCustomerTests } from "./canonical-customer.js";
 import { correctionConcurrency } from "./person-correction-concurrency.js";
 
@@ -10,7 +10,7 @@ export async function correctionTests(t,fixture) {
     await runner({...migration,direction:"down",count:2,ignorePattern:"016_.*"});
     await canonicalCustomerTests(t,fixture);
     const [author,other] = operators;
-    const {personCorrectionService:service} = await import("../src/person/person.module.js");
+    const {personCorrectionService:service} = await import("../src/modules/identity/person/person.module.js");
     const {personId} = first;
     const root = "/person-corrections";
     const status = "/persons/"+personId+"/correction-status";
@@ -56,7 +56,7 @@ export async function correctionTests(t,fixture) {
     const draft = await call(201,author,"POST",root,body);
     const path = root+"/"+draft.id;
     await t.test("approval requires the exact Manager review and rolls back a failed evidence lookup",async t => {
-        const {auditLogService,hasVersionedEvent} = await import("../src/shared/audit-loging/index.js");
+        const {auditLogService,hasVersionedEvent} = await import("../src/shared/audit-logging/index.js");
         const criteria = {
             tenantId:manager.tenantId,branchId:manager.branchId,actorUserId:peer.id,
             entityType:"person_correction",entityId:draft.id,action:"person.correction_review_viewed",version:1

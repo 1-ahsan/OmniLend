@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { createProcurementAccess, returnLedger, returnPayments } from "../src/vendor-ledger/vendor-ledger.module.js";
-import { PostgresVendorPaymentRepository } from "../src/vendor-ledger/infrastructure/postgres-vendor-payment-repository.js";
-import "../src/purchase-return/purchase-return.module.js";
+import { createProcurementAccess, returnLedger, returnPayments } from "../src/modules/procurement/vendor-ledger/vendor-ledger.module.js";
+import { PostgresVendorPaymentRepository } from "../src/modules/procurement/vendor-ledger/infrastructure/postgres-vendor-payment-repository.js";
+import "../src/modules/procurement/purchase-return/purchase-return.module.js";
 
 const actor = { id: "manager", tenantId: "tenant", branchId: "branch", employeeId: "employee", role: "MANAGER" };
 const permission = "purchase_return:approve";
@@ -16,7 +16,7 @@ test("Purchase Returns has only scoped access, reconciliation and posting capabi
         assert.equal(Object.getPrototypeOf(scope), Object.prototype);
         assert.ok(Object.isFrozen(scope));
     }
-    const root = new URL("../src/purchase-return/", import.meta.url);
+    const root = new URL("../src/modules/procurement/purchase-return/", import.meta.url);
     for (const file of readdirSync(root, { recursive: true }).filter(name => name.endsWith(".js"))) {
         assert.doesNotMatch(readFileSync(new URL(file, root), "utf8"),
             /PostgresVendorPaymentRepository|vendor-ledger\/infrastructure|vendorPaymentService|vendorLedgerService/, file);

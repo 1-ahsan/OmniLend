@@ -2,18 +2,18 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { authenticationContext } from "../src/security/authentication/infrastructure/authenticationContext.js";
+import { authenticationContext } from "../src/system-foundations/authentication/infrastructure/authenticationContext.js";
 import { pool } from "../src/config/database.js";
-import { PostgresAuthRepository } from "../src/security/authentication/infrastructure/repositories/PostgresAuthRepository.js";
-import { PostgresManagerRepository } from "../src/branch&manager/infrastructure/repositories/PostgresManagerRepository.js";
-import PostgresEmployeeRepository from "../src/employee/infrastructure/repositories/PostgresEmployeeRepository.js";
-import { PostgresInventoryRepository } from "../src/inventory/infrastructure/postgres-inventory-repository.js";
-import { PostgresPersonRepository } from "../src/person/infrastructure/PostgresPersonRepository.js";
-import { PostgresPurchaseRepository } from "../src/purchase/infrastructure/postgres-purchase-repository.js";
-import { PostgresPurchaseReturnRepository } from "../src/purchase-return/infrastructure/postgres-purchase-return-repository.js";
-import { PostgresStockTransferRepository } from "../src/stock-transfer/infrastructure/postgres-stock-transfer-repository.js";
-import { createPostgresVendorRepository } from "../src/vendor/infrastructure/postgres-vendor-repository.js";
-import { PostgresVendorPaymentRepository } from "../src/vendor-ledger/infrastructure/postgres-vendor-payment-repository.js";
+import { PostgresAuthRepository } from "../src/system-foundations/authentication/infrastructure/repositories/PostgresAuthRepository.js";
+import { PostgresManagerRepository } from "../src/modules/organization-management/manager/infrastructure/repositories/PostgresManagerRepository.js";
+import PostgresEmployeeRepository from "../src/modules/organization-management/employee/infrastructure/repositories/PostgresEmployeeRepository.js";
+import { PostgresInventoryRepository } from "../src/modules/inventory/serialized-stock/infrastructure/postgres-inventory-repository.js";
+import { PostgresPersonRepository } from "../src/modules/identity/person/infrastructure/PostgresPersonRepository.js";
+import { PostgresPurchaseRepository } from "../src/modules/procurement/purchase/infrastructure/postgres-purchase-repository.js";
+import { PostgresPurchaseReturnRepository } from "../src/modules/procurement/purchase-return/infrastructure/postgres-purchase-return-repository.js";
+import { PostgresStockTransferRepository } from "../src/modules/inventory/stock-transfer/infrastructure/postgres-stock-transfer-repository.js";
+import { createPostgresVendorRepository } from "../src/modules/procurement/vendor/infrastructure/postgres-vendor-repository.js";
+import { PostgresVendorPaymentRepository } from "../src/modules/procurement/vendor-ledger/infrastructure/postgres-vendor-payment-repository.js";
 
 async function captureQueries(t) {
     const calls = [];
@@ -65,22 +65,22 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 test("authentication eligibility is the original standalone SQL fragment", () => {
     assert.equal(Buffer.byteLength(authenticationContext), 1474);
     assert.equal(digest(authenticationContext), "48f12cd54c07a2bf7b4edceaa5a999b11ec629808df58c67016ea2473cbaa32d");
-    const source = read("../src/security/authentication/infrastructure/authenticationContext.js");
+    const source = read("../src/system-foundations/authentication/infrastructure/authenticationContext.js");
     assert.equal(source.trim(), "export const authenticationContext = `" + authenticationContext + "`;");
 });
 
 test("all sixteen eligibility sites import the dependency-free authentication component", () => {
     const sites = [
-        ["../src/security/authentication/infrastructure/repositories/PostgresAuthRepository.js", 3],
-        ["../src/branch&manager/infrastructure/repositories/PostgresManagerRepository.js", 1],
-        ["../src/employee/infrastructure/repositories/PostgresEmployeeRepository.js", 1],
-        ["../src/inventory/infrastructure/postgres-inventory-repository.js", 2],
-        ["../src/person/infrastructure/PostgresPersonRepository.js", 1],
-        ["../src/purchase/infrastructure/postgres-purchase-repository.js", 2],
-        ["../src/purchase-return/infrastructure/postgres-purchase-return-repository.js", 1],
-        ["../src/stock-transfer/infrastructure/postgres-stock-transfer-repository.js", 2],
-        ["../src/vendor/infrastructure/postgres-vendor-repository.js", 1],
-        ["../src/vendor-ledger/infrastructure/postgres-vendor-payment-repository.js", 2],
+        ["../src/system-foundations/authentication/infrastructure/repositories/PostgresAuthRepository.js", 3],
+        ["../src/modules/organization-management/manager/infrastructure/repositories/PostgresManagerRepository.js", 1],
+        ["../src/modules/organization-management/employee/infrastructure/repositories/PostgresEmployeeRepository.js", 1],
+        ["../src/modules/inventory/serialized-stock/infrastructure/postgres-inventory-repository.js", 2],
+        ["../src/modules/identity/person/infrastructure/PostgresPersonRepository.js", 1],
+        ["../src/modules/procurement/purchase/infrastructure/postgres-purchase-repository.js", 2],
+        ["../src/modules/procurement/purchase-return/infrastructure/postgres-purchase-return-repository.js", 1],
+        ["../src/modules/inventory/stock-transfer/infrastructure/postgres-stock-transfer-repository.js", 2],
+        ["../src/modules/procurement/vendor/infrastructure/postgres-vendor-repository.js", 1],
+        ["../src/modules/procurement/vendor-ledger/infrastructure/postgres-vendor-payment-repository.js", 2],
     ];
     for (const [path, count] of sites) {
         const source = read(path);

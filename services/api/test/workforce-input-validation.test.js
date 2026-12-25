@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { id, keys, date, pagination } from "../src/shared/validation/workforceInputs.js";
-import * as designation from "../src/organization-policies/application/validators/DesignationValidator.js";
-import * as calendar from "../src/organization-policies/application/validators/CalendarValidator.js";
+import * as designation from "../src/modules/organization-policies/application/validators/DesignationValidator.js";
+import * as calendar from "../src/modules/organization-policies/application/validators/CalendarValidator.js";
 
 const error = (message = "Invalid designation input") => ({ constructor: Error, statusCode: 400, message });
 

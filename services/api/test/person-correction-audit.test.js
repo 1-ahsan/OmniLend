@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import PostgresAuditLogRepository from "../src/shared/audit-loging/infrastructure/repositories/PostgresAuditRepository.js";
+import PostgresAuditLogRepository from "../src/shared/audit-logging/infrastructure/repositories/PostgresAuditRepository.js";
 
 const criteria = {
     tenantId:"tenant", branchId:"branch", actorUserId:"manager", entityType:"person_correction",
@@ -41,7 +41,7 @@ test("audit evidence uses one supplied-client statement, returns a boolean and p
 });
 
 test("Person has no direct audit storage or concrete audit repository dependency", () => {
-    const root = new URL("../src/person/", import.meta.url);
+    const root = new URL("../src/modules/identity/person/", import.meta.url);
     for (const file of readdirSync(root, { recursive:true }).filter(name => name.endsWith(".js"))) {
         assert.doesNotMatch(readFileSync(new URL(file, root), "utf8"), /audit_logs|PostgresAuditRepository/i, file);
     }

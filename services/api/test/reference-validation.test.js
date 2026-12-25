@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { check, uuid } from "../src/shared/validation/references.js";
-import * as inventory from "../src/inventory/domain/inventory-unit.js";
-import * as purchase from "../src/purchase/domain/purchase.js";
-import * as payments from "../src/vendor-ledger/domain/vendor-payment.js";
-import * as transfers from "../src/stock-transfer/domain/stock-transfer.js";
-import * as returns from "../src/purchase-return/domain/purchase-return.js";
+import * as inventory from "../src/modules/inventory/serialized-stock/domain/inventory-unit.js";
+import * as purchase from "../src/modules/procurement/purchase/domain/purchase.js";
+import * as payments from "../src/modules/procurement/vendor-ledger/domain/vendor-payment.js";
+import * as transfers from "../src/modules/inventory/stock-transfer/domain/stock-transfer.js";
+import * as returns from "../src/modules/procurement/purchase-return/domain/purchase-return.js";
 
 const valid = "ABCDef01-1234-FFFF-0000-1234567890Ab";
 const assertions = [[], [false, 409, "Conflict"], [0, 403, "Denied"], ["", 400, ""], [null], [NaN], [true], [1], ["0"], [{}], [[]]];
@@ -45,12 +45,12 @@ test("all five domains expose the same validators and Purchase still uses Invent
         assert.equal(domain.uuid, uuid);
     }
     const read = path => readFileSync(new URL("../src/" + path, import.meta.url), "utf8");
-    for (const path of ["inventory/domain/inventory-unit.js", "purchase/domain/purchase.js",
-        "vendor-ledger/domain/vendor-payment.js", "stock-transfer/domain/stock-transfer.js"]) {
+    for (const path of ["modules/inventory/serialized-stock/domain/inventory-unit.js", "modules/procurement/purchase/domain/purchase.js",
+        "modules/procurement/vendor-ledger/domain/vendor-payment.js", "modules/inventory/stock-transfer/domain/stock-transfer.js"]) {
         const source = read(path);
-        assert.match(source, /from ["']\.\.\/\.\.\/shared\/validation\/references\.js["']/);
+        assert.match(source, /from ["']\.\.\/\.\.\/\.\.\/\.\.\/shared\/validation\/references\.js["']/);
         assert.doesNotMatch(source, /function\s+(check|uuid)\b/);
     }
-    assert.match(read("purchase/domain/purchase.js"), /import \{ receipt \} from "\.\.\/\.\.\/inventory\/domain\/inventory-unit\.js"/);
+    assert.match(read("modules/procurement/purchase/domain/purchase.js"), /import \{ receipt \} from "\.\.\/\.\.\/\.\.\/inventory\/serialized-stock\/domain\/inventory-unit\.js"/);
     assert.equal(typeof inventory.receipt, "function");
 });

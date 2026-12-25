@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { date, pagination, branchScope } from "../src/shared/validation/procurementReads.js";
-import * as purchase from "../src/purchase/domain/purchase.js";
-import * as ledger from "../src/vendor-ledger/application/usecases/read-vendor-ledger.js";
+import * as purchase from "../src/modules/procurement/purchase/domain/purchase.js";
+import * as ledger from "../src/modules/procurement/vendor-ledger/application/usecases/read-vendor-ledger.js";
 
 const branch = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const other = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";

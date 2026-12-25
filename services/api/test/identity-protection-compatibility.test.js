@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createDecipheriv, createHmac, randomBytes } from "node:crypto";
-import { IdentityKeys } from "../src/person/infrastructure/IdentityKeys.js";
-import { CorrectionKeys } from "../src/person/infrastructure/CorrectionKeys.js";
-import { PostgresPersonRepository } from "../src/person/infrastructure/PostgresPersonRepository.js";
-import { DraftKeys } from "../src/sale-draft/infrastructure/DraftKeys.js";
+import { IdentityKeys } from "../src/modules/identity/person/infrastructure/IdentityKeys.js";
+import { CorrectionKeys } from "../src/modules/identity/person/infrastructure/CorrectionKeys.js";
+import { PostgresPersonRepository } from "../src/modules/identity/person/infrastructure/PostgresPersonRepository.js";
+import { DraftKeys } from "../src/modules/sales/sale-draft/infrastructure/DraftKeys.js";
 
 const tenant = "test-tenant";
 const id = "test-person";

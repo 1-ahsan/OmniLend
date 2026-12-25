@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 import bcrypt from "bcrypt";
 import pg from "pg";
 import { runner } from "node-pg-migrate";
-import { PasswordService } from "../src/security/authentication/infrastructure/security/PasswordService.js";
+import { PasswordService } from "../src/system-foundations/authentication/infrastructure/security/PasswordService.js";
 
 // Run the real seed in its own process. It has fixed credentials, so replace only
 // those two bind values before pg sends the INSERT to the disposable database.

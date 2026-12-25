@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { TokenService } from "../src/security/authentication/infrastructure/security/TokenService.js";
+import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
 import { runner } from "node-pg-migrate";
 import bcrypt from "bcrypt";
 test("employee identity and self-profile", async t => {
@@ -46,7 +46,7 @@ test("employee identity and self-profile", async t => {
     const ownerEmail = await seed(ownerId,tenant,"tenant_owner","OWNER");
     await runner({ ...migration, direction: "up" });
     await addTenant(other);
-    const { userService } = await import("../src/users/index.js");
+    const { userService } = await import("../src/system-foundations/users/index.js");
     const { default: app } = await import("../src/app.js");
     server = app.listen(0, "127.0.0.1");
     await once(server, "listening");

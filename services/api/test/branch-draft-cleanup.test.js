@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import SoftDeleteBranch from "../src/branch&manager/application/usecases/branches/SoftDeleteBranch.js";
-import { SaleDraftService } from "../src/sale-draft/application/SaleDraftService.js";
-import { PostgresSaleDraftRepository } from "../src/sale-draft/infrastructure/PostgresSaleDraftRepository.js";
+import SoftDeleteBranch from "../src/modules/organization-management/branch/application/usecases/branches/SoftDeleteBranch.js";
+import { SaleDraftService } from "../src/modules/sales/sale-draft/application/SaleDraftService.js";
+import { PostgresSaleDraftRepository } from "../src/modules/sales/sale-draft/infrastructure/PostgresSaleDraftRepository.js";
 
 const owner = { id: randomUUID(), tenantId: randomUUID(), role: "OWNER", accountType: "tenant_owner" };
 const branch = randomUUID();
@@ -77,6 +77,6 @@ test("draft cleanup requires an owner, tenant and explicit branch and returns on
 });
 
 test("Branch repository no longer deletes Sales drafts", () => {
-    const source = new URL("../src/branch&manager/infrastructure/repositories/PostgresBranchRepository.js", import.meta.url);
+    const source = new URL("../src/modules/organization-management/branch/infrastructure/repositories/PostgresBranchRepository.js", import.meta.url);
     assert.doesNotMatch(readFileSync(source, "utf8"), /discardBranchDrafts|DELETE\s+FROM\s+sale_drafts/i);
 });

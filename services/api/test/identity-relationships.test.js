@@ -2,15 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { customerService } from "../src/customer/customer.module.js";
-import { guarantorService } from "../src/guarantor/guarantor.module.js";
-import { personService } from "../src/person/person.module.js";
+import { customerService } from "../src/modules/identity/customer/customer.module.js";
+import { guarantorService } from "../src/modules/identity/guarantor/guarantor.module.js";
+import { personService } from "../src/modules/identity/person/person.module.js";
 import { pool } from "../src/config/database.js";
-import { customerRelationships } from "../src/customer/customer-relationships.js";
-import { createGuarantorRelationships } from "../src/guarantor/guarantor-relationships.js";
-import { PersonService } from "../src/person/application/services/PersonService.js";
-import { GetPersonRelationships } from "../src/person/application/usecases/GetPersonRelationships.js";
-import { GetPersonById } from "../src/person/application/usecases/GetPersonById.js";
+import { customerRelationships } from "../src/modules/identity/customer/customer-relationships.js";
+import { createGuarantorRelationships } from "../src/modules/identity/guarantor/guarantor-relationships.js";
+import { PersonService } from "../src/modules/identity/person/application/services/PersonService.js";
+import { GetPersonRelationships } from "../src/modules/identity/person/application/usecases/GetPersonRelationships.js";
+import { GetPersonById } from "../src/modules/identity/person/application/usecases/GetPersonById.js";
 
 const personId = randomUUID();
 const manager = { id:randomUUID(), role:"MANAGER", tenantId:randomUUID(), branchId:randomUUID(), employeeId:randomUUID() };
@@ -19,7 +19,7 @@ const summary = { id:randomUUID(), establishedAt:new Date() };
 const client = { getTransactionStatus:() => "T", query:assert.fail };
 
 test("Person uses relationship projections without importing approval roots or foreign repositories", () => {
-    const source = file => readFileSync(new URL("../src/" + file, import.meta.url), "utf8");
+    const source = file => readFileSync(new URL("../src/modules/identity/" + file, import.meta.url), "utf8");
     const root = source("person/person.module.js");
     assert.doesNotMatch(root, /Postgres(Customer|Guarantor)Repository|customer\.module|guarantor\.module/);
     for (const module of ["customer","guarantor"]) {
