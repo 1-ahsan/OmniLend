@@ -38,5 +38,29 @@ export const vendorPaymentService=new VendorPaymentService({
     submit:new SubmitVendorPayment(),reject:new RejectVendorPayment(),allocate:new AllocateVendorPayment(),
     reconcile:new ReconcilePurchaseReturnAllocations(),correct:new CorrectVendorPayment()
 });
+export function createProcurementAccess(client, actor) {
+    const requireTransaction = () => {
+        if (typeof client?.query !== "function" || client.getTransactionStatus?.() !== "T") {
+            throw new Error("Procurement access requires an active transaction");
+        }
+    };
+    requireTransaction();
+    const repository = payments(client, actor);
+    return Object.freeze({
+        async lockBranch() {
+            requireTransaction();
+            // Returns always use the actor's branch. Never forward a payment ID.
+            return repository.lockBranch();
+        },
+        async authorize(permission) {
+            requireTransaction();
+            return repository.authorize(permission);
+        }
+    });
+}
+
+export const returnLedger = Object.freeze({ postReturn: vendorLedgerService.postReturn.bind(vendorLedgerService) });
+export const returnPayments = Object.freeze({ reconcileReturn: vendorPaymentService.reconcileReturn.bind(vendorPaymentService) });
+
 export const vendorLedgerRoutes=createVendorLedgerRoutes(createFinancialController(vendorLedgerService));
 export const vendorPaymentRoutes=createVendorPaymentRoutes(createFinancialController(vendorPaymentService));

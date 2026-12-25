@@ -3,8 +3,7 @@ import {PostgresUnitOfWork} from "../config/PostgresUnitOfWork.js";
 import {auditLogService} from "../shared/audit-loging/index.js";
 import {notificationService} from "../shared/notifications/index.js";
 import {inventoryService} from "../inventory/inventory.module.js";
-import {vendorLedgerService,vendorPaymentService} from "../vendor-ledger/vendor-ledger.module.js";
-import {PostgresVendorPaymentRepository} from "../vendor-ledger/infrastructure/postgres-vendor-payment-repository.js";
+import {createProcurementAccess,returnLedger,returnPayments} from "../vendor-ledger/vendor-ledger.module.js";
 import {CreatePurchaseReturn} from "./application/usecases/create-purchase-return.js";
 import {UpdatePurchaseReturn} from "./application/usecases/update-purchase-return.js";
 import {SubmitPurchaseReturn} from "./application/usecases/submit-purchase-return.js";
@@ -17,11 +16,11 @@ import {PurchaseReturnService} from "./application/services/PurchaseReturnServic
 import {createPurchaseReturnController} from "./presentation/purchase-return-controller.js";
 import {createPurchaseReturnRoutes} from "./presentation/purchase-return-routes.js";
 
-const approve=new ApprovePurchaseReturn(inventoryService,vendorLedgerService,vendorPaymentService);
+const approve=new ApprovePurchaseReturn(inventoryService,returnLedger,returnPayments);
 const service=new PurchaseReturnService({
     work:new PostgresUnitOfWork(pool),audit:auditLogService,notifications:notificationService,
     repository:(client,actor)=>new PostgresPurchaseReturnRepository(client,actor),
-    access:(client,actor)=>new PostgresVendorPaymentRepository(client,actor),
+    access:createProcurementAccess,
     create:new CreatePurchaseReturn(approve),approve,update:new UpdatePurchaseReturn(),
     submit:new SubmitPurchaseReturn(),reject:new RejectPurchaseReturn(),
     read:new ReadPurchaseReturns(),eligible:new ReadReturnableUnits()
