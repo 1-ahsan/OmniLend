@@ -7,9 +7,55 @@ export default class PostgresBranchRepository extends IBranchRepository {
         this.pool = pool;
     }
 
+    async write(client, query, values) {
+        try {
+            return await client.query(query, values);
+        } catch (error) {
+            if (["22001", "22007", "22008", "22021", "22P02"].includes(error.code)) {
+                throw Object.assign(new Error("Invalid branch details"), { statusCode: 400 });
+            }
+            throw error;
+        }
+    }
+
+    async lockBranch(branchId, tenantId, client) {
+        const { rows } = await client.query(`
+            SELECT * FROM branches WHERE id=$1 AND tenant_id=$2
+            AND deleted_at IS NULL FOR UPDATE`, [branchId, tenantId]);
+        return rows[0];
+    }
+
+    // Financial writers must lock tenant first, then this branch FOR SHARE.
+    // Require active for new business. Allow settlement on inactive, never deleted.
+    async hasObligations(branchId, tenantId, client) {
+        const { rows } = await client.query(`
+            SELECT EXISTS (
+                SELECT FROM sales s
+                WHERE s.branch_id=$1 AND s.tenant_id=$2 AND (
+                    EXISTS (SELECT FROM sale_installments i
+                        WHERE i.tenant_id=s.tenant_id AND i.sale_id=s.id
+                        AND i.status IN ('pending','partial','overdue'))
+                    OR (s.status IN ('approved','completed') AND s.total_amount >
+                        (SELECT COALESCE(SUM(p.amount),0) FROM payments p
+                         WHERE p.tenant_id=s.tenant_id AND p.sale_id=s.id))
+                )
+            ) OR EXISTS (
+                SELECT FROM purchases b
+                WHERE b.branch_id=$1 AND b.tenant_id=$2 AND b.status IN ('approved','received')
+                AND b.total_amount > (SELECT COALESCE(SUM(v.amount),0) FROM vendor_payments v
+                    WHERE v.tenant_id=b.tenant_id AND v.branch_id=b.branch_id AND v.purchase_id=b.id
+                    AND v.vendor_id=b.vendor_id)
+            ) AS unresolved`, [branchId, tenantId]);
+        return rows[0].unresolved;
+    }
+
+    async codeExists(tenantId, code, client) {
+        const result = await client.query("SELECT 1 FROM branches WHERE tenant_id=$1 AND code=$2",
+            [tenantId, code]);
+        return result.rowCount > 0;
+    }
+
     async create(branch, client = this.pool) {
-        console.log("branch")
-        console.log(branch)
         const query = `
             INSERT INTO branches (
                 tenant_id,
@@ -21,6 +67,7 @@ export default class PostgresBranchRepository extends IBranchRepository {
                 opening_date
             )
             VALUES ($1, $2, $3, $4, $5, $6, $7)
+            ON CONFLICT (tenant_id, code) DO NOTHING
             RETURNING *;
         `;
 
@@ -34,7 +81,7 @@ export default class PostgresBranchRepository extends IBranchRepository {
             branch.openingDate
         ];
 
-        const result = await client.query(query, values);
+        const result = await this.write(client, query, values);
 
         return result.rows[0];
     }
@@ -81,7 +128,7 @@ export default class PostgresBranchRepository extends IBranchRepository {
         const query = `
             SELECT *
             FROM branches
-            WHERE tenant_id = $1
+            WHERE tenant_id = $1 AND deleted_at IS NULL
             ORDER BY created_at DESC
         `;
 
@@ -95,7 +142,7 @@ export default class PostgresBranchRepository extends IBranchRepository {
             SELECT *
             FROM branches
             WHERE id = $1
-            AND tenant_id = $2
+            AND tenant_id = $2 AND deleted_at IS NULL
             LIMIT 1
         `;
 
@@ -119,10 +166,9 @@ export default class PostgresBranchRepository extends IBranchRepository {
                 opening_date = $5,
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = $6
-            AND tenant_id = $7
+            AND tenant_id = $7 AND deleted_at IS NULL
             RETURNING *;
         `;
-        console.log(branch)
 
         const values = [
             branch.branchName,
@@ -134,7 +180,7 @@ export default class PostgresBranchRepository extends IBranchRepository {
             tenantId
         ];
 
-        const result = await client.query(query, values);
+        const result = await this.write(client, query, values);
 
         return result.rows[0] || null;
     }
@@ -148,7 +194,7 @@ export default class PostgresBranchRepository extends IBranchRepository {
                 status = $1,
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = $2
-            AND tenant_id = $3
+            AND tenant_id = $3 AND deleted_at IS NULL
             RETURNING *;
         `;
 
@@ -182,7 +228,6 @@ export default class PostgresBranchRepository extends IBranchRepository {
             tenantId
         ]);
 
-        console.log("Soft delete result:", result.rows);
 
         return result.rows[0] || null;
     }
@@ -208,7 +253,7 @@ export default class PostgresBranchRepository extends IBranchRepository {
                         FROM employees e
                         WHERE e.tenant_id = b.tenant_id
                         AND e.branch_id = b.id
-                        AND e.role = 'manager'
+                        AND e.role = 'manager' AND e.employment_status = 'active'
                     )
                 ) AS unassigned_branches,
 
@@ -219,7 +264,7 @@ export default class PostgresBranchRepository extends IBranchRepository {
                         ON assigned_branch.id = e.branch_id
                         AND assigned_branch.tenant_id = e.tenant_id
                     WHERE e.tenant_id = $1
-                    AND e.role = 'manager'
+                    AND e.role = 'manager' AND e.employment_status = 'active'
                     AND assigned_branch.deleted_at IS NULL
                 ) AS assigned_managers
 

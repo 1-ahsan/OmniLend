@@ -57,7 +57,6 @@ export default class CreateUser {
             accountType: accountType,
             roleId: role.id
         });
-        console.log(user)
 
         // 5. Save user
         return await this.userRepository.create(user, client);

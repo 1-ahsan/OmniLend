@@ -27,9 +27,9 @@ test("policy integration", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "(016|023)_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|023)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "016_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -47,20 +47,22 @@ test("policy integration", async t => {
 
     async function account(tenantId, accountType, role, branchId) {
         const id = randomUUID();
-        const employee = role === "MANAGER" ? randomUUID() : null;
-        if (employee) await pool.query(`INSERT INTO employees(id,tenant_id,branch_id,name,role)
-            VALUES ($1,$2,$3,'Manager','manager')`, [employee, tenantId, branchId]);
+        const employee = ["MANAGER", "DATA_OPERATOR"].includes(role) ? randomUUID() : null;
+        if (employee) await pool.query(`INSERT INTO employees(id,tenant_id,branch_id,name,role,designation_id)
+            SELECT $1,$2,$3,'Staff',$4::varchar,d.id FROM employee_designations d
+            WHERE d.tenant_id=$2 AND d.system_code=CASE WHEN $4::varchar='manager'
+                THEN 'BRANCH_MANAGER' ELSE 'DATA_OPERATOR' END`, [employee, tenantId, branchId, role === "MANAGER" ? "manager" : "operator"]);
         await pool.query(`INSERT INTO users(id,tenant_id,email,password_hash,account_type,role_id,employee_id)
             SELECT $1,$2,$3,'unused',$4,id,$6 FROM roles WHERE name = $5`,
             [id,tenantId,id + "@example.test",accountType,role,employee]);
-        return { id, tenantId, accountType };
+        return { id, tenantId, accountType, token_version: 0, purpose: "access" };
     }
     const owner = await account(tenant, "tenant_owner", "OWNER");
     const outsider = await account(other, "tenant_owner", "OWNER");
     const manager = await account(tenant, "tenant_manager", "MANAGER", branch);
     const unassigned = await account(tenant, "tenant_manager", "MANAGER", null);
     const admin = await account(null, "platform_admin", "SUPER_ADMIN");
-    const operator = await account(tenant, "tenant_user", "DATA_OPERATOR");
+    const operator = await account(tenant, "tenant_user", "DATA_OPERATOR", branch);
     async function api(user, path = "", method = "GET", body, status = 200) {
         const response = await fetch(base + path, { method, body: JSON.stringify(body),
             headers: { Authorization: "Bearer " + new TokenService().generateAccessToken(user),
@@ -75,7 +77,7 @@ test("policy integration", async t => {
     const designations = "/organization-policies/designations";
     const post = (path, body, status = 201) => api(owner, path, "POST", body, status);
     const update = (path, body, status = 200) => api(owner, path, "PUT", body, status);
-    const assign = (employee, branchId, status) => update("/manager/" + employee, { branchId }, status);
+    const assign = (employee, branchId, status) => api(owner,"/employees/"+employee+"/assign-branch","PATCH",{branchId},status);
     const employee = async user => (await pool.query("SELECT employee_id FROM users WHERE id=$1", [user.id])).rows[0].employee_id;
     const managerId = await employee(manager);
     const managerRole = await policy.resolveSystemDesignation(tenant, "BRANCH_MANAGER");
@@ -86,8 +88,10 @@ test("policy integration", async t => {
     const managerData = () => ({ branchId: second, salary: "15.00", name: "Test",
         password: randomUUID(), email: randomUUID() + "@example.test" });
 
-    await t.test("unconfigured manager compatibility and mandatory policy service", async () => {
-        await update("/manager/" + managerId, { salary: "2.00" });
+    await t.test("unconfigured manager rejection and mandatory policy service", async () => {
+        await pool.query("UPDATE employees SET salary=2 WHERE id=$1",[managerId]);
+        await update("/manager/" + managerId, { salary: "2.00" },400);
+        await post("/manager",managerData(),422);
         await assert.rejects(policy.validateSalary(tenant, custom.id, 10), { statusCode: 422 });
         await api(outsider, salaries, "POST", range, 201);
     });
@@ -130,14 +134,17 @@ test("policy integration", async t => {
     });
     await t.test("manager salary preserved and flagged, changes constrained", async () => {
         await post(salaries, { ...range, designationId: managerRole.id });
-        const row = await update("/manager/" + managerId, { name: "Updated" });
+        const updated = await update("/manager/" + managerId, { name: "Updated" });
+        assert.equal(updated.name, "Updated");
+        assert.ok(!("salary" in updated));
+        const row = await api(owner, "/manager/" + managerId);
         assert.equal(row.salary, "2.00");
         assert.equal(await policy.salaryViolation(tenant, managerRole.id, row.salary), "below_minimum");
         const flags = await policy.listManagerSalaryViolations(tenant);
         assert.ok(flags.some(flag => flag.employeeId === managerId && flag.violation === "below_minimum"));
         assert.deepEqual(await policy.listManagerSalaryViolations(other), []);
-        await update("/manager/" + managerId, { salary: "20.16" }, 422);
-        await update("/manager/" + managerId, { salary: "10.01" });
+        await api(owner,"/employees/"+managerId+"/salary","PATCH",{salary:"20.16",reason:"Review"},422);
+        await api(owner,"/employees/"+managerId+"/salary","PATCH",{salary:"10.01",reason:"Review"});
         await post("/manager", { ...managerData(), salary: 0 }, 422);
     });
     const cap = await post(limits, limit(1));
@@ -160,10 +167,10 @@ test("policy integration", async t => {
         await post("/manager", managerData(), 409);
         await update(limits + "/" + override.id, limit(1), 409);
         await api(owner, removal, "DELETE", undefined, 409);
-        await update("/manager/" + a.id, { employmentStatus: "inactive" });
+        await api(owner, "/manager/" + a.id + "/deactivate", "PATCH", {});
         assert.equal((await api(owner, removal, "DELETE")).id, cap.id);
-        await update("/manager/" + a.id, { employmentStatus: "active" }, 409);
-        await update("/manager/" + b.id, { employmentStatus: "inactive" });
+        await api(owner, "/manager/" + a.id + "/reactivate", "PATCH", {}, 409);
+        await api(owner, "/manager/" + b.id + "/deactivate", "PATCH", {});
     });
     await t.test("competing assignments and tenant-wide reduction serialize", async () => {
         const first = await employee(unassigned);
@@ -195,8 +202,68 @@ test("policy integration", async t => {
         assert.deepEqual(await counts(), before);
         assert.equal((await policy.getDefaultSalaryPolicy(tenant)).id, prior.id);
     });
+    await t.test("028 backfills only linked history and restores immutable records", async () => {
+        await runner({ ...migration, direction:"down", count:1 });
+        await pool.query(`INSERT INTO employee_salary_history(tenant_id,employee_id,new_salary,reason)
+            VALUES ($1,$2,2,'migration_baseline')`,[tenant,managerId]);
+        await pool.query(`WITH inserted AS (
+            INSERT INTO attendance_policies(tenant_id,created_by,timezone,office_start,office_end,grace_minutes,effective_from)
+            VALUES ($1,$2,'Asia/Karachi','09:00','17:00',10,current_date) RETURNING tenant_id,id
+        ) INSERT INTO attendance_policy_working_days(tenant_id,attendance_policy_id,day_of_week)
+          SELECT tenant_id,id,1 FROM inserted`, [tenant,owner.id]);
+        const snapshot = async () => (await pool.query(`SELECT
+            (SELECT jsonb_agg(to_jsonb(p)-ARRAY['reset_mode','cancelled_at','original_effective_to'] ORDER BY id)
+             FROM salary_policies p) salaries,
+            (SELECT jsonb_agg(to_jsonb(p)-ARRAY['reset_mode','cancelled_at','original_effective_to'] ORDER BY id)
+             FROM manager_limit_policies p) limits,
+            (SELECT jsonb_agg(to_jsonb(p)-ARRAY['reset_mode','cancelled_at','original_effective_to'] ORDER BY id)
+             FROM attendance_policies p) attendance,
+            (SELECT jsonb_agg(to_jsonb(h)-'policy_source' ORDER BY id) FROM employee_salary_history h) history`)).rows[0];
+        const before = await snapshot();
+        for (const records of Object.values(before)) assert.ok(records.length);
+        await runner({ ...migration, direction:"up" });
+        assert.deepEqual(await snapshot(), before);
+        const {rows} = await pool.query(`SELECT h.policy_source,h.salary_policy_id,p.designation_id
+            FROM employee_salary_history h LEFT JOIN salary_policies p
+            ON p.tenant_id=h.tenant_id AND p.id=h.salary_policy_id`);
+        assert.ok(rows.some(h=>h.salary_policy_id));
+        assert.ok(rows.some(h=>!h.salary_policy_id));
+        for (const h of rows) assert.equal(h.policy_source,
+            h.salary_policy_id ? (h.designation_id ? "designation" : "tenant") : null);
+        await assert.rejects(pool.query("UPDATE employee_salary_history SET reason='rewrite'"),{code:"23514"});
+    });
+    await t.test("upgraded schema rejects foreign salary references and overlapping ranges", async () => {
+        await assert.rejects(pool.query(`INSERT INTO employee_salary_history
+            (tenant_id,employee_id,new_salary,reason,salary_policy_id,policy_source)
+            SELECT $1,$2,2,'migration_baseline',id,'tenant' FROM salary_policies WHERE tenant_id=$3 LIMIT 1`,
+            [tenant, managerId, other]), { code: "23503" });
+        await assert.rejects(pool.query(`INSERT INTO salary_policies
+            (tenant_id,created_by,designation_id,effective_from,min_salary,max_salary,effective_to)
+            SELECT tenant_id,created_by,designation_id,effective_from,min_salary,max_salary,effective_to
+            FROM salary_policies LIMIT 1`), { code: "23P01" });
+    });
+    await t.test("028–030 refuse to discard reset history", async () => {
+        for (const [migrationName, table] of [
+            ["028_salary_defaults", "salary_policies"],
+            ["029_manager_limit_defaults", "manager_limit_policies"],
+            ["030_attendance_defaults", "attendance_policies"]
+        ]) {
+            const { down } = await import("../../database/migrations/" + migrationName + ".js");
+            const client = await pool.connect();
+            try {
+                await client.query("BEGIN");
+                const result = await client.query(`UPDATE ${table} SET reset_mode='preserve',
+                    effective_to=effective_from + interval '1 day' WHERE effective_to IS NULL`);
+                assert.ok(result.rowCount);
+                await assert.rejects(down({ sql: statement => client.query(statement) }), /Cannot (roll back|discard)/);
+            } finally {
+                await client.query("ROLLBACK");
+                client.release();
+            }
+        }
+    });
     await t.test("both policy migrations roll back", async () => {
-        await runner({ ...migration, direction: "down", count: 4 });
+        await runner({ ...migration, direction: "down", count: 10 });
         const result = await pool.query("SELECT to_regclass('salary_policies') AS salary, to_regclass('manager_limit_policies') AS limits");
         assert.deepEqual(result.rows[0], { salary: null, limits: null });
     });

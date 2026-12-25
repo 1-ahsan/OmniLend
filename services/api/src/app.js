@@ -1,4 +1,5 @@
 import express from "express";
+import { employeeRouter } from "./employee/index.js";
 import { designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./organization-policies/index.js";
 import { notificationRouter } from './shared/notifications/index.js';
 import { vendorRoutes } from "./vendor/vendor.module.js";
@@ -27,7 +28,9 @@ app.use(cors({
         "http://localhost:4271",
         "http://127.0.0.1:4271",
         "http://localhost:4272",
-        "http://127.0.0.1:4272"
+        "http://127.0.0.1:4272",
+        "http://localhost:4273",
+        "http://127.0.0.1:4273"
     ],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
@@ -46,6 +49,7 @@ app.use("/api/vendors", authenticate,vendorRoutes); // tocken
 app.use("/api/auth", authRoutes);
 app.use("/api/tenant", authenticate,tenant);
 app.use("/api/branch",authenticate,branch);
+app.use("/api/employees",authenticate,employeeRouter);
 app.use("/api/manager",authenticate,manager);
 app.use("/api", installmentPlanRouter);
 app.use("/api/product", productRouter);
@@ -59,7 +63,10 @@ app.use((req, res) => {
 
 // Central error handler.
 app.use((error, req, res, next) => {
-  console.error(error);
+  if (error.constraint === "active_employee_assignment") {
+    return res.status(409).json({ message: "Active employees still use this branch or designation." });
+  }
+  if (!error.statusCode || error.statusCode >= 500) console.error("API request failed", error.code ?? error.name);
 
   if (res.headersSent) {
     return next(error);

@@ -1,5 +1,16 @@
 
-import { Manager } from "../../domain/entities/Manager.js";
+import { authenticationContext } from "../../../security/authentication/infrastructure/repositories/PostgresAuthRepository.js";
+
+const profile = `m.id, m.tenant_id, m.branch_id, m.designation_id, m.role, m.name,
+    m.phone, m.email, m.joining_date, m.employment_status, m.created_at, m.updated_at,
+    account.status AS account_status, account.must_change_password,
+    EXISTS (SELECT 1 ${authenticationContext}
+        AND u.id=account.id AND u.tenant_id=m.tenant_id AND u.employee_id=m.id) AS login_eligible`;
+
+const managers = `FROM employees m
+    LEFT JOIN users account ON account.tenant_id=m.tenant_id AND account.employee_id=m.id
+        AND account.account_type='tenant_manager' AND account.deleted_at IS NULL
+    WHERE m.tenant_id=$1 AND m.role='manager'`;
 
 export class PostgresManagerRepository {
 
@@ -21,11 +32,12 @@ export class PostgresManagerRepository {
                 salary,
                 bonus,
                 employment_status,
-                joining_date
+                joining_date,
+                designation_id
             )
             VALUES (
                 $1, $2, $3, $4, $5, $6,
-                'manager', $7, $8, $9, $10
+                'manager', $7, $8, $9, $10, $11
             )
             RETURNING *;
         `;
@@ -40,7 +52,8 @@ export class PostgresManagerRepository {
             manager.salary,
             manager.bonus,
             manager.employmentStatus,
-            manager.joiningDate
+            manager.joiningDate,
+            manager.designationId
         ];
 
         const result = await client.query(query, values);
@@ -49,42 +62,19 @@ export class PostgresManagerRepository {
     }
 
 
-    async findById(managerId, tenantId, client = this.pool) {
-
-        const query = `
-            SELECT *
-            FROM employees
-            WHERE id = $1
-            AND tenant_id = $2
-            AND role = 'manager'
-            LIMIT 1;
-        `;
-
-        const values = [managerId, tenantId];
-
-        const result = await client.query(query, values);
-
-        return result.rows[0] || null;
+    async findById(managerId, tenantId, client = this.pool, lock = false, detail = true) {
+        const { rows } = await client.query(`
+            SELECT ${profile} ${detail ? ", m.salary, m.bonus, m.cnic" : ""}
+            ${managers} AND m.id=$2 ${lock ? "FOR UPDATE OF m" : ""}`,
+            [tenantId, managerId]);
+        return rows[0] ?? null;
     }
-
 
     async findAllByTenantId(tenantId, client = this.pool) {
-
-        const query = `
-            SELECT *
-            FROM employees
-            WHERE tenant_id = $1
-            AND role = 'manager'
-            ORDER BY created_at DESC;
-        `;
-
-        const values = [tenantId];
-
-        const result = await client.query(query, values);
-
-        return result.rows;
+        const { rows } = await client.query(`
+            SELECT ${profile} ${managers} ORDER BY m.created_at DESC`, [tenantId]);
+        return rows;
     }
-
 
     async update(managerId, tenantId, manager, client = this.pool) {
 
@@ -97,10 +87,9 @@ export class PostgresManagerRepository {
                 cnic = $4,
                 salary = $5,
                 bonus = $6,
-                employment_status = $7,
-                joining_date = $8
-            WHERE id = $9
-            AND tenant_id = $10
+                joining_date = $7
+            WHERE id = $8
+            AND tenant_id = $9
             AND role = 'manager'
             RETURNING *;
         `;
@@ -112,7 +101,6 @@ export class PostgresManagerRepository {
             manager.cnic,
             manager.salary,
             manager.bonus,
-            manager.employmentStatus,
             manager.joiningDate,
             managerId,
             tenantId
@@ -123,24 +111,11 @@ export class PostgresManagerRepository {
         return result.rows[0] || null;
     }
 
-    async delete(managerId, tenantId, client = this.pool) {
-
-        const query = `
-            DELETE FROM employees
-            WHERE id = $1
-            AND tenant_id = $2
-            AND role = 'manager'
-            RETURNING *;
-        `;
-
-        const result = await client.query(query, [
-            managerId,
-            tenantId
-        ]);
-
-        return result.rows[0] || null;
+    async changeStatus(managerId, tenantId, status, client) {
+        const { rows } = await client.query(`
+            UPDATE employees SET employment_status=$3
+            WHERE id=$1 AND tenant_id=$2 AND role='manager'
+            AND employment_status <> 'terminated' RETURNING *`, [managerId, tenantId, status]);
+        return rows[0];
     }
-
-
-
 }

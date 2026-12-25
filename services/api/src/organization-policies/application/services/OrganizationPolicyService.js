@@ -78,7 +78,6 @@ export default class OrganizationPolicyService {
 
     async validateManagerSalary(tenant, amount, previous, client) {
         if (previous != null && SalaryPolicy.cents(previous) === SalaryPolicy.cents(amount)) return;
-        if (!await this.policies.hasSalary(tenant, client)) return;
         const designation = await this.resolveSystemDesignation(tenant, "BRANCH_MANAGER", client);
         await this.validateSalary(tenant, designation.id, amount, client);
     }
@@ -119,6 +118,10 @@ export default class OrganizationPolicyService {
 
     async resolveSalaryInstant(tenant, at, client) {
         if (typeof at !== "string" || at.length !== 10) return at;
+        return this.localMidnight(tenant, at, client);
+    }
+
+    async localMidnight(tenant, at, client) {
         const zone = await this.getTenantTimezone(tenant, at, client);
         const { opening } = await this.calendar.atLocalTime(at, zone, "00:00", "00:00", 0, client);
         return opening;
