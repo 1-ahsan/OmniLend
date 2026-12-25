@@ -1,7 +1,7 @@
 import Employee from "../../domain/entities/Employee.js";
 import IEmployeeRepository from "../../domain/repositories/IEmployeeRepository.js";
 
-import { authenticationContext } from "../../../security/authentication/infrastructure/repositories/PostgresAuthRepository.js";
+import { authenticationContext } from "../../../security/authentication/infrastructure/authenticationContext.js";
 
 const accountFields = `, account.status AS account_status, account.must_change_password,
     EXISTS (SELECT 1 ${authenticationContext}

@@ -1,5 +1,5 @@
 import { IPurchaseRepository } from "../domain/IPurchaseRepository.js";
-import { authenticationContext } from "../../security/authentication/infrastructure/repositories/PostgresAuthRepository.js";
+import { authenticationContext } from "../../security/authentication/infrastructure/authenticationContext.js";
 import { check } from "../domain/purchase.js";
 
 const columns = `p.id,p.reference_number AS "referenceNumber",p.status,p.version,p.notes,

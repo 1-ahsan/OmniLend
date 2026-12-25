@@ -1,4 +1,4 @@
-import { authenticationContext } from "../../security/authentication/infrastructure/repositories/PostgresAuthRepository.js";
+import { authenticationContext } from "../../security/authentication/infrastructure/authenticationContext.js";
 import { IVendorRepository } from "../domain/IVendorRepository.js";
 
 const columns = {

@@ -1,4 +1,4 @@
-import {authenticationContext} from "../../security/authentication/infrastructure/repositories/PostgresAuthRepository.js";
+import {authenticationContext} from "../../security/authentication/infrastructure/authenticationContext.js";
 import {check} from "../domain/stock-transfer.js";
 import {IStockTransferRepository} from "../domain/IStockTransferRepository.js";
 
