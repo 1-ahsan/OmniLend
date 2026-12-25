@@ -1,8 +1,11 @@
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { Search, Plus, Pencil, Trash2, Eye } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import AppLayout from '../../../shared/layouts/AppLayout';
+import { Pages } from '../../purchase/components/PurchaseList.jsx';
+import useProducts from '../hooks/useProducts.js';
+import { canChangeProduct } from '../utils/productAccess.js';
 import productService from '../services/productService.js';
 
 
@@ -10,11 +13,9 @@ import productService from '../services/productService.js';
 export default function ProductListPage() {
     const navigate = useNavigate();
 
-    const [products, setProducts] = useState([]);
-    const [search, setSearch] = useState('');
     const [status, setStatus] = useState('all');
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
+    const { rows, pagination, page, setPage, search, setSearch, loading, error, retry } =
+        useProducts(status === 'all' ? undefined : status === 'active');
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [deleting, setDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState('');
@@ -35,60 +36,19 @@ export default function ProductListPage() {
             setDeleting(true);
             setDeleteError('');
 
-            await productService.deleteProduct(selectedProduct.id);
-
-            setProducts((prev) =>
-                prev.filter((product) => product.id !== selectedProduct.id)
-            );
-
-            setSuccess(`Product "${selectedProduct.name}" deleted successfully.`);
+            const { outcome } = await productService.deleteProduct(selectedProduct.id);
+            if (!['deleted', 'deactivated'].includes(outcome)) throw new Error('Unable to confirm product outcome.');
+            setSuccess(outcome === 'deleted' ? 'Product deleted.' : 'Product is in use and was deactivated.');
+            if (page > 1 && rows.length === 1 && (outcome === 'deleted' || status === 'active')) setPage(page - 1);
+            else retry();
             deleteDialog.current.close();
             setSelectedProduct(null);
         } catch (error) {
-            const message = error.message || 'Unable to delete product.';
-
-            setDeleteError(
-                /foreign key|still referenced|violates.*constraint/i.test(message)
-                    ? 'This product cannot be deleted because it is linked to installment plans or other records.'
-                    : message
-            );
+            setDeleteError(error.message || 'Unable to delete product.');
         } finally {
             setDeleting(false);
         }
     };
-
-    useEffect(() => {
-        const fetchProducts = async () => {
-            try {
-                setLoading(true);
-                setError('');
-
-                const response = await productService.getAllProducts();
-
-                setProducts(Array.isArray(response.data) ? response.data : []);
-            } catch (error) {
-                setError(error.message);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchProducts();
-    }, []);
-
-    const filteredProducts = products.filter((product) => {
-        const matchesSearch =
-            (product.name || '').toLowerCase().includes(search.toLowerCase()) ||
-            (product.company || '').toLowerCase().includes(search.toLowerCase()) ||
-            (product.model || '').toLowerCase().includes(search.toLowerCase());
-
-        const matchesStatus =
-            status === 'all' ||
-            (status === 'active' && product.isActive) ||
-            (status === 'inactive' && !product.isActive);
-
-        return matchesSearch && matchesStatus;
-    });
 
     return (
         <AppLayout title="Products">
@@ -120,7 +80,7 @@ export default function ProductListPage() {
 
                             <input
                                 type="text"
-                                placeholder="Search products..."
+                                maxLength={180} placeholder="Search products..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 className="w-full border border-gray-300 rounded-md pl-10 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
@@ -129,7 +89,7 @@ export default function ProductListPage() {
 
                         <select
                             value={status}
-                            onChange={(e) => setStatus(e.target.value)}
+                            onChange={(e) => { setStatus(e.target.value); setPage(1); }}
                             className="border border-gray-300 rounded-md px-3 py-2 text-sm bg-white outline-none"
                         >
                             <option value="all">All Status</option>
@@ -138,13 +98,13 @@ export default function ProductListPage() {
                         </select>
                     </div>
 
-                    <button
+                    {canChangeProduct('create') && <button
                         onClick={() => navigate('add')}
                         className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm"
                     >
                         <Plus size={17} />
                         Add Product
-                    </button>
+                    </button>}
                 </div>
 
                 <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
@@ -170,11 +130,11 @@ export default function ProductListPage() {
                                 ) : error ? (
                                     <tr>
                                         <td colSpan="5" className="px-5 py-10 text-center text-red-600">
-                                            {error}
+                                            {error} <button onClick={retry} className="text-blue-700">Retry</button>
                                         </td>
                                     </tr>
-                                ) : filteredProducts.length > 0 ? (
-                                    filteredProducts.map((product) => (
+                                ) : rows.length > 0 ? (
+                                    rows.map((product) => (
                                         <tr key={product.id} className="hover:bg-gray-50">
                                             <td className="px-5 py-3 font-medium text-gray-800">
                                                 {product.name}
@@ -207,21 +167,21 @@ export default function ProductListPage() {
                                                         <Eye size={17} />
                                                     </button>
 
-                                                    <button
+                                                    {canChangeProduct('update') && <button
                                                         title="Edit"
                                                         onClick={() => navigate(`${product.id}/edit`)}
                                                         className="text-gray-500 hover:text-blue-600"
                                                     >
                                                         <Pencil size={17} />
-                                                    </button>
+                                                    </button>}
 
-                                                    <button
+                                                    {canChangeProduct('delete') && <button
                                                         title="Delete"
                                                         onClick={() => openDeleteDialog(product)}
                                                         className="text-gray-500 hover:text-red-600"
                                                     >
                                                         <Trash2 size={17} />
-                                                    </button>
+                                                    </button>}
                                                 </div>
                                             </td>
                                         </tr>
@@ -238,7 +198,8 @@ export default function ProductListPage() {
                     </div>
 
                     <div className="px-5 py-3 border-t border-gray-200 text-sm text-gray-500">
-                        Showing {filteredProducts.length} products
+                        {pagination && (pagination.totalPages <= 1 && page === 1 ? <span>{pagination.total} products</span> :
+                            <Pages page={page} setPage={setPage} pagination={pagination} />)}
                     </div>
                 </div>
                 <dialog
@@ -256,7 +217,7 @@ export default function ProductListPage() {
                     <p className="mt-3 text-sm text-gray-600">
                         Are you sure you want to delete{' '}
                         <strong>{selectedProduct?.name}</strong>?
-                        This action cannot be undone.
+                        Products in use will be deactivated. Unused products will be permanently deleted.
                     </p>
 
                     {deleteError && (
