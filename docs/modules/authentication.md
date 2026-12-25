@@ -1,5 +1,23 @@
 # OmniLend – Authentication Module
 
+## Current implementation at d7e8173
+
+Start with [System foundations](../system-foundations/README.md). The [active router](../../services/api/src/security/authentication/presentation/routes/authRoutes.js) is mounted from security/authentication. The separate src/authentication tree contains the earlier login implementation.
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| POST | /api/auth/login | Public |
+| POST | /api/auth/replace-password | Restricted replacement token |
+| POST | /api/auth/change-password | Ordinary access token |
+| GET | /api/auth/me | Ordinary access token |
+
+See the [HTTP contracts](../system-foundations/api/authentication.md), [account issuers](../system-foundations/api/account-lifecycle.md) and [permission checks](../system-foundations/technical/authorization-rbac.md). Login checks current eligibility and conditionally records last login before signing. The middleware verifies the token and resolves the session from persisted identity and version. Password changes are audited. There is no mounted refresh or logout endpoint.
+
+<details>
+<summary>Historical login design and test checklist</summary>
+
+The original sections below describe an earlier design. The folder tree, schema excerpts, sequence, payloads, pending features and status table are historical. Use the linked package above for current behavior.
+
 ## 1. Overview
 
 The Authentication Module is responsible for verifying the identity of users accessing the OmniLend system.
@@ -395,8 +413,8 @@ Content-Type: application/json
 
 ```json
 {
-    "email": "admin@example.com",
-    "password": "your-password"
+    "email": "admin@example.test",
+    "password": "<credential>"
 }
 ```
 
@@ -409,10 +427,10 @@ HTTP Status: `200 OK`
     "success": true,
     "message": "Login successful",
     "data": {
-        "accessToken": "<JWT_ACCESS_TOKEN>",
+        "accessToken": "<token>",
         "user": {
-            "id": "<USER_UUID>",
-            "email": "admin@example.com",
+            "id": "<user UUID>",
+            "email": "admin@example.test",
             "accountType": "platform_admin",
             "tenantId": null,
             "employeeId": null
@@ -445,7 +463,7 @@ HTTP Status: `400 Bad Request`
 }
 ```
 
-### Current Route Summary
+### Historical route summary
 
 | Method | Endpoint | Description | Authentication |
 |---|---|---|---|
@@ -467,7 +485,7 @@ The current implementation includes:
 
 ```json
 {
-    "id": "<USER_UUID>",
+    "id": "<user UUID>",
     "tenantId": "<TENANT_UUID_OR_NULL>",
     "accountType": "platform_admin"
 }
@@ -488,7 +506,7 @@ JWT metadata:
 The API `.env` file must contain:
 
 ```env
-JWT_SECRET=your-long-random-secret
+JWT_SECRET=<runtime signing secret>
 JWT_EXPIRES_IN=15m
 ```
 
@@ -584,12 +602,12 @@ npm run dev
 curl -X POST http://localhost:3000/api/auth/login \
 -H "Content-Type: application/json" \
 -d '{
-    "email": "admin@example.com",
-    "password": "your-admin-password"
+    "email": "admin@example.test",
+    "password": "<credential>"
 }'
 ```
 
-Replace the example credentials with the actual administrator credentials.
+Use only a synthetic account in an isolated test environment.
 
 ### Test Cases
 
@@ -680,7 +698,7 @@ Authentication events such as successful login, failed login, logout, and passwo
 
 ---
 
-## 14. Current Implementation Status
+## 14. Historical implementation status
 
 | Feature | Status |
 |---|---|
@@ -722,3 +740,5 @@ Future enhancements will complete the authentication lifecycle and introduce aut
 **Backend:** Node.js and Express.js  
 **Database:** PostgreSQL  
 **Authentication:** JWT and bcrypt
+
+</details>

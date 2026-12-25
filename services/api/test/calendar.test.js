@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { TokenService } from "../src/security/authentication/infrastructure/security/TokenService.js";
+import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
 import { runner } from "node-pg-migrate";
 import { PostgresUnitOfWork } from "../src/config/PostgresUnitOfWork.js";
 
@@ -27,9 +27,9 @@ test("calendar integration", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "(016|023)_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054)_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|023)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -37,7 +37,7 @@ test("calendar integration", async t => {
     await addTenant(tenant);
     await runner({ ...migration, direction: "up" });
     await addTenant(other);
-    const { organizationPolicyService: policy } = await import("../src/organization-policies/index.js");
+    const { organizationPolicyService: policy } = await import("../src/modules/organization-policies/index.js");
     const { default: app } = await import("../src/app.js");
     server = app.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -48,12 +48,14 @@ test("calendar integration", async t => {
     async function account(tenantId, accountType, role, branchId) {
         const id = randomUUID();
         const employee = ["MANAGER", "DATA_OPERATOR"].includes(role) ? randomUUID() : null;
-        if (employee) await pool.query(`INSERT INTO employees(id,tenant_id,branch_id,name,role)
-            VALUES ($1,$2,$3,'Staff',$4)`, [employee, tenantId, branchId, role === "MANAGER" ? "manager" : "operator"]);
+        if (employee) await pool.query(`INSERT INTO employees(id,tenant_id,branch_id,name,role,designation_id)
+            SELECT $1,$2,$3,'Staff',$4::varchar,d.id FROM employee_designations d
+            WHERE d.tenant_id=$2 AND d.system_code=CASE WHEN $4::varchar='manager'
+                THEN 'BRANCH_MANAGER' ELSE 'DATA_OPERATOR' END`, [employee, tenantId, branchId, role === "MANAGER" ? "manager" : "operator"]);
         await pool.query(`INSERT INTO users(id,tenant_id,email,password_hash,account_type,role_id,employee_id)
             SELECT $1,$2,$3,'unused',$4,id,$6 FROM roles WHERE name = $5`,
             [id,tenantId,id + "@example.test",accountType,role,employee]);
-        return { id, tenantId, accountType };
+        return { id, tenantId, accountType, token_version: 0, purpose: "access" };
     }
     const owner = await account(tenant, "tenant_owner", "OWNER");
     const outsider = await account(other, "tenant_owner", "OWNER");
@@ -82,8 +84,8 @@ test("calendar integration", async t => {
     const pay = { minSalary: "12.50", maxSalary: "35.00" };
     await t.test("missing policy, timezone fallback, invalid inputs and missing weekdays", async () => {
         assert.equal(await policy.getTenantTimezone(tenant), "Asia/Karachi");
-        await api(owner, attendance + "/current", "GET", undefined, 404);
-        await assert.rejects(policy.getBusinessDaySchedule(tenant, today), { statusCode: 404 });
+        assert.equal((await api(owner, attendance + "/current")).source,"system");
+        assert.equal((await policy.getBusinessDaySchedule(tenant,today)).schedule_enforced,false);
         for (const invalid of [{ officeEnd: "08:00" }, { officeStart: "24:00" }, { graceMinutes: -1 },
             { graceMinutes: 480 }, { graceMinutes: 1.5 }, { workingDays: [1,1] }, { workingDays: [] },
             { workingDays: [0] }, { timezone: "Invalid/Zone" }, { tenantId: other }, { effectiveFrom: "2026-02-30" }]) {
@@ -181,7 +183,7 @@ test("calendar integration", async t => {
         assert.deepEqual(await counts(), before);
     });
     await t.test("rollback 022 and 021", async () => {
-        await runner({ ...migration, direction: "down", count: 2 });
+        await runner({ ...migration, direction: "down", count: 12 });
         const tables = await pool.query(`SELECT to_regclass('attendance_policies') AS a,
             to_regclass('attendance_policy_working_days') AS w,to_regclass('organization_holidays') AS h`);
         assert.deepEqual(tables.rows[0], { a: null, w: null, h: null });

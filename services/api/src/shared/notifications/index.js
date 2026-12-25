@@ -1,6 +1,6 @@
 import { pool } from "../../config/database.js";
 import { PostgresUnitOfWork } from "../../config/PostgresUnitOfWork.js";
-import { authorize } from "../../security/authorization/index.js";
+import { authorize } from "../../system-foundations/authorization/index.js";
 import PostgresNotificationRepository from "./infrastructure/repositories/PostgresNotificationRepository.js";
 import NotificationService from "./NotificationService.js";
 import NotificationController from "./presentation/controllers/NotificationController.js";

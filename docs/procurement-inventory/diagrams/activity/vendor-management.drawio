@@ -1,0 +1,182 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="AD-01" name="AD-01  Manage the vendor directory">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1810" pageHeight="1527" background="#FFFFFF" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="AD-01    /    Manage the vendor directory" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=28;fontStyle=1;fillColor=none;strokeColor=none;">
+          <mxGeometry x="6.0" y="5.0" width="1798" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="lane0" value="Data Operator" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=20;fontStyle=1;swimlane;startSize=44;horizontal=1;collapsible=0;swimlaneFillColor=#FFFFFF;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="5" y="62" width="360" height="1369" as="geometry" />
+        </mxCell>
+        <mxCell id="lane1" value="Tenant Owner" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=20;fontStyle=1;swimlane;startSize=44;horizontal=1;collapsible=0;swimlaneFillColor=#FFFFFF;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="365" y="62" width="360" height="1369" as="geometry" />
+        </mxCell>
+        <mxCell id="lane2" value="Branch Manager" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=20;fontStyle=1;swimlane;startSize=44;horizontal=1;collapsible=0;swimlaneFillColor=#FFFFFF;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="725" y="62" width="360" height="1369" as="geometry" />
+        </mxCell>
+        <mxCell id="lane3" value="OmniLend System" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=20;fontStyle=1;swimlane;startSize=44;horizontal=1;collapsible=0;swimlaneFillColor=#FFFFFF;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="1085" y="62" width="720" height="1369" as="geometry" />
+        </mxCell>
+        <mxCell id="rule0" value="All roles can search across the tenant. Only owners and managers with the applicable permission can change vendors." parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=18;fontStyle=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="7.5" y="1444.0" width="1795" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="rule1" value="Each successful change includes an audit record. An unchanged activation status is a conflict. Deactivation retains vendor history." parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=18;fontStyle=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="7.5" y="1474.0" width="1795" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="initial" value="" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;ellipse;fillColor=#000000;strokeColor=#000000;">
+          <mxGeometry x="1433.0" y="148.0" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="search" value="Find vendors by supplied filters and return matches" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;rounded=1;absoluteArcSize=1;arcSize=34;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="1301.0" y="257.0" width="288" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="qWho" value="" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;rhombus;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="1422.0" y="407.0" width="46" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="view" value="Review search results" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;rounded=1;absoluteArcSize=1;arcSize=34;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="41.0" y="392.0" width="288" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="endRead" value="" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;ellipse;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="168.0" y="521.0" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="endRead-dot" value="" parent="endRead" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;ellipse;fillColor=#000000;strokeColor=#000000;">
+          <mxGeometry x="7" y="7" width="20" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="qEdit" value="" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;rhombus;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="1422.0" y="542.0" width="46" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="endView" value="" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;ellipse;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="1690.8000000000002" y="548.0" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="endView-dot" value="" parent="endView" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;ellipse;fillColor=#000000;strokeColor=#000000;">
+          <mxGeometry x="7" y="7" width="20" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="qRole" value="" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;rhombus;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="1242.0" y="677.0" width="46" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="one" value="Choose registration, details update or status change" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;rounded=1;absoluteArcSize=1;arcSize=34;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="401.0" y="662.0" width="288" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="two" value="Choose registration, details update or status change" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;rounded=1;absoluteArcSize=1;arcSize=34;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="761.0" y="797.0" width="288" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="m_req" value="" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;rhombus;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="882.0" y="947.0" width="46" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="check" value="Validate fields or check the requested status change" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;rounded=1;absoluteArcSize=1;arcSize=34;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="1121.0" y="932.0" width="288" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="qOK" value="" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;rhombus;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="1242.0" y="1082.0" width="46" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="save" value="Save and audit the change in one transaction" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;rounded=1;absoluteArcSize=1;arcSize=34;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="1121.0" y="1229.0" width="288" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="endSaved" value="" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;ellipse;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="1248.0" y="1358.0" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="endSaved-dot" value="" parent="endSaved" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;ellipse;fillColor=#000000;strokeColor=#000000;">
+          <mxGeometry x="7" y="7" width="20" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="transition-1" source="initial" target="search" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="transition-2" source="search" target="qWho" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="guard2" value="[operator]" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="1250.0" y="390.5" width="166" height="31" as="geometry" />
+        </mxCell>
+        <mxCell id="transition-3" source="qWho" target="view" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=0;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="transition-4" source="view" target="endRead" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="guard4" value="[owner / manager]" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="1451.0" y="465.5" width="160" height="31" as="geometry" />
+        </mxCell>
+        <mxCell id="transition-5" source="qWho" target="qEdit" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="guard5" value="[read only]" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="1474.0" y="525.5" width="166" height="31" as="geometry" />
+        </mxCell>
+        <mxCell id="transition-6" source="qEdit" target="endView" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="guard6" value="[change]" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="1451.0" y="600.5" width="160" height="31" as="geometry" />
+        </mxCell>
+        <mxCell id="transition-7" source="qEdit" target="qRole" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=0.5;exitY=1;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1445.0" y="700" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="guard7" value="[owner]" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="1070.0" y="660.5" width="166" height="31" as="geometry" />
+        </mxCell>
+        <mxCell id="transition-8" source="qRole" target="one" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=0;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="guard8" value="[manager]" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="1271.0" y="735.5" width="160" height="31" as="geometry" />
+        </mxCell>
+        <mxCell id="transition-9" source="qRole" target="two" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1265" y="767.5" />
+              <mxPoint x="905" y="767.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="transition-10" source="one" target="m_req" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="545" y="970" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="transition-11" source="two" target="m_req" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="transition-12" source="m_req" target="check" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="transition-13" source="check" target="qOK" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fail" value="Roll back this write and report the conflict" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;rounded=1;absoluteArcSize=1;arcSize=34;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="1481.0" y="1067.0" width="288" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="endFail" value="" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;ellipse;fillColor=#FFFFFF;strokeColor=#000000;">
+          <mxGeometry x="1608.0" y="1196.0" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="endFail-dot" value="" parent="endFail" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=19;fontStyle=0;ellipse;fillColor=#000000;strokeColor=#000000;">
+          <mxGeometry x="7" y="7" width="20" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="guard13" value="[invalid]" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="1294.0" y="1065.5" width="166" height="31" as="geometry" />
+        </mxCell>
+        <mxCell id="transition-14" source="qOK" target="fail" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="transition-15" source="fail" target="endFail" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="guard15" value="[valid]" parent="1" vertex="1" style="fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;gradientColor=none;shadow=0;strokeWidth=2;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="1271.0" y="1140.5" width="160" height="31" as="geometry" />
+        </mxCell>
+        <mxCell id="transition-16" source="qOK" target="save" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="transition-17" source="save" target="endSaved" edge="1" parent="1" style="edgeStyle=none;jumpStyle=arc;jumpSize=12;rounded=0;strokeColor=#000000;strokeWidth=2;startArrow=none;endArrow=open;endFill=0;endSize=12;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,115 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="vendor-management" name="Vendor Management">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1085" pageHeight="665" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="system" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;container=0;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="240" y="20" width="815" height="625" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="OmniLend   /   Vendor Management" style="text;align=center;verticalAlign=middle;fontStyle=1;fontSize=23;fontColor=#000000;fillColor=#FFFFFF;strokeColor=none;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="241" y="21" width="813" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="scope" value="All three roles can search the tenant’s shared directory across branches.&#10;Inactive vendors remain visible for historical transactions and settlement." style="shape=note;size=14;whiteSpace=wrap;align=left;spacingLeft=16;verticalAlign=middle;fontSize=16;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="264" y="539" width="767" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="M" value="" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;strokeWidth=2;strokeColor=#000000;fillColor=#FFFFFF;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="84" y="230" width="42" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="M-label" value="Branch Manager" style="text;align=center;verticalAlign=top;whiteSpace=wrap;fontSize=17;fontStyle=1;fontColor=#000000;strokeColor=none;fillColor=none;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="19" y="319" width="172" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="O" value="" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;strokeWidth=2;strokeColor=#000000;fillColor=#FFFFFF;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="84" y="85" width="42" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="O-label" value="Tenant Owner" style="text;align=center;verticalAlign=top;whiteSpace=wrap;fontSize=17;fontStyle=1;fontColor=#000000;strokeColor=none;fillColor=none;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="19" y="174" width="172" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="D" value="" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;strokeWidth=2;strokeColor=#000000;fillColor=#FFFFFF;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="84" y="405" width="42" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="D-label" value="Data Operator" style="text;align=center;verticalAlign=top;whiteSpace=wrap;fontSize=17;fontStyle=1;fontColor=#000000;strokeColor=none;fillColor=none;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="19" y="494" width="172" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="register" value="Register Vendor" style="ellipse;whiteSpace=wrap;align=center;verticalAlign=middle;strokeWidth=1.7;fontSize=17;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontStyle=1;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="615" y="101" width="320" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="edit" value="Update Vendor Details" style="ellipse;whiteSpace=wrap;align=center;verticalAlign=middle;strokeWidth=1.7;fontSize=17;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontStyle=1;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="615" y="208" width="320" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="status" value="Deactivate or Reactivate&#10;a Vendor" style="ellipse;whiteSpace=wrap;align=center;verticalAlign=middle;strokeWidth=1.7;fontSize=17;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontStyle=1;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="615" y="315" width="320" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="find" value="Find a Vendor and&#10;View Contact Details" style="ellipse;whiteSpace=wrap;align=center;verticalAlign=middle;strokeWidth=1.7;fontSize=17;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontStyle=1;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="615" y="422" width="320" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="link-1" style="edgeStyle=none;rounded=0;html=0;jumpStyle=arc;jumpSize=8;strokeWidth=1.6;startArrow=none;endArrow=none;strokeColor=#000000;exitX=1;exitY=0.5;exitPerimeter=0;" parent="1" source="O" target="register" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="570" y="128.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link-2" style="edgeStyle=none;rounded=0;html=0;jumpStyle=arc;jumpSize=8;strokeWidth=1.6;startArrow=none;endArrow=none;strokeColor=#000000;exitX=1;exitY=0.5;exitPerimeter=0;" parent="1" source="M" target="register" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="570" y="148.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link-3" style="edgeStyle=none;rounded=0;html=0;jumpStyle=arc;jumpSize=8;strokeWidth=1.6;startArrow=none;endArrow=none;strokeColor=#000000;exitX=1;exitY=0.5;exitPerimeter=0;" parent="1" source="O" target="edit" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="570" y="235.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link-4" style="edgeStyle=none;rounded=0;html=0;jumpStyle=arc;jumpSize=8;strokeWidth=1.6;startArrow=none;endArrow=none;strokeColor=#000000;exitX=1;exitY=0.5;exitPerimeter=0;" parent="1" source="M" target="edit" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="570" y="255.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link-5" style="edgeStyle=none;rounded=0;html=0;jumpStyle=arc;jumpSize=8;strokeWidth=1.6;startArrow=none;endArrow=none;strokeColor=#000000;exitX=1;exitY=0.5;exitPerimeter=0;" parent="1" source="O" target="status" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="208" y="158" />
+              <mxPoint x="570" y="342.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link-6" style="edgeStyle=none;rounded=0;html=0;jumpStyle=arc;jumpSize=8;strokeWidth=1.6;startArrow=none;endArrow=none;strokeColor=#000000;exitX=1;exitY=0.5;exitPerimeter=0;" parent="1" source="M" target="status" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="570" y="362.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link-7" style="edgeStyle=none;rounded=0;html=0;jumpStyle=arc;jumpSize=8;strokeWidth=1.6;startArrow=none;endArrow=none;strokeColor=#000000;exitX=1;exitY=0.5;exitPerimeter=0;" parent="1" source="O" target="find" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="208" y="158" />
+              <mxPoint x="570" y="439.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link-8" style="edgeStyle=none;rounded=0;html=0;jumpStyle=arc;jumpSize=8;strokeWidth=1.6;startArrow=none;endArrow=none;strokeColor=#000000;exitX=1;exitY=0.5;exitPerimeter=0;" parent="1" source="M" target="find" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="208" y="300" />
+              <mxPoint x="570" y="459.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link-9" style="edgeStyle=none;rounded=0;html=0;jumpStyle=arc;jumpSize=8;strokeWidth=1.6;startArrow=none;endArrow=none;strokeColor=#000000;exitX=1;exitY=0.5;exitPerimeter=0;" parent="1" source="D" target="find" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="570" y="479.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

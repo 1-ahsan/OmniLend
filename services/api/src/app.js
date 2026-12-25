@@ -1,13 +1,22 @@
+import { saleDraftRoutes } from "./modules/sales/sale-draft/sale-draft.module.js";
+import {stockTransferRoutes} from "./modules/inventory/stock-transfer/stock-transfer.module.js";
 import express from "express";
-import { designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./organization-policies/index.js";
+import { employeeRouter } from "./modules/organization-management/employee/index.js";
+import { participationLimitRouter, designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./modules/organization-policies/index.js";
 import { notificationRouter } from './shared/notifications/index.js';
-import { vendorRoutes } from "./vendor/vendor.module.js";
-import { authRoutes, authenticate } from "./security/authentication/index.js";
-// import { authorize } from "./security/authorization/index.js"
-import { tenant } from "./tenant/index.js"
+import { inventoryRoutes } from "./modules/inventory/serialized-stock/inventory.module.js";
+import { vendorLedgerRoutes, vendorPaymentRoutes } from "./modules/procurement/vendor-ledger/vendor-ledger.module.js";
+import { purchaseReturnRoutes } from "./modules/procurement/purchase-return/purchase-return.module.js";
+import { purchaseRoutes } from "./modules/procurement/purchase/purchase.module.js";
+import { vendorRoutes } from "./modules/procurement/vendor/vendor.module.js";
+import { personRoutes,personCorrectionRoutes } from "./modules/identity/person/person.module.js";
+import { customerRoutes } from "./modules/identity/customer/customer.module.js";
+import { authRoutes, authenticate } from "./system-foundations/authentication/index.js";
+// import { authorize } from "./system-foundations/authorization/index.js"
+import { tenant } from "./modules/organization-management/tenant/index.js"
 import cors from "cors";
-import { branch,manager } from './branch&manager/index.js'
-import { productRouter, installmentPlanRouter } from './product-installment/index.js';
+import { branch,manager } from './modules/organization-management/index.js'
+import { productRouter, installmentPlanRouter } from './modules/product-installment/index.js';
 
 
 const app = express();
@@ -27,14 +36,17 @@ app.use(cors({
         "http://localhost:4271",
         "http://127.0.0.1:4271",
         "http://localhost:4272",
-        "http://127.0.0.1:4272"
+        "http://127.0.0.1:4272",
+        "http://localhost:4273",
+        "http://127.0.0.1:4273"
     ],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"],
 }));
 
 app.use(express.json());
 
+app.use("/api/organization-policies/participation-limits", authenticate, participationLimitRouter);
 app.use("/api/organization-policies/bonus-policies", authenticate, bonusPolicyRouter);
 app.use("/api/organization-policies/attendance-policies", authenticate, attendancePolicyRouter);
 app.use("/api/organization-policies/holidays", authenticate, holidayRouter);
@@ -42,10 +54,25 @@ app.use("/api/organization-policies/salary-policies", authenticate, salaryPolicy
 app.use("/api/organization-policies/manager-limits", authenticate, managerLimitRouter);
 app.use("/api/organization-policies/designations", authenticate, designationRouter);
 app.use("/api/notifications", authenticate, notificationRouter);
+app.use(["/api/persons", "/api/person-corrections", "/api/customers", "/api/sale-drafts"], (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+app.use("/api/sale-drafts", authenticate, saleDraftRoutes);
+app.use("/api/persons", authenticate, personRoutes);
+app.use("/api/person-corrections", authenticate, personCorrectionRoutes);
+app.use("/api/customers", authenticate, customerRoutes);
+app.use("/api/inventory", authenticate, inventoryRoutes);
+app.use("/api/stock-transfers", authenticate, stockTransferRoutes);
+app.use("/api/vendors", authenticate, vendorLedgerRoutes);
+app.use("/api/vendor-payments", authenticate, vendorPaymentRoutes);
+app.use("/api/purchase-returns", authenticate, purchaseReturnRoutes);
+app.use("/api/purchases", authenticate, purchaseRoutes);
 app.use("/api/vendors", authenticate,vendorRoutes); // tocken
 app.use("/api/auth", authRoutes);
 app.use("/api/tenant", authenticate,tenant);
 app.use("/api/branch",authenticate,branch);
+app.use("/api/employees",authenticate,employeeRouter);
 app.use("/api/manager",authenticate,manager);
 app.use("/api", installmentPlanRouter);
 app.use("/api/product", productRouter);
@@ -59,7 +86,20 @@ app.use((req, res) => {
 
 // Central error handler.
 app.use((error, req, res, next) => {
-  console.error(error);
+  if (error.statusCode === 409 && error.code === "PARTICIPATION_LIMIT_EXCEEDED") {
+    const { message, code, position, category } = error;
+    return res.status(409).json({ message, code, position, category });
+  }
+  if (error.statusCode === 409 && error.code === "STALE_PARTICIPATION_POLICY") {
+    return res.status(409).json({ message: error.message, code: error.code });
+  }
+  if (error.constraint === "pending_branch_corrections") {
+    return res.status(409).json({ message: "Pending corrections changed during closure. Retry the branch operation." });
+  }
+  if (error.constraint === "active_employee_assignment") {
+    return res.status(409).json({ message: "Active employees still use this branch or designation." });
+  }
+  if (!error.statusCode || error.statusCode >= 500) console.error("API request failed", error.code ?? error.name);
 
   if (res.headersSent) {
     return next(error);
