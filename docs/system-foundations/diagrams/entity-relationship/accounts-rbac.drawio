@@ -1,0 +1,133 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="accounts-rbac-1" name="Accounts and grants">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1620" pageHeight="1060" background="#ffffff" shadow="0" math="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" parent="1" vertex="1" value="ERD SF-01    /    Accounts and role grants" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=25;fontStyle=1;text;strokeColor=none;fillColor=none;">
+          <mxGeometry x="20" y="16" width="1580" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" parent="1" vertex="1" value="Selected columns through migration 054    •    Crow’s foot = many    •    Circle = optional    •    Bar = one" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=0;text;strokeColor=none;fillColor=none;">
+          <mxGeometry x="30" y="65" width="1560" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" parent="1" vertex="1" value="employees" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=20;fontStyle=1;">
+          <mxGeometry x="45" y="155" width="362" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" parent="1" vertex="1" value="UK   tenant_id, id" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="45" y="203" width="362" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" parent="1" vertex="1" value="        branch_id" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="45" y="241" width="362" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" parent="1" vertex="1" value="        designation_id" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="45" y="279" width="362" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" parent="1" vertex="1" value="        employment_status" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="45" y="317" width="362" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" parent="1" vertex="1" value="        role" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="45" y="355" width="362" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" parent="1" vertex="1" value="users" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=20;fontStyle=1;">
+          <mxGeometry x="610" y="155" width="395" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" parent="1" vertex="1" value="PK   id" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="610" y="203" width="395" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" parent="1" vertex="1" value="FK   tenant_id, employee_id" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="610" y="241" width="395" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" parent="1" vertex="1" value="FK   role_id" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="610" y="279" width="395" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" parent="1" vertex="1" value="UK   lower(email)" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="610" y="317" width="395" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" parent="1" vertex="1" value="        password_hash" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="610" y="355" width="395" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" parent="1" vertex="1" value="        account_type" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="610" y="393" width="395" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n17" parent="1" vertex="1" value="        status, deleted_at" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="610" y="431" width="395" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n18" parent="1" vertex="1" value="        token_version" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="610" y="469" width="395" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n19" parent="1" vertex="1" value="        must_change_password" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="610" y="507" width="395" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n20" parent="1" vertex="1" value="        temporary_password_expires_at" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="610" y="545" width="395" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n21" parent="1" vertex="1" value="        password_changed_at" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="610" y="583" width="395" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n22" parent="1" vertex="1" value="        last_login_at" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="610" y="621" width="395" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n23" parent="1" vertex="1" value="roles" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=20;fontStyle=1;">
+          <mxGeometry x="1210" y="155" width="362" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n24" parent="1" vertex="1" value="PK   id" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="1210" y="203" width="362" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n25" parent="1" vertex="1" value="UK   name" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="1210" y="241" width="362" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n26" parent="1" vertex="1" value="role_permissions" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=20;fontStyle=1;">
+          <mxGeometry x="1210" y="486" width="362" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n27" parent="1" vertex="1" value="PK, FK   role_id" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="1210" y="534" width="362" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n28" parent="1" vertex="1" value="PK, FK   permission_id" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="1210" y="572" width="362" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n29" parent="1" vertex="1" value="permissions" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=20;fontStyle=1;">
+          <mxGeometry x="1210" y="845" width="362" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n30" parent="1" vertex="1" value="PK   id" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="1210" y="893" width="362" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="n31" parent="1" vertex="1" value="UK   code" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;align=left;spacingLeft=12;">
+          <mxGeometry x="1210" y="931" width="362" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="l32" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=ERzeroToOne;startArrow=ERzeroToOne;startSize=15;endSize=15;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="407" y="222" as="sourcePoint" />
+            <mxPoint x="610" y="260" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l33" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=ERzeroToOne;startArrow=ERzeroToMany;startSize=15;endSize=15;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1005" y="298" as="sourcePoint" />
+            <mxPoint x="1210" y="222" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l34" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=ERzeroToMany;startArrow=ERmandOne;startSize=15;endSize=15;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1391" y="279" as="sourcePoint" />
+            <mxPoint x="1391" y="486" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l35" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=ERmandOne;startArrow=ERzeroToMany;startSize=15;endSize=15;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1391" y="610" as="sourcePoint" />
+            <mxPoint x="1391" y="845" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n36" parent="1" vertex="1" value="Employee linkage" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=19;fontStyle=1;text;strokeColor=none;fillColor=none;">
+          <mxGeometry x="45" y="480" width="420" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n37" parent="1" vertex="1" value="The composite foreign key restricts deletion.&#10;A partial unique index allows at most one&#10;login per linked employee. Owners and&#10;platform admins have no employee." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontStyle=0;text;strokeColor=none;fillColor=none;">
+          <mxGeometry x="45" y="530" width="420" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="n38" parent="1" vertex="1" value="Session eligibility also reads tenants, branches, employee_designations and&#10;employee_transfers. These joins are evaluated at request time.&#10;&#10;A nullable role_id is allowed by storage. Authentication requires a role.&#10;Unique login email applies even after soft deletion." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=0;">
+          <mxGeometry x="45" y="770" width="960" height="196" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,3 +1,8 @@
+# Authentication quick reference
+
+The active router is mounted by src/app.js. The login example shows an abbreviated ordinary session.
+
+[Current HTTP contract](../../../../../docs/system-foundations/api/authentication.md) · [Account operations](../../../../../docs/system-foundations/api/account-lifecycle.md)
 
 ##  API Routes
 
@@ -23,8 +28,8 @@ Content-Type: application/json
 
 ```json
 {
-    "email": "admin@example.com",
-    "password": "your-password"
+    "email": "admin@example.test",
+    "password": "<credential>"
 }
 ```
 
@@ -37,10 +42,10 @@ HTTP Status: `200 OK`
     "success": true,
     "message": "Login successful",
     "data": {
-        "accessToken": "<JWT_ACCESS_TOKEN>",
+        "accessToken": "<token>",
         "user": {
-            "id": "<USER_UUID>",
-            "email": "admin@example.com",
+            "id": "<user UUID>",
+            "email": "admin@example.test",
             "accountType": "platform_admin",
             "tenantId": null,
             "employeeId": null
@@ -56,7 +61,7 @@ HTTP Status: `401 Unauthorized`
 ```json
 {
     "success": false,
-    "message": "Invalid email or password"
+    "message": "INVALID_CREDENTIALS"
 }
 ```
 
@@ -73,41 +78,17 @@ HTTP Status: `400 Bad Request`
 }
 ```
 
-### Current Route Summary
+### Mounted operations
 
-| Method | Endpoint | Description | Authentication |
-|---|---|---|---|
-| POST | `/api/auth/login` | Authenticate a user and generate an access token. | Not required |
+| Method | Endpoint | Session |
+| --- | --- | --- |
+| POST | /api/auth/login | Public |
+| POST | /api/auth/replace-password | Restricted |
+| POST | /api/auth/change-password | Ordinary |
+| GET | /api/auth/me | Ordinary |
 
-**Note:** Login is the only API route implemented in the current version of this module. Other authentication endpoints will be added as development progresses.
+Login and password success include data.permissions and data.mustChangePassword. A required replacement returns an empty permission list. Use the restricted token only to set a new password, then switch to the returned ordinary credentials.
 
----
+## Authentication middleware
 
-## Authentication Middleware (`authenticate`)
-
-The `authenticate` middleware is responsible for verifying the access token attached to incoming API requests.
-
-**Working:**
-1. Extracts the access token from the request's `Authorization` header.
-2. Verifies and decodes the token using the configured JWT secret.
-3. If verification is successful, it attaches the decoded token payload to the request object:
-
-   ```javascript
-   req.user = decodedToken;
-   ```
-
-4. Calls `next()` to pass control to the next middleware or route handler.
-
-**If token verification fails** (e.g., invalid or expired token), it terminates the request and returns the following response:
-
-   ```javascript
-   return res.status(401).json({
-     success: false,
-     message: "Invalid or expired access token.",
-   });
-   ```
-
-**Important:**
-- Subsequent middleware and controllers can access authenticated user information through `req.user`.
-- Any route using this middleware requires a valid access token.
-- This middleware handles authentication only. Authorization and permission checks are handled separately.
+authenticateToken verifies the Bearer JWT, checks the current account and token version, then builds req.user from persisted identity. Invalid sessions return 401. A valid session with the wrong route purpose returns 403. Permission middleware and resource checks are separate.
