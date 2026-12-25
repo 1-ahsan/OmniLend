@@ -1,7 +1,9 @@
+import { systemAttendance } from "../../domain/entities/PolicyDefaults.js";
 import ICalendarRepository from "../../domain/repositories/ICalendarRepository.js";
 import { check } from "../../domain/entities/Designation.js";
 
 const version = `p.*, p.effective_from::text AS effective_from, p.effective_to::text AS effective_to,
+    p.original_effective_to::text AS original_effective_to,
     ARRAY(SELECT day_of_week FROM attendance_policy_working_days
           WHERE tenant_id=p.tenant_id AND attendance_policy_id=p.id ORDER BY day_of_week) AS working_days`;
 
@@ -15,15 +17,25 @@ export default class PostgresCalendarRepository extends ICalendarRepository {
         // Switch at midnight in the incoming zone. A westward move can extend the prior day.
         const { rows } = await client.query(`
             WITH moment AS (SELECT COALESCE($2::timestamptz,statement_timestamp()) AS ts),
-            starts AS (
-                SELECT timezone,effective_from, effective_from::timestamp AT TIME ZONE timezone AS boundary
-                FROM attendance_policies WHERE tenant_id=$1
+            versions AS (
+                SELECT timezone,effective_from,effective_to FROM attendance_policies
+                WHERE tenant_id=$1 AND cancelled_at IS NULL
+            ), transitions AS (
+                SELECT effective_from AS day, timezone FROM versions
+                UNION ALL
+                SELECT effective_to, $3::text FROM versions v
+                WHERE effective_to IS NOT NULL AND NOT EXISTS
+                    (SELECT FROM versions n WHERE n.effective_from=v.effective_to)
+            ), starts AS (
+                SELECT day,timezone,day::timestamp AT TIME ZONE timezone AS boundary FROM transitions
             )
             SELECT LEAST((ts AT TIME ZONE COALESCE(
-                (SELECT timezone FROM starts WHERE boundary<=ts ORDER BY effective_from DESC LIMIT 1),
-                'Asia/Karachi'))::date,
-                (SELECT min(effective_from)-1 FROM starts WHERE boundary>ts))::text AS day
-            FROM moment`, [tenant, instant]);
+                (SELECT timezone FROM starts WHERE boundary<=ts ORDER BY day DESC LIMIT 1),
+                $3::text))::date,
+                (SELECT min(day)-1 FROM starts WHERE boundary>ts))::text AS day
+            FROM moment JOIN tenants t ON t.id=$1 AND t.deleted_at IS NULL`,
+            [tenant, instant, systemAttendance.timezone]);
+        check(rows.length,404,"Tenant not found");
         return rows[0].day;
     }
 
@@ -44,12 +56,33 @@ export default class PostgresCalendarRepository extends ICalendarRepository {
 
     async policies(tenant, { date, policyId, page = 1, limit = 1 }, client = this.pool) {
         const { rows } = await client.query(`
-            SELECT ${version} FROM attendance_policies p
-            WHERE p.tenant_id=$1 AND ($2::uuid IS NULL OR p.id=$2)
-              AND ($3::date IS NULL OR daterange(p.effective_from,p.effective_to,'[)') @> $3::date)
-            ORDER BY p.effective_from DESC LIMIT $4 OFFSET $5`,
+            SELECT ${version} FROM tenants t LEFT JOIN LATERAL (
+                SELECT v.* FROM attendance_policies v
+                WHERE v.tenant_id=t.id AND ($2::uuid IS NULL OR v.id=$2)
+                  AND ($3::date IS NULL OR daterange(v.effective_from,v.effective_to,'[)') @> $3::date)
+                ORDER BY v.effective_from DESC, v.created_at DESC, v.id DESC LIMIT $4 OFFSET $5
+            ) p ON true WHERE t.id=$1 AND t.deleted_at IS NULL
+            ORDER BY p.effective_from DESC, p.created_at DESC, p.id DESC`,
             [tenant, policyId, date, limit, (page - 1) * limit]);
-        return rows;
+        check(rows.length,404,"Tenant not found");
+        return rows[0].id ? rows : [];
+    }
+
+    async resetAttendance(actor, prior, today, scheduled, client) {
+        const { rows } = await client.query(`
+            UPDATE attendance_policies SET original_effective_to=effective_to,
+                effective_to=$3::date+1, reset_mode=$4
+            WHERE tenant_id=$1 AND id=$2 AND effective_from<=$3::date
+              AND (effective_to IS NULL OR effective_to>$3::date) AND cancelled_at IS NULL
+            RETURNING effective_to::text AS day`, [actor.tenantId,prior.id,today,scheduled]);
+        check(rows.length,409,"Only the current attendance policy can be reset");
+        if (scheduled === "preserve") return [];
+        const result = await client.query(`
+            UPDATE attendance_policies SET original_effective_to=effective_to,
+                effective_to=effective_from, cancelled_at=statement_timestamp()
+            WHERE tenant_id=$1 AND effective_from >= $2::date AND cancelled_at IS NULL
+            RETURNING id`, [actor.tenantId,rows[0].day]);
+        return result.rows.map(row=>row.id);
     }
 
     async publish(actor, data, prior, client) {
@@ -61,8 +94,9 @@ export default class PostgresCalendarRepository extends ICalendarRepository {
             check(result.rowCount, 409, "Expected a later date and the latest version");
         }
         const { rows } = await client.query(`
-            INSERT INTO attendance_policies(tenant_id,created_by,timezone,office_start,office_end,grace_minutes,effective_from)
-            VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`, [tenantId, id, data.timezone, data.officeStart,
+            INSERT INTO attendance_policies(tenant_id,created_by,timezone,office_start,office_end,grace_minutes,effective_from,effective_to)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,(SELECT min(effective_from) FROM attendance_policies
+                WHERE tenant_id=$1 AND effective_from>$7 AND cancelled_at IS NULL)) RETURNING id`, [tenantId, id, data.timezone, data.officeStart,
             data.officeEnd, data.graceMinutes, data.effectiveFrom]);
         const policyId = rows[0].id;
         await client.query(`

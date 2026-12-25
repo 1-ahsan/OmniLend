@@ -84,8 +84,8 @@ test("calendar integration", async t => {
     const pay = { minSalary: "12.50", maxSalary: "35.00" };
     await t.test("missing policy, timezone fallback, invalid inputs and missing weekdays", async () => {
         assert.equal(await policy.getTenantTimezone(tenant), "Asia/Karachi");
-        await api(owner, attendance + "/current", "GET", undefined, 404);
-        await assert.rejects(policy.getBusinessDaySchedule(tenant, today), { statusCode: 404 });
+        assert.equal((await api(owner, attendance + "/current")).source,"system");
+        assert.equal((await policy.getBusinessDaySchedule(tenant,today)).schedule_enforced,false);
         for (const invalid of [{ officeEnd: "08:00" }, { officeStart: "24:00" }, { graceMinutes: -1 },
             { graceMinutes: 480 }, { graceMinutes: 1.5 }, { workingDays: [1,1] }, { workingDays: [] },
             { workingDays: [0] }, { timezone: "Invalid/Zone" }, { tenantId: other }, { effectiveFrom: "2026-02-30" }]) {
@@ -183,7 +183,7 @@ test("calendar integration", async t => {
         assert.deepEqual(await counts(), before);
     });
     await t.test("rollback 022 and 021", async () => {
-        await runner({ ...migration, direction: "down", count: 8 });
+        await runner({ ...migration, direction: "down", count: 11 });
         const tables = await pool.query(`SELECT to_regclass('attendance_policies') AS a,
             to_regclass('attendance_policy_working_days') AS w,to_regclass('organization_holidays') AS h`);
         assert.deepEqual(tables.rows[0], { a: null, w: null, h: null });

@@ -12,7 +12,7 @@ node src/employee/worker.js
 
 The process polls immediately and then every 15 seconds. SIGINT and SIGTERM stop polling after the current pass. Multiple instances may run. Each claim takes a tenant lock and a pending row lock. Restarting processes overdue rows automatically. Retry logs contain transfer IDs and error codes. Monitor retries and pending age.
 
-The effective time is midnight at the start of the next calendar date in the tenant's configured timezone, including weekends and holidays. The fallback is Asia/Karachi. A due pending transfer blocks sign-in and session use. Successful processing records branch periods at the scheduled time and revokes old sessions. An invalid assignment, revoked requesting owner permission, missing salary policy or capacity conflict fails the transfer and retains the original branch. Review the failure and schedule a new transfer after correction. Infrastructure errors roll back the transaction and leave it pending.
+The effective time is midnight at the start of the next calendar date in the tenant's configured timezone, including weekends and holidays. The fallback is Asia/Karachi. A due pending transfer blocks sign-in and session use. Successful processing records branch periods at the scheduled time and revokes old sessions. An invalid assignment, revoked requesting owner permission, configured salary range violation or capacity conflict fails the transfer and retains the original branch. Review the failure and schedule a new transfer after correction. Infrastructure errors roll back the transaction and leave it pending.
 
 ## API
 

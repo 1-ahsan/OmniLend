@@ -66,6 +66,15 @@ export default class PostgresBonusPolicyRepository extends IBonusPolicyRepositor
         check(result.rowCount, 409, "Expected the latest version and an earlier end date");
     }
 
+    async resetVersion(actor, prior, end, client) {
+        const result = await client.query(`
+            UPDATE bonus_policies SET effective_to=$4, discontinued_at=clock_timestamp(), discontinued_by=$5
+            WHERE tenant_id=$1 AND policy_key=$2 AND id=$3 AND discontinued_at IS NULL
+              AND effective_from <= $4 AND (effective_to IS NULL OR effective_to > $4)`,
+            [actor.tenantId, prior.policy_key, prior.id, end, actor.id]);
+        check(result.rowCount, 409, "Cannot shorten an already discontinued bonus version");
+    }
+
     async recipients(tenant, ids, client) {
         const { rows } = await client.query(`
             SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id

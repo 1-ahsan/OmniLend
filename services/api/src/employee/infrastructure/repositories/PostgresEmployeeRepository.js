@@ -102,13 +102,12 @@ export default class PostgresEmployeeRepository extends IEmployeeRepository {
             SELECT * FROM (
                 SELECT e.*,d.name AS designation_name,
                     CASE WHEN d.id IS NULL THEN 'unresolved'
-                         WHEN p.id IS NULL THEN 'missing_policy'
                          WHEN e.salary<p.min_salary THEN 'below_minimum'
                          WHEN e.salary>p.max_salary THEN 'above_maximum' END AS salary_violation
                 FROM employees e LEFT JOIN employee_designations d ON d.tenant_id=e.tenant_id AND d.id=e.designation_id
                 LEFT JOIN LATERAL (
                     SELECT * FROM salary_policies s WHERE s.tenant_id=e.tenant_id
-                      AND (s.designation_id=d.id OR (NOT d.is_system AND s.designation_id IS NULL))
+                      AND (s.designation_id=d.id OR s.designation_id IS NULL)
                       AND tstzrange(s.effective_from,s.effective_to,'[)') @> statement_timestamp()
                     ORDER BY s.designation_id NULLS LAST LIMIT 1
                 ) p ON true
@@ -152,8 +151,8 @@ export default class PostgresEmployeeRepository extends IEmployeeRepository {
     async recordChanges(a, old, row, policy, reason, c, effectiveAt) {
         const values = [a.tenantId,row.id,row.branch_id,a.id,reason];
         if (old?.salary !== row.salary) await c.query(`INSERT INTO employee_salary_history
-            (tenant_id,employee_id,branch_id,changed_by,reason,previous_salary,new_salary,salary_policy_id)
-            VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [...values,old?.salary,row.salary,policy.id]);
+            (tenant_id,employee_id,branch_id,changed_by,reason,previous_salary,new_salary,salary_policy_id,policy_source)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [...values,old?.salary,row.salary,policy.id,policy.source]);
         if (old?.designation_id !== row.designation_id) await c.query(`INSERT INTO employee_designation_history
             (tenant_id,employee_id,branch_id,changed_by,reason,previous_designation_id,new_designation_id,effective_at)
             VALUES ($1,$2,$3,$4,$5,$6,$7,COALESCE($8::timestamptz,statement_timestamp()))`,

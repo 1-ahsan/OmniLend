@@ -23,13 +23,14 @@ test("policy integration", async t => {
         rmSync(dir, { recursive: true });
     });
 
+    process.env.NODE_ENV = "test";
     process.env.DATABASE_URL = "postgresql://postgres@localhost/postgres?host=" + encodeURIComponent(dir);
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
+        migrationsTable: "test_migrations", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "016_.*" });
+    await runner({ ...migration, direction: "up" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -88,11 +89,11 @@ test("policy integration", async t => {
     const managerData = () => ({ branchId: second, salary: "15.00", name: "Test",
         password: randomUUID(), email: randomUUID() + "@example.test" });
 
-    await t.test("unconfigured manager rejection and mandatory policy service", async () => {
+    await t.test("unconfigured salaries use the system default", async () => {
         await pool.query("UPDATE employees SET salary=2 WHERE id=$1",[managerId]);
         await update("/manager/" + managerId, { salary: "2.00" },400);
-        await post("/manager",managerData(),422);
-        await assert.rejects(policy.validateSalary(tenant, custom.id, 10), { statusCode: 422 });
+        assert.equal((await policy.validateSalary(tenant, managerRole.id, 0)).source,"system");
+        assert.equal((await policy.validateSalary(tenant, custom.id, 10)).id,null);
         await api(outsider, salaries, "POST", range, 201);
     });
     await t.test("salary validation, fallback, system requirement and authorization", async () => {
@@ -101,8 +102,8 @@ test("policy integration", async t => {
         const fallback = await post(salaries, range);
         assert.equal((await policy.getDefaultSalaryPolicy(tenant)).id, fallback.id);
         assert.equal((await policy.getApplicableSalaryPolicy(tenant, custom.id)).id, fallback.id);
-        assert.equal(await policy.getApplicableSalaryPolicy(tenant, managerRole.id), null);
-        await post("/manager", managerData(), 422);
+        assert.equal((await policy.getApplicableSalaryPolicy(tenant, managerRole.id)).id, fallback.id);
+        await post("/manager", {...managerData(),salary:1}, 422);
         for (const amount of ["10.00", "20.16"]) await assert.rejects(policy.validateSalary(tenant, custom.id, amount));
         for (const amount of ["10.01", "20.15"]) await policy.validateSalary(tenant, custom.id, amount);
         await post(salaries, range, 409);
@@ -202,8 +203,29 @@ test("policy integration", async t => {
         assert.deepEqual(await counts(), before);
         assert.equal((await policy.getDefaultSalaryPolicy(tenant)).id, prior.id);
     });
+    await t.test("upgrade a database with 031 already applied before 028–030", async () => {
+        await runner({ ...migration, direction: "down", count: 4 });
+        const legacy = { ...migration, ignorePattern: "(028|029|030)_.*" };
+        await runner({ ...legacy, direction: "up" });
+        await assert.rejects(runner({ ...migration, direction: "up" }),
+            /Not run migration 028_salary_defaults is preceding already run migration 031_restore_owner_branch_create/);
+
+        // 031 has a no-op down. Remove only its runner entry before replaying in order.
+        await runner({ ...legacy, direction: "down", count: 1 });
+        const grants = await pool.query(`SELECT 1 FROM role_permissions rp
+            JOIN roles r ON r.id=rp.role_id JOIN permissions p ON p.id=rp.permission_id
+            WHERE r.name='OWNER' AND p.code='branch:create'`);
+        assert.equal(grants.rowCount, 1);
+        await runner({ ...migration, direction: "up" });
+        assert.deepEqual(await runner({ ...migration, direction: "up" }), []);
+        const history = await pool.query("SELECT name FROM test_migrations ORDER BY run_on, id");
+        assert.deepEqual(history.rows.slice(-4).map(row => row.name), [
+            "028_salary_defaults", "029_manager_limit_defaults", "030_attendance_defaults",
+            "031_restore_owner_branch_create"
+        ]);
+    });
     await t.test("028 backfills only linked history and restores immutable records", async () => {
-        await runner({ ...migration, direction:"down", count:1 });
+        await runner({ ...migration, direction:"down", count:4 });
         await pool.query(`INSERT INTO employee_salary_history(tenant_id,employee_id,new_salary,reason)
             VALUES ($1,$2,2,'migration_baseline')`,[tenant,managerId]);
         await pool.query(`WITH inserted AS (
@@ -263,7 +285,7 @@ test("policy integration", async t => {
         }
     });
     await t.test("both policy migrations roll back", async () => {
-        await runner({ ...migration, direction: "down", count: 10 });
+        await runner({ ...migration, direction: "down", count: 13 });
         const result = await pool.query("SELECT to_regclass('salary_policies') AS salary, to_regclass('manager_limit_policies') AS limits");
         assert.deepEqual(result.rows[0], { salary: null, limits: null });
     });

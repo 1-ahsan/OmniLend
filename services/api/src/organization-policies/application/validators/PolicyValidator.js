@@ -32,3 +32,12 @@ export function options(salary, query, owner) {
     return { page: Number(page), limit: Number(limit), history: history === "true",
         defaults: query.default === "true", scopeId: query[key] === undefined ? null : id(query[key]) };
 }
+
+export function resetOptions(body) {
+    keys(body, ["scheduled", "reason"]);
+    const { scheduled = "preserve", reason } = body;
+    check(["preserve", "cancel"].includes(scheduled), 400, "Invalid scheduled policy action");
+    check(reason === undefined || (typeof reason === "string" && reason.trim() &&
+        reason.length <= 500 && !reason.includes("\0")), 400, "Invalid reset reason");
+    return { scheduled, reason: reason?.trim() };
+}
