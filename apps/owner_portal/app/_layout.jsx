@@ -1,0 +1,79 @@
+import '../global.css'
+import { useEffect, useSyncExternalStore } from 'react'
+import { ActivityIndicator, AppState, View } from 'react-native'
+import { Stack } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { checkExpiry, restoreSession, snapshot, subscribe } from '../src/modules/auth/session'
+
+export default function RootLayout() {
+  const { ready, session } = useSyncExternalStore(subscribe, snapshot)
+  useEffect(() => { restoreSession() }, [])
+  useEffect(() => {
+    if (!session) return
+    let timer
+    function schedule() {
+      clearTimeout(timer)
+      checkExpiry()
+      const left = session.expiresAt - Date.now()
+      if (left > 0) timer = setTimeout(schedule, Math.min(left, 2147483647))
+    }
+    schedule()
+    const listener = AppState.addEventListener('change', schedule)
+    return () => {
+      listener.remove()
+      clearTimeout(timer)
+    }
+  }, [session])
+
+  if (!ready) return (
+    <View className="flex-1 items-center justify-center bg-slate-50">
+      <ActivityIndicator size="large" color="#0f766e" accessibilityLabel="Restoring session" />
+    </View>
+  )
+  const signedIn = !!session && !session.mustChangePassword
+  return (
+    <>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="login" />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="branches/index" options={{ headerShown: true, title: 'Branches', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="branches/create" options={{ headerShown: true, title: 'Create branch', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="branches/edit" options={{ headerShown: true, title: 'Edit branch', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="branches/[id]" options={{ headerShown: true, title: 'Branch details', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="managers/index" options={{ headerShown: true, title: 'Managers', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="managers/create" options={{ headerShown: true, title: 'Create manager', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="managers/edit" options={{ headerShown: true, title: 'Edit manager', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="managers/[id]" options={{ headerShown: true, title: 'Manager details', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="designations/index" options={{ headerShown: true, title: 'Designations', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="designations/create" options={{ headerShown: true, title: 'Create designation', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="designations/edit" options={{ headerShown: true, title: 'Edit designation', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="designations/[id]" options={{ headerShown: true, title: 'Designation details', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="employees/index" options={{ headerShown: true, title: 'Employees', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="employees/create" options={{ headerShown: true, title: 'Create employee', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="employees/edit" options={{ headerShown: true, title: 'Edit employee', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="employees/salary-history" options={{ headerShown: true, title: 'Salary History', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="employees/[id]" options={{ headerShown: true, title: 'Employee details', headerTintColor: '#0f766e' }} />
+          <Stack.Screen name="organization-policies/index" options={{ headerShown: true, title: "Organization Policies", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="organization-policies/manager-limits" options={{ headerShown: true, title: "Manager Capacity Policies", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="organization-policies/configure-bonus" options={{ headerShown: true, title: "Configure Bonus Policy", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="organization-policies/bonus" options={{ headerShown: true, title: "Bonus Policies", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="organization-policies/bonus-details" options={{ headerShown: true, title: "Bonus policy details", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="organization-policies/holidays" options={{ headerShown: true, title: "Holidays", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="organization-policies/holiday-details" options={{ headerShown: true, title: "Holiday details", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="organization-policies/add-holiday" options={{ headerShown: true, title: "Add Holiday", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="organization-policies/attendance/index" options={{ headerShown: true, title: "Attendance Policies", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="organization-policies/attendance/configure" options={{ headerShown: true, title: "Configure Attendance Policy", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="organization-policies/attendance/[id]" options={{ headerShown: true, title: "Attendance policy details", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="organization-policies/salary/index" options={{ headerShown: true, title: "Salary Policies", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="organization-policies/salary/create" options={{ headerShown: true, title: "Configure salary policy", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="organization-policies/salary/[id]" options={{ headerShown: true, title: "Salary policy details", headerTintColor: "#0f766e" }} />
+          <Stack.Screen name="module" options={{ headerShown: true, title: 'Owner Portal', headerTintColor: '#0f766e' }} />
+        </Stack.Protected>
+      </Stack>
+    </>
+  )
+}

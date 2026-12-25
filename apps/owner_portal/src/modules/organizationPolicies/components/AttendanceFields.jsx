@@ -1,0 +1,72 @@
+import DatePicker from '../../../components/DatePicker'
+import { FieldError } from './PolicyForm'
+import { useState } from 'react'
+import { Text, TextInput, View } from 'react-native'
+import { Choice } from './PolicyChoices'
+import { zones } from '../timezones'
+import { businessDate } from '../attendancePolicy'
+import { localDay } from '../attendanceDraft'
+
+const input = 'rounded-xl border border-slate-300 bg-white p-3 text-base'
+const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
+function OfficeTime({ label, value, change, busy }) {
+  return <>
+    <Text className="font-semibold">{label} · 24-hour time</Text>
+    <TextInput accessibilityLabel={label} value={value} editable={!busy} className={input}
+      placeholder="HH:MM" keyboardType="number-pad" maxLength={5} onChangeText={text => {
+        const digits = text.replace(/\D/g, '').slice(0, 4)
+        change(digits.length > 2 ? digits.slice(0, 2) + ':' + digits.slice(2) : digits)
+      }} />
+  </>
+}
+
+export default function AttendanceFields({ form, change, busy, context, prior }) {
+  const [search, setSearch] = useState(null)
+  const { timezone, workingDays, effectiveFrom } = form
+  const matches = search === null ? [] : [...new Set(['UTC', timezone, ...zones])]
+    .filter(zone => zone.toLowerCase().replaceAll('_', ' ').includes(search.trim().toLowerCase().replaceAll('_', ' ')))
+  const today = localDay(timezone, context.instant)
+  const minimum = prior ? [today, context.current.effectiveAt, prior.effective_from].filter(Boolean).sort().pop() : today
+  const first = minimum && new Date(Date.parse(minimum) + (prior ? 86400000 : 0)).toISOString().slice(0, 10)
+  return <>
+    <OfficeTime label="Office start" value={form.officeStart} busy={busy} change={v => change('officeStart', v)} />
+    <FieldError name="officeStart" />
+    <OfficeTime label="Office end" value={form.officeEnd} busy={busy} change={v => change('officeEnd', v)} />
+    <FieldError name="officeEnd" />
+    <Text className="font-semibold">Working days</Text>
+    <View className="flex-row flex-wrap gap-2">
+      {weekdays.map((name, i) => {
+        const n = i + 1
+        const selected = workingDays.includes(n)
+        return <Choice key={name} label={name} selected={selected} disabled={busy}
+          onPress={() => change('workingDays', selected ? workingDays.filter(day => day !== n) : [...workingDays, n])} />
+      })}
+    </View>
+    <FieldError name="workingDays" />
+    <Text className="font-semibold">Grace period in minutes</Text>
+    <Text>Grace starts at opening and must end before closing. Enter 0 for no grace.</Text>
+    <TextInput className={input} accessibilityLabel="Grace minutes" keyboardType="number-pad" editable={!busy}
+      value={form.graceMinutes} onChangeText={v => change('graceMinutes', v)} />
+    <FieldError name="graceMinutes" />
+    <Text className="font-semibold">Organization timezone</Text>
+    <Choice label={timezone + ' · Change'} disabled={busy} onPress={() => setSearch(search === null ? '' : null)} />
+    {search !== null && <>
+      <TextInput className={input} placeholder="Search city or timezone" autoCapitalize="none" editable={!busy}
+        value={search} onChangeText={setSearch} />
+      {matches.slice(0, 8).map(zone => <Choice key={zone} label={zone} disabled={busy}
+        onPress={() => { change('timezone', zone); setSearch(null) }} />)}
+      {matches.length > 8 && <Text>Type more to narrow the results.</Text>}
+      {!matches.length && <Text>No matching timezone.</Text>}
+    </>}
+    <FieldError name="timezone" />
+    <Text className="font-semibold">Effective date · {timezone}</Text>
+    <Text>{prior ? 'Choose a later date than the open version and today in both zones.' : 'Choose today or later in the selected timezone.'}</Text>
+    <DatePicker label="Effective date" required disabled={busy} minimum={first}
+      value={effectiveFrom} onChange={v => change('effectiveFrom', v)} />
+    <FieldError name="effectiveFrom" />
+    <View className="flex-row flex-wrap gap-2">
+      {first && businessDate(first) && <Choice label={'Use ' + first} disabled={busy} onPress={() => change('effectiveFrom', first)} />}
+    </View>
+  </>
+}
