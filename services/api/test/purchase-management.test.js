@@ -30,9 +30,9 @@ test("purchase management", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|043|044)_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040|041|042)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040|041|042|043|044)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -73,7 +73,7 @@ test("purchase management", async t => {
     const outsider = await account(other,"tenant_owner","OWNER");
     const manager = await account(tenant,"tenant_manager","MANAGER",legacy.manager);
     const operator = await account(tenant,"tenant_user","DATA_OPERATOR",legacy.operator);
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|032|033|034|035|036|037|038|039|040|041|042)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|032|033|034|035|036|037|038|039|040|041|042|043|044)_.*" });
     const row = async (sql, args = []) => (await pool.query(sql, args)).rows[0];
     const foreignVendor=await row("INSERT INTO vendors(tenant_id,name) VALUES ($1,\'Vendor\') RETURNING id",[other]);
     const old = await row("INSERT INTO vendors(tenant_id,name) VALUES ($1,'Legacy') RETURNING *",[tenant]);
