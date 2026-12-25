@@ -1,7 +1,16 @@
-import { check } from "../../person/domain/Person.js";
+import { check, uuid } from "../../person/domain/Person.js";
 
 export class SaleDraftService {
     constructor(dependencies) { Object.assign(this,dependencies); }
+
+    // Branch deletion supplies the locked branch and its existing transaction.
+    async discardBranchDrafts(actor, branchId, client) {
+        check(actor?.accountType === "tenant_owner" && actor.role === "OWNER" && actor.tenantId,
+            403, "Branch access denied");
+        check(typeof client?.query === "function", 500, "Branch draft cleanup requires a transaction client");
+        const id = uuid(branchId);
+        return this.repository(actor, client).discardBranchDrafts(id);
+    }
 
     async execute(actor,request) {
         const writing = request.action!=="view";

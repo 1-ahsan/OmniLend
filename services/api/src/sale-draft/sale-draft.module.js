@@ -21,4 +21,5 @@ const service = new SaleDraftService({
     repository:(actor,client) => new PostgresSaleDraftRepository(actor,client),
     read:new ReadSaleDraft(participants,audit),write:new WriteSaleDraft(participants,audit,participationLimitService)
 });
+export const discardBranchDrafts = service.discardBranchDrafts.bind(service);
 export const saleDraftRoutes = createSaleDraftRoutes(new SaleDraftController(service));

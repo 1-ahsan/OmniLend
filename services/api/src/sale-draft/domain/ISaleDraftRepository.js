@@ -5,5 +5,6 @@ export class ISaleDraftRepository {
     async participants() { throw new Error("Not implemented"); }
     async replay() { throw new Error("Not implemented"); }
     async save() { throw new Error("Not implemented"); }
+    async discardBranchDrafts(branchId) { throw new Error("Not implemented"); }
     async discard() { throw new Error("Not implemented"); }
 }

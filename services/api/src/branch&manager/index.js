@@ -11,6 +11,7 @@ import GetBranchOverview from './application/usecases/branches/GEtBranchOverview
 
 import { PostgresTenantRepository } from "../tenant/infrastructure/repositories/PostgresTenantRepository.js";
 import PostgresEmployeeRepository from "../employee/infrastructure/repositories/PostgresEmployeeRepository.js";
+import { discardBranchDrafts } from "../sale-draft/sale-draft.module.js";
 import { personCorrectionService } from "../person/person.module.js";
 import { auditLogService } from "../shared/audit-loging/index.js";
 import { notificationService } from "../shared/notifications/index.js";
@@ -59,7 +60,7 @@ const getBranchById = new GetBranchById(
 )
 const updateBranch = new UpdateBranch(branchDependencies);
 const changeBranchStatus = new ChangeBranchStatus(branchDependencies);
-const softDeleteBranch = new SoftDeleteBranch(branchDependencies);
+const softDeleteBranch = new SoftDeleteBranch({ ...branchDependencies, discardBranchDrafts });
 const getBranchOverview = new GetBranchOverview(
     postgresBranchRepository
 )

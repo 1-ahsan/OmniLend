@@ -72,6 +72,15 @@ export class PostgresSaleDraftRepository extends ISaleDraftRepository {
         return result.rows[0];
     }
 
+    async discardBranchDrafts(branchId) {
+        if (this.client.getTransactionStatus?.() !== "T") {
+            throw new Error("Branch draft cleanup requires an active transaction");
+        }
+        const result = await this.client.query("DELETE FROM sale_drafts WHERE tenant_id=$1 AND branch_id=$2",
+            [this.tenant, branchId]);
+        return result.rowCount;
+    }
+
     async discard(id) {
         await this.client.query("DELETE FROM sale_drafts WHERE tenant_id=$1 AND branch_id=$2 AND id=$3",
             [this.tenant,this.branch,id]);
