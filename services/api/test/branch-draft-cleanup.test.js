@@ -18,7 +18,12 @@ test("branch deletion delegates cleanup with the locked branch and the same tran
     const clear = async () => false;
     const operation = new SoftDeleteBranch({
         unitOfWork: { execute: callback => callback(client) },
-        tenants: { findByIdForUpdate: async () => ({ status: "active" }) },
+        lockTenantForUpdate: async (tenantId, tx) => {
+            assert.equal(tenantId, owner.tenantId);
+            assert.equal(tx, client);
+            assert.deepEqual(steps, []);
+            return { status: "active" };
+        },
         branchRepository: {
             lockBranch: async () => ({ id: branch }),
             hasPendingPurchases: clear, hasObligations: clear, hasOpenStockTransfers: clear, hasPhysicalStock: clear,
@@ -37,7 +42,12 @@ test("branch deletion delegates cleanup with the locked branch and the same tran
             assert.equal(event.metadata.discardedDrafts, 3);
             steps.push("audit");
         } },
-        employees: { recipients: async () => [] }
+        ownerRecipientIds: async (tenantId, tx) => {
+            assert.equal(tenantId, owner.tenantId);
+            assert.equal(tx, client);
+            assert.deepEqual(steps, ["withdraw", "cleanup", "delete", "audit"]);
+            return [];
+        }
     });
     await operation.execute(branch, owner);
     assert.deepEqual(steps, ["withdraw", "cleanup", "delete", "audit"]);

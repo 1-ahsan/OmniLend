@@ -1,6 +1,6 @@
 import { pool } from "../config/database.js";
 import { PostgresUnitOfWork } from "../config/PostgresUnitOfWork.js";
-import { PostgresTenantRepository } from "../tenant/infrastructure/repositories/PostgresTenantRepository.js";
+import { lockTenantForUpdate } from "../tenant/index.js";
 import { auditLogService } from "../shared/audit-loging/index.js";
 import { VendorService } from "./application/VendorService.js";
 import { CreateVendor } from "./application/create-vendor.js";
@@ -14,7 +14,7 @@ import { createVendorRoutes } from "./presentation/vendor-routes.js";
 
 const repository = createPostgresVendorRepository(pool);
 export const vendorService = new VendorService({
-    repository, audit: auditLogService, tenants: new PostgresTenantRepository(pool),
+    repository, audit: auditLogService, lockTenantForUpdate,
     unitOfWork: new PostgresUnitOfWork(pool),
     createVendor: new CreateVendor(repository),
     searchVendors: new SearchVendors(repository),

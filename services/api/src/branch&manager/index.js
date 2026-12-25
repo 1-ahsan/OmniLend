@@ -9,8 +9,7 @@ import ChangeBranchStatus from './application/usecases/branches/ChangeBranchStat
 import SoftDeleteBranch from './application/usecases/branches/SoftDeleteBranch.js';
 import GetBranchOverview from './application/usecases/branches/GEtBranchOverview.js';
 
-import { PostgresTenantRepository } from "../tenant/infrastructure/repositories/PostgresTenantRepository.js";
-import PostgresEmployeeRepository from "../employee/infrastructure/repositories/PostgresEmployeeRepository.js";
+import { lockTenantForUpdate } from "../tenant/index.js";
 import { discardBranchDrafts } from "../sale-draft/sale-draft.module.js";
 import { personCorrectionService } from "../person/person.module.js";
 import { auditLogService } from "../shared/audit-loging/index.js";
@@ -20,7 +19,7 @@ import PostgresBranchRepository from './infrastructure/repositories/PostgresBran
 import { pool } from '../config/database.js';
 
 
-import { employeeOperations } from "../employee/index.js";
+import { employeeOperations, ownerRecipientIds } from "../employee/index.js";
 import { createManagerRoutes } from "./presentation/routers/managerRouter.js";
 import ManagerController from "./presentation/controllers/managerController.js"
 
@@ -44,8 +43,8 @@ const branchDependencies = {
     corrections: personCorrectionService,
     unitOfWork: postgresUnitOfWork,
     branchRepository: postgresBranchRepository,
-    tenants: new PostgresTenantRepository(pool),
-    employees: new PostgresEmployeeRepository(pool),
+    lockTenantForUpdate,
+    ownerRecipientIds,
     audit: auditLogService,
     notifications: notificationService
 };

@@ -15,6 +15,14 @@ import EmployeeController from "./presentation/controllers/EmployeeController.js
 import { createEmployeeRouter } from "./presentation/routers/employeeRouter.js";
 
 const repo = new PostgresEmployeeRepository(pool);
+
+export async function ownerRecipientIds(tenantId, client) {
+    if (typeof client?.query !== "function" || client.getTransactionStatus?.() !== "T") {
+        throw new Error("ownerRecipientIds requires an active transaction");
+    }
+    return repo.recipients(tenantId, [], client);
+}
+
 export const employeeService = new EmployeeService(repo, organizationPolicyService);
 const deps = {
     repo, employees:employeeService, users:userService, policies:organizationPolicyService,

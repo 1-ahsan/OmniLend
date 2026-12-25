@@ -58,7 +58,7 @@ export class VendorService {
         check(actor?.tenantId, 403, "Tenant required");
         const run = async tx => {
             // Re-locking a tenant already locked by the caller does not acquire another row.
-            const tenant = await this.tenants.findByIdForUpdate(actor.tenantId, tx);
+            const tenant = await this.lockTenantForUpdate(actor.tenantId, tx);
             check(tenant && !tenant.deleted_at && ["active", "trial"].includes(tenant.status),
                 403, "Tenant unavailable");
             await this.#authorize(actor, operation, tx);

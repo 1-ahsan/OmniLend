@@ -26,6 +26,14 @@ import {TenantService} from "./TenantServices.js"
 // Repository instance
 const tenantRepository = new PostgresTenantRepository(pool);
 
+export async function lockTenantForUpdate(tenantId, client) {
+    if (typeof client?.query !== "function" || client.getTransactionStatus?.() !== "T") {
+        throw new Error("lockTenantForUpdate requires an active transaction");
+    }
+    return tenantRepository.findByIdForUpdate(tenantId, client);
+}
+
+
 const postgresUnitOfWork = new PostgresUnitOfWork(pool);
 
 // Use case instances
