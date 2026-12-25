@@ -33,7 +33,15 @@ export async function returnTests(t,ctx) {
         const before=await stock(),key=randomUUID();
         const r=await submit(data,operator,key);
         const badge=async()=> (await api(manager,path+"?actionable=true&limit=1")).pagination.total;
+        const scoped=path+"?branchId="+branch+"&purchaseId="+p.id+"&limit=1";
+        assert.equal((await api(owner,scoped)).data[0].id,r.id);
+        assert.equal((await api(manager,scoped)).pagination.total,1);
+        assert.equal((await api(outsider,scoped)).pagination.total,0);
+        await api(secondManager,scoped,"GET",undefined,403);
+        await api(owner,path+"?branchId=invalid","GET",undefined,400);
         assert.equal(await badge(),1);
+        assert.equal((await api(secondManager,path+"?actionable=true&limit=1")).pagination.total,0);
+        await api(operator,path+"?actionable=true","GET",undefined,403);
         assert.equal((await submit(data,operator,key)).id,r.id);
         await api(operator,path,"POST",request(p,"return-second"),409,key);
         assert.equal(await stock(),before-1);
@@ -154,6 +162,7 @@ export async function returnTests(t,ctx) {
         const grant=await row(`DELETE FROM role_permissions WHERE role_id=(SELECT id FROM roles WHERE name='MANAGER')
             AND permission_id=(SELECT id FROM permissions WHERE code='purchase_return:approve') RETURNING role_id,permission_id`);
         try {
+            await api(manager,path+"?actionable=true","GET",undefined,403);
             await api(manager,path,"POST",data,403);
             await api(operator,path,"POST",data,409);
         } finally {

@@ -21,7 +21,11 @@ async function seed() {
       VALUES ($1, $2, $3, $4, $5, $6)
     `;
 
-    const roleId = await pool.query(`select id from roles where name = 'SUPER_ADMIN';`);
+    const { rows } = await pool.query(`select id from roles where name = 'SUPER_ADMIN';`);
+    if (rows.length === 0) {
+      throw new Error('Role "SUPER_ADMIN" not found.');
+    }
+    const roleId = rows[0].id;
 
     const values = [
       "ahsanabbas@gmail.com",

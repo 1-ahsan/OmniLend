@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { TokenService } from "../src/security/authentication/infrastructure/security/TokenService.js";
+import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
 import { runner } from "node-pg-migrate";
 
 test("manager capacity defaults", async t => {
@@ -36,7 +36,7 @@ test("manager capacity defaults", async t => {
     await addTenant(tenant);
     await runner({ ...migration, direction: "up" });
     await addTenant(other);
-    const { organizationPolicyService: policy } = await import("../src/organization-policies/index.js");
+    const { organizationPolicyService: policy } = await import("../src/modules/organization-policies/index.js");
     const { default: app } = await import("../src/app.js");
     server = app.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -193,7 +193,7 @@ test("manager capacity defaults", async t => {
         await api(owner,path,"POST",schedule,201);
         const cap = await create(1,second);
         const {makeDue} = await import("./transferFixture.js");
-        const {transferProcessor} = await import("../src/employee/index.js");
+        const {transferProcessor} = await import("../src/modules/organization-management/employee/index.js");
         await makeDue(pool);
         assert.equal((await transferProcessor.runOnce())[0].status,"failed");
         await api(owner,path,"POST",schedule,409);

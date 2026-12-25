@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { TokenService } from "../src/security/authentication/infrastructure/security/TokenService.js";
+import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
 import { runner } from "node-pg-migrate";
 
 test("serialized inventory", async t => {
@@ -64,7 +64,7 @@ test("serialized inventory", async t => {
     const purchase = await row(`INSERT INTO purchases(tenant_id,branch_id,vendor_id,operator_id,total_amount)
         VALUES ($1,$2,$3,$4,150) RETURNING *`,[tenant,second,old.id,legacy.operator]);
     const { default: app } = await import("../src/app.js");
-    const { inventoryService } = await import("../src/inventory/inventory.module.js");
+    const { inventoryService } = await import("../src/modules/inventory/serialized-stock/inventory.module.js");
     server = app.listen(0, "127.0.0.1");
     await once(server, "listening");
     const base = `http://127.0.0.1:${server.address().port}/api/inventory`;

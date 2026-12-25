@@ -1,0 +1,327 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="transactional-audit-notification-1" name="Participation policy publication">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1650" pageHeight="1466" background="#ffffff" shadow="0" math="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" parent="1" vertex="1" value="SS    /    Participation policy publication" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=25;fontStyle=1;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;">
+          <mxGeometry x="20" y="16" width="1610" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" parent="1" vertex="1" value="PostgresUnitOfWork" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;">
+          <mxGeometry x="18" y="90" width="294" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="l4" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=none;dashed=1;dashPattern=6 5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="165" y="154" as="sourcePoint" />
+            <mxPoint x="165" y="1331" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n5" parent="1" vertex="1" value="PublishParticipationLimits" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;">
+          <mxGeometry x="348" y="90" width="294" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="l6" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=none;dashed=1;dashPattern=6 5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="495" y="154" as="sourcePoint" />
+            <mxPoint x="495" y="1331" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n7" parent="1" vertex="1" value="PostgresParticipationLimit&#10;Repository" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;">
+          <mxGeometry x="678" y="90" width="294" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="l8" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=none;dashed=1;dashPattern=6 5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="825" y="154" as="sourcePoint" />
+            <mxPoint x="825" y="1331" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n9" parent="1" vertex="1" value="AuditLogService" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;">
+          <mxGeometry x="1008" y="90" width="294" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="l10" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=none;dashed=1;dashPattern=6 5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1155" y="154" as="sourcePoint" />
+            <mxPoint x="1155" y="1331" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n11" parent="1" vertex="1" value="NotificationService" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;">
+          <mxGeometry x="1338" y="90" width="294" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="l12" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=none;dashed=1;dashPattern=6 5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1485" y="154" as="sourcePoint" />
+            <mxPoint x="1485" y="1331" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n13" parent="1" vertex="1" value="1. Run callback after BEGIN" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="179" y="169" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l14" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="165" y="235" as="sourcePoint" />
+            <mxPoint x="495" y="235" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n15" parent="1" vertex="1" value="2. Read current policy after&#10;tenant lock and owner check" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="509" y="263" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l16" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="495" y="329" as="sourcePoint" />
+            <mxPoint x="825" y="329" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n17" parent="1" vertex="1" value="3. Current policy or none" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="509" y="357" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l18" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=open;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="825" y="423" as="sourcePoint" />
+            <mxPoint x="495" y="423" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n19" parent="1" vertex="1" value="4. Publish expected version" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="509" y="451" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l20" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="495" y="517" as="sourcePoint" />
+            <mxPoint x="825" y="517" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n21" parent="1" vertex="1" value="5. New policy" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="509" y="545" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l22" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=open;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="825" y="611" as="sourcePoint" />
+            <mxPoint x="495" y="611" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n23" parent="1" vertex="1" value="6. log(event, client)" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="509" y="639" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l24" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="495" y="705" as="sourcePoint" />
+            <mxPoint x="1155" y="705" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n25" parent="1" vertex="1" value="7. Audit inserted" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="509" y="733" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l26" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=open;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1155" y="799" as="sourcePoint" />
+            <mxPoint x="495" y="799" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n27" parent="1" vertex="1" value="8. recipients(tenant, client)" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="509" y="827" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l28" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="495" y="893" as="sourcePoint" />
+            <mxPoint x="825" y="893" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n29" parent="1" vertex="1" value="9. Eligible owner IDs" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="509" y="921" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l30" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=open;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="825" y="987" as="sourcePoint" />
+            <mxPoint x="495" y="987" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n31" parent="1" vertex="1" value="10. If any, notifyMany with same&#10;client" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="509" y="1015" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l32" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="495" y="1081" as="sourcePoint" />
+            <mxPoint x="1485" y="1081" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n33" parent="1" vertex="1" value="11. Inserted rows if called" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="509" y="1109" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l34" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=open;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1485" y="1175" as="sourcePoint" />
+            <mxPoint x="495" y="1175" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n35" parent="1" vertex="1" value="12. Return policy to commit" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="179" y="1203" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l36" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=open;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="495" y="1269" as="sourcePoint" />
+            <mxPoint x="165" y="1269" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n37" parent="1" vertex="1" value="One client throughout. ParticipationOperation opens the unit of work. A failed awaited step causes rollback and release.&#10;An empty audience skips steps 10 and 11. The policy is returned to the HTTP caller only after commit." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=0;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;">
+          <mxGeometry x="40" y="1358" width="1570" height="78" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="transactional-audit-notification-2" name="Independent notification delivery">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1320" pageHeight="1466" background="#ffffff" shadow="0" math="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" parent="1" vertex="1" value="SS    /    Independent notification delivery" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=25;fontStyle=1;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;">
+          <mxGeometry x="20" y="16" width="1280" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" parent="1" vertex="1" value="NotificationService" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;">
+          <mxGeometry x="18" y="90" width="294" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="l4" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=none;dashed=1;dashPattern=6 5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="165" y="154" as="sourcePoint" />
+            <mxPoint x="165" y="1331" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n5" parent="1" vertex="1" value="PostgresUnitOfWork" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;">
+          <mxGeometry x="348" y="90" width="294" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="l6" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=none;dashed=1;dashPattern=6 5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="495" y="154" as="sourcePoint" />
+            <mxPoint x="495" y="1331" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n7" parent="1" vertex="1" value="PostgresNotification&#10;Repository" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;">
+          <mxGeometry x="678" y="90" width="294" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="l8" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=none;dashed=1;dashPattern=6 5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="825" y="154" as="sourcePoint" />
+            <mxPoint x="825" y="1331" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n9" parent="1" vertex="1" value="PostgreSQL" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;">
+          <mxGeometry x="1008" y="90" width="294" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="l10" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=none;dashed=1;dashPattern=6 5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1155" y="154" as="sourcePoint" />
+            <mxPoint x="1155" y="1331" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n11" parent="1" vertex="1" value="1. After validation, execute&#10;insert callback" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="179" y="169" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l12" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="165" y="235" as="sourcePoint" />
+            <mxPoint x="495" y="235" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n13" parent="1" vertex="1" value="2. BEGIN on acquired client" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="509" y="263" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l14" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="495" y="329" as="sourcePoint" />
+            <mxPoint x="1155" y="329" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n15" parent="1" vertex="1" value="3. Transaction started" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="509" y="357" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l16" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=open;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1155" y="423" as="sourcePoint" />
+            <mxPoint x="495" y="423" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n17" parent="1" vertex="1" value="4. Callback calls createMany&#10;with client" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="509" y="451" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l18" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="495" y="517" as="sourcePoint" />
+            <mxPoint x="825" y="517" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n19" parent="1" vertex="1" value="5. Lock actor and recipients FOR&#10;SHARE" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="839" y="545" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l20" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="825" y="611" as="sourcePoint" />
+            <mxPoint x="1155" y="611" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n21" parent="1" vertex="1" value="6. Eligible IDs" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="839" y="639" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l22" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=open;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1155" y="705" as="sourcePoint" />
+            <mxPoint x="825" y="705" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n23" parent="1" vertex="1" value="7. Insert recipients, skip key&#10;conflicts" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="839" y="733" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l24" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="825" y="799" as="sourcePoint" />
+            <mxPoint x="1155" y="799" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n25" parent="1" vertex="1" value="8. New rows only" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="839" y="827" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l26" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=open;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1155" y="893" as="sourcePoint" />
+            <mxPoint x="825" y="893" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n27" parent="1" vertex="1" value="9. Callback result" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="509" y="921" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l28" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=open;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="825" y="987" as="sourcePoint" />
+            <mxPoint x="495" y="987" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n29" parent="1" vertex="1" value="10. COMMIT" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="509" y="1015" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l30" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="495" y="1081" as="sourcePoint" />
+            <mxPoint x="1155" y="1081" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n31" parent="1" vertex="1" value="11. Commit acknowledged" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="509" y="1109" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l32" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=open;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1155" y="1175" as="sourcePoint" />
+            <mxPoint x="495" y="1175" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n33" parent="1" vertex="1" value="12. Release and return rows" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fontStyle=0;strokeColor=none;">
+          <mxGeometry x="179" y="1203" width="302" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="l34" parent="1" edge="1" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.65;endSize=10;endArrow=open;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="495" y="1269" as="sourcePoint" />
+            <mxPoint x="165" y="1269" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n35" parent="1" vertex="1" value="No caller client was supplied. Invalid audience or SQL failure causes a rollback attempt and release.&#10;With a caller client, notifyMany calls the repository directly. The caller owns commit and rollback." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=0;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;">
+          <mxGeometry x="40" y="1358" width="1240" height="78" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

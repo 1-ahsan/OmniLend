@@ -1,3 +1,8 @@
+# Legacy authentication example
+
+This directory is not mounted by src/app.js. The example below records the earlier login-only design. Use [active authentication](../security/authentication/info.md) for current behavior.
+
+[Current HTTP contract](../../../../docs/system-foundations/api/authentication.md) · [Account operations](../../../../docs/system-foundations/api/account-lifecycle.md)
 
 ##  API Routes
 
@@ -23,8 +28,8 @@ Content-Type: application/json
 
 ```json
 {
-    "email": "admin@example.com",
-    "password": "your-password"
+    "email": "admin@example.test",
+    "password": "<credential>"
 }
 ```
 
@@ -37,10 +42,10 @@ HTTP Status: `200 OK`
     "success": true,
     "message": "Login successful",
     "data": {
-        "accessToken": "<JWT_ACCESS_TOKEN>",
+        "accessToken": "<token>",
         "user": {
-            "id": "<USER_UUID>",
-            "email": "admin@example.com",
+            "id": "<user UUID>",
+            "email": "admin@example.test",
             "accountType": "platform_admin",
             "tenantId": null,
             "employeeId": null
@@ -73,12 +78,6 @@ HTTP Status: `400 Bad Request`
 }
 ```
 
-### Current Route Summary
+### Historical route summary
 
-| Method | Endpoint | Description | Authentication |
-|---|---|---|---|
-| POST | `/api/auth/login` | Authenticate a user and generate an access token. | Not required |
-
-**Note:** Login is the only API route implemented in the current version of this module. Other authentication endpoints will be added as development progresses.
-
----
+This tree defined POST /api/auth/login. Its historical responses do not describe the active error contract.
