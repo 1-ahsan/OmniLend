@@ -26,9 +26,9 @@ test("branch management", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "(016|032|033|034|035|036|037|038|039|040|041|042|043|044)_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|032|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054)_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040|041|042|043|044)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -59,7 +59,7 @@ test("branch management", async t => {
     const manager = await account(tenant,"tenant_manager","MANAGER",legacy.manager);
 
 
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|031|032|033|034|035|036|037|038|039|040|041|042|043|044)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|031|032|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054)_.*" });
 
     const { default: app } = await import("../src/app.js");
     server = app.listen(0, "127.0.0.1");
@@ -112,7 +112,7 @@ test("branch management", async t => {
         }
     });
 
-    await runner({...migration,direction:"up",ignorePattern:"016_.*"});
+    await runner({...migration,direction:"up",ignorePattern:"(016|052|053|054)_.*"});
     await t.test("authentication, permissions and tenant scope", async () => {
         for (const [method, url, permission] of [
             ["POST","/branch","create"], ["GET","/branch","view"], ["GET","/branch/overview","view"],

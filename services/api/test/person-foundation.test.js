@@ -1,3 +1,7 @@
+import { branchCorrectionTests } from "./person-correction-branch-lifecycle.js";
+import { correctionTests } from "./person-corrections.js";
+import { draftTests } from "./sale-drafts.js";
+import { guarantorTests } from "./guarantor-foundation.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -27,9 +31,9 @@ test("person and customer foundation", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "016_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|053|054)_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040|041|042|043|044)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -65,20 +69,43 @@ test("person and customer foundation", async t => {
             VALUES ($1,$2,$3,'Manager','manager',300,10,'active')`,[employeeId,tenantId,branchId]);
         return {...await account(tenantId,"tenant_manager","MANAGER",employeeId),branchId};
     }
+    const operators = [];
+    for (let i=0;i<2;i++) {
+        const employeeId = randomUUID();
+        await pool.query(`INSERT INTO employees(id,tenant_id,branch_id,name,role,salary,bonus,employment_status)
+            VALUES ($1,$2,$3,'Operator','operator',300,10,'active')`,[employeeId,tenant,branch]);
+        operators.push({...await account(tenant,"tenant_user","DATA_OPERATOR",employeeId),branchId:branch});
+    }
     const peer = await branchManager(tenant,third);
     const foreign = await branchManager(other,foreignBranch);
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|043|044)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|043|044|045|046|047|048|049|050|051|052|053|054)_.*" });
     const row = async (sql, args = []) => (await pool.query(sql, args)).rows[0];
     const original = await row("INSERT INTO customers(tenant_id,name) VALUES ($1,'Legacy') RETURNING *",[tenant]);
     const sale = await row(`INSERT INTO sales(tenant_id,customer_id,branch_id,operator_id)
         VALUES ($1,$2,$3,$4) RETURNING *`,[tenant,original.id,second,legacy.operator]);
+    await t.test("ordinary and customer searches still work at migration 044",async () => {
+        await runner({...migration,direction:"up",ignorePattern:"(016|045|046|047|048|049|050|051|052|053|054)_.*"});
+        const {personService} = await import("../src/person/person.module.js");
+        assert.deepEqual((await personService.search(owner,{})).data,[]);
+        assert.deepEqual((await personService.search(owner,{relationship:"customer"})).data,[]);
+        await assert.rejects(personService.search(owner,{relationship:"guarantor"}),{statusCode:403});
+    });
     await t.test("migration rollback and replay preserve incomplete customers and sales",async () => {
-        await runner({...migration,direction:"up"});
+        const historical = {...migration,direction:"up",ignorePattern:"(016|050|051|052|053|054)_.*"};
+        await runner(historical);
         assert.equal((await row("SELECT * FROM customers")).person_id,null);
-        await runner({...migration,direction:"down",count:2});
+        await runner({...migration,direction:"down",count:7});
         assert.deepEqual(await row("SELECT * FROM customers"),original);
-        await runner({...migration,direction:"up"});
+        await runner(historical);
         assert.deepEqual(await row("SELECT * FROM sales"),sale);
+        await runner({...migration,direction:"up",ignorePattern:"(016|052|053|054)_.*"});
+        await assert.rejects(runner({...migration,direction:"up"}),/Customer reconciliation required/);
+        assert.deepEqual(await row("SELECT * FROM sales"),sale);
+        assert.equal((await row("SELECT name FROM customers")).name,original.name);
+        // Retire only the deliberately unlinked fixture after checking the migration refused it.
+        await pool.query("DELETE FROM sales WHERE id=$1",[sale.id]);
+        await pool.query("DELETE FROM customers WHERE id=$1",[original.id]);
+        await runner({...migration,direction:"up"});
     });
     const { customerService } = await import("../src/customer/customer.module.js");
     const { PostgresUnitOfWork } = await import("../src/config/PostgresUnitOfWork.js");
@@ -138,7 +165,7 @@ test("person and customer foundation", async t => {
         const person = await row("SELECT * FROM persons");
         assert.equal(person.cnic_encrypted.length,41);
         assert.equal(person.cnic_lookup.length,32);
-        assert.equal((await row("SELECT cnic FROM customers WHERE person_id=$1",[first.personId])).cnic,null);
+        assert.equal((await row("SELECT * FROM customers WHERE person_id=$1",[first.personId])).cnic,undefined);
         const shared = await approveFixture(manager,{...input,cnic:"1234512345672"});
         assert.notEqual(shared.personId,first.personId);
         assert.equal((await row("SELECT count(*)::int n FROM persons")).n,2);
@@ -183,6 +210,12 @@ test("person and customer foundation", async t => {
         assert.equal(counts.n,3);
     });
 
+    await guarantorTests(t,{pool,row,uow,api,tenant,manager,peer,owner,operator,outsider,input,first,approveFixture});
+    await draftTests(t,{pool,row,migration,base,manager,peer,owner,outsider,foreign,operators,input,first});
+    await correctionTests(t,{pool,row,migration,base,manager,peer,operator,owner,outsider,foreign,operators,first,input,uow,tenant});
+
+    await branchCorrectionTests(t,{pool,row,tenant,manager,operators,operator,owner,api,first});
+
     await t.test("revoking sensitive access blocks disclosure without hiding masked profiles",async () => {
         await pool.query(`DELETE FROM role_permissions WHERE role_id=(SELECT id FROM roles WHERE name='MANAGER')
             AND permission_id=(SELECT id FROM permissions WHERE code='person:view_sensitive')`);
@@ -200,7 +233,11 @@ test("person and customer foundation", async t => {
         process.env.PERSON_ENCRYPTION_VERSION = "2";
         process.env.PERSON_ENCRYPTION_KEY_V2 = secret();
         assert.equal((await api(owner,path+"?sensitive=true")).data.cnic,"1234512345671");
-        await pool.query("UPDATE persons SET cnic_encrypted=set_byte(cnic_encrypted,0,get_byte(cnic_encrypted,0)#1) WHERE id=$1",[first.personId]);
-        await api(owner,path+"?sensitive=true","GET",undefined,503);
+        await assert.rejects(pool.query("UPDATE persons SET cnic_encrypted=set_byte(cnic_encrypted,0,get_byte(cnic_encrypted,0)#1) WHERE id=$1",[first.personId]),{code:"23514"});
+        const { IdentityKeys } = await import("../src/person/infrastructure/IdentityKeys.js");
+        const { PostgresPersonRepository } = await import("../src/person/infrastructure/PostgresPersonRepository.js");
+        const copy = await new PostgresPersonRepository(pool).find(tenant,{id:first.personId});
+        copy.encrypted[0] ^= 1;
+        assert.throws(() => new IdentityKeys().open(tenant,copy),{statusCode:503});
     });
 });

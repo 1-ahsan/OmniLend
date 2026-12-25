@@ -12,6 +12,7 @@ export class PersonService {
     async search(actor,input,name) {
         await this.authorize(actor,"person:search");
         if (input?.relationship === "customer") await this.authorize(actor,"customer:view");
+        if (input?.relationship === "guarantor") await this.authorize(actor,"guarantor:view");
         return this.searchPersons.execute(actor,input,name);
     }
 
@@ -23,7 +24,10 @@ export class PersonService {
     async relationships(actor,id) {
         await this.authorize(actor,"person:view_relationships");
         await this.authorize(actor,"customer:view");
-        return this.getRelationships.execute(actor,uuid(id));
+        const view = await this.repository.allowed(actor,"guarantor:view");
+        const history = view && ["OWNER","MANAGER"].includes(actor.role)
+            && await this.repository.allowed(actor,"guarantor:history");
+        return this.getRelationships.execute(actor,uuid(id),{view,history});
     }
 
     async get(actor,id,options = {}) {
@@ -42,12 +46,16 @@ export class PersonService {
         });
     }
 
-    async resolveForApproval(actor,input,client) {
+    async guardApproval(actor,client) {
         check(client && actor?.role === "MANAGER" && actor.branchId && actor.employeeId && actor.tenantId,
             403,"Branch manager approval required");
         await this.repository.guardApproval(actor,client);
         await this.authorize(actor,"person:lookup",client);
         await this.authorize(actor,"customer:view",client);
+    }
+
+    async resolveForApproval(actor,input,client) {
+        await this.guardApproval(actor,client);
         return this.resolvePerson.execute(actor,input,this.keys(),client);
     }
 }
