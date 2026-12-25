@@ -1,6 +1,6 @@
 import Employee from "../../domain/entities/Employee.js";
 import { validate } from "../validators/EmployeeValidator.js";
-import { id } from "../../../organization-policies/application/validators/DesignationValidator.js";
+import { id } from "../../../shared/validation/workforceInputs.js";
 
 export const login = role => ["operator","manager"].includes(role);
 export const requireState = Employee.require;

@@ -1,4 +1,5 @@
-import {check,fields,price} from "../../domain/purchase-return.js";
+import {check,fields} from "../../domain/purchase-return.js";
+import {price} from "./price-purchase-return.js";
 
 export class ApprovePurchaseReturn {
     constructor(inventory,ledger,payments) { Object.assign(this,{inventory,ledger,payments}); }

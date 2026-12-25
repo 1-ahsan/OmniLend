@@ -1,4 +1,5 @@
-import {check,fields,price} from "../../domain/purchase-return.js";
+import {check,fields} from "../../domain/purchase-return.js";
+import {price} from "./price-purchase-return.js";
 
 export class SubmitPurchaseReturn {
     async execute({repo,old,body,record}) {

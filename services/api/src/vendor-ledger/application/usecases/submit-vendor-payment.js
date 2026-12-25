@@ -1,4 +1,5 @@
-import { check,fields,validateFunds } from "../../domain/vendor-payment.js";
+import { check,fields } from "../../domain/vendor-payment.js";
+import { validateFunds } from "./validate-vendor-payment-funds.js";
 
 export class SubmitVendorPayment {
     async execute(ctx) {

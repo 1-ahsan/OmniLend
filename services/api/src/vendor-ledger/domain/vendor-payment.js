@@ -1,4 +1,4 @@
-import { check, uuid } from "../../inventory/domain/inventory-unit.js";
+import { check, uuid } from "../../shared/validation/references.js";
 export { check, uuid };
 export const details=["amount","paymentMethod","paymentDate","notes","reference","allocations"];
 
@@ -54,10 +54,7 @@ export function payment(input) {
 
 export const sum = items=>items.reduce((total,item)=>total+cents(item.amount),0n);
 
-export async function validateFunds(ctx,next,previous=[]) {
-    const {repo,actor,client,vendors}=ctx;
-    const balances=await repo.lockPurchases(next,previous);
-    const vendor=await vendors.forSettlement(actor,next.vendorId,client);
+export function validateFunding(next,previous,balances,vendor,old) {
     const total=sum(next.allocations);
     check(total<=cents(next.amount),409,"Insufficient payment funds");
     const prior=new Map(previous.map(i=>[i.purchaseId,cents(i.amount)]));
@@ -66,6 +63,6 @@ export async function validateFunds(ctx,next,previous=[]) {
         check(available!=null && cents(item.amount)<=cents(available)+(prior.get(item.purchaseId)??0n),
             409,"Invalid purchase or insufficient outstanding balance");
     }
-    const existing=ctx.old?.status==="approved" ? cents(ctx.old.availableAdvance) : 0n;
+    const existing=old?.status==="approved" ? cents(old.availableAdvance) : 0n;
     check(vendor.isActive || cents(next.amount)-total<=existing,409,"Inactive vendor cannot receive new advances");
 }

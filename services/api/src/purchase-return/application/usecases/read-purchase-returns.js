@@ -1,6 +1,5 @@
 import {check,fields,uuid} from "../../domain/purchase-return.js";
-import {date} from "../../../purchase/domain/purchase.js";
-import {branchScope,pagination} from "../../../vendor-ledger/application/usecases/read-vendor-ledger.js";
+import { date, branchScope, pagination } from "../../../shared/validation/procurementReads.js";
 
 export class ReadPurchaseReturns {
     async execute({actor,repo,id,filters:f,operation}) {

@@ -1,6 +1,7 @@
 
 import { authenticate } from "../security/authentication/index.js";
 import { authorize } from "../security/authorization/index.js";
+import { isPlanDeletionConflict } from "./infrastructure/installment-plan-errors.js";
 import PostgresInstallmentPlanRepository from "./infrastructure/repositories/PostgresInstallmentPlanRepository.js";
 import InstallmentPlanService from "./application/services/InstallmentPlanService.js";
 import InstallmentPlanController from "./presentation/controllers/InstallmentPlanController.js";
@@ -80,7 +81,7 @@ const installmentPlanService = new InstallmentPlanService({
         reject: new RejectInstallmentPlan()
     }
 });
-const installmentPlanController = new InstallmentPlanController(installmentPlanService);
+const installmentPlanController = new InstallmentPlanController(installmentPlanService, isPlanDeletionConflict);
 const installmentPlanRouter = createInstallmentPlanRoutes(installmentPlanController, authenticate, authorize);
 
 export { productRouter, installmentPlanRouter, installmentPlanService };

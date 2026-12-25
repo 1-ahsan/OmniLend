@@ -1,5 +1,5 @@
 import {check,fields,uuid} from "../../domain/purchase-return.js";
-import {pagination} from "../../../vendor-ledger/application/usecases/read-vendor-ledger.js";
+import { pagination } from "../../../shared/validation/procurementReads.js";
 
 export class ReadReturnableUnits {
     async execute({repo,filters:f}) {

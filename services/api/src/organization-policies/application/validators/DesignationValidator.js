@@ -1,14 +1,6 @@
 import { check } from "../../domain/entities/Designation.js";
-
-export function id(value) {
-    check(typeof value === "string" && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(value));
-    return value.toLowerCase();
-}
-
-export function keys(data, allowed) {
-    check(data && typeof data === "object" && !Array.isArray(data)
-        && Object.keys(data).every(key => allowed.includes(key)));
-}
+import { id, keys } from "../../../shared/validation/workforceInputs.js";
+export { id, keys };
 
 export function filters(query) {
     keys(query, ["scope", "branchId", "active", "search", "page", "limit"]);

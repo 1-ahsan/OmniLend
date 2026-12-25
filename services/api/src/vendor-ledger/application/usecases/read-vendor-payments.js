@@ -1,5 +1,5 @@
 import { check,fields,uuid } from "../../domain/vendor-payment.js";
-import { pagination,branchScope } from "./read-vendor-ledger.js";
+import { pagination, branchScope } from "../../../shared/validation/procurementReads.js";
 
 export class ReadVendorPayments {
     async execute({repo,actor,id,history,filters}) {
