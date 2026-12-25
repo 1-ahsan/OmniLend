@@ -5,6 +5,14 @@ export default class IBranchRepository {
         throw new Error("Method 'lockBranch()' must be implemented");
     }
 
+    async hasPendingPayments(branchId, tenantId, client) {
+        throw new Error("Method 'hasPendingPayments()' must be implemented");
+    }
+
+    async hasPendingPurchases(branchId, tenantId, client) {
+        throw new Error("Not implemented");
+    }
+
     async hasObligations(branchId, tenantId, client) {
         throw new Error("Method 'hasObligations()' must be implemented");
     }

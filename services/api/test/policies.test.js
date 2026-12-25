@@ -28,7 +28,7 @@ test("policy integration", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "(032|033|034)_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(032|033|034|035|036|037|038|039|040|041|042)_.*", log: () => {}
     };
     await runner({ ...migration, direction: "up" });
     ({ pool } = await import("../src/config/database.js"));
@@ -205,7 +205,7 @@ test("policy integration", async t => {
     });
     await t.test("upgrade a database with 031 already applied before 028–030", async () => {
         await runner({ ...migration, direction: "down", count: 4 });
-        const legacy = { ...migration, ignorePattern: "(028|029|030|032|033|034)_.*" };
+        const legacy = { ...migration, ignorePattern: "(028|029|030|032|033|034|035|036|037|038|039|040|041|042)_.*" };
         await runner({ ...legacy, direction: "up" });
         await assert.rejects(runner({ ...migration, direction: "up" }),
             /Not run migration 028_salary_defaults is preceding already run migration 031_restore_owner_branch_create/);

@@ -46,7 +46,8 @@ export default class PostgresNotificationRepository extends INotificationReposit
 
     async list(user, { unread, limit, offset }) {
         const result = await this.pool.query(`
-            SELECT n.id, n.type, n.title, n.message, n.read_at, n.created_at
+            SELECT n.id, n.type, n.title, n.message, n.read_at, n.created_at,
+                   COALESCE(n.metadata->'important' = 'true'::jsonb, false) AS important
             FROM notifications n WHERE ${own}
               AND ($4::boolean IS NULL OR (n.read_at IS NULL) = $4)
             ORDER BY n.created_at DESC, n.id DESC LIMIT $5 OFFSET $6`,

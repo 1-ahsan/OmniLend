@@ -8,10 +8,10 @@ export class ReceiveInventoryUnits {
 
     // Enter before locking purchase rows, or with the same locks already held. Caller owns rollback.
     async execute(actor, input, client) {
-        check(actor?.tenantId && actor.role === "OWNER", 403, "Receipt access denied");
+        check(actor?.tenantId && ["OWNER","MANAGER"].includes(actor.role), 403, "Receipt access denied");
         const batch = receipt(input);
         const lines = await this.repository.lockReceipt(actor.tenantId, batch, client);
-        check(await this.repository.allowed(actor, client), 403, "Receipt access denied");
+        check(await this.repository.canReceive(actor, batch, client), 403, "Receipt access denied");
         const ids = [];
         for (const unit of batch.units) {
             const line = lines.get(unit.item);

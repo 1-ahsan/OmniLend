@@ -27,7 +27,7 @@ test("bonus integration", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "(016|033|034)_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|033|034|035|036|037|038|039|040|041|042)_.*", log: () => {}
     };
 
     ({ pool } = await import("../src/config/database.js"));

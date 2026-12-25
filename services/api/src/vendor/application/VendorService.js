@@ -22,6 +22,12 @@ export class VendorService {
     }
 
     // Purchase callers must already hold tenant FOR UPDATE then branch FOR SHARE on this client.
+    async forSettlement(actor, id, client, lock = true) {
+        check(client, 400, "Transaction required");
+        await this.#authorize(actor, "view", client);
+        return this.getVendor.execute(actor, id, client, lock ? "share" : undefined);
+    }
+
     async forNewPurchase(actor, id, client) {
         check(client, 400, "Transaction required");
         await this.#authorize(actor, "view", client);

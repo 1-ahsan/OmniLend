@@ -26,9 +26,9 @@ test("branch management", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "(016|032|033|034)_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|032|033|034|035|036|037|038|039|040|041|042)_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040|041|042)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -59,7 +59,7 @@ test("branch management", async t => {
     const manager = await account(tenant,"tenant_manager","MANAGER",legacy.manager);
 
 
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|031|032|033|034)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|031|032|033|034|035|036|037|038|039|040|041|042)_.*" });
 
     const { default: app } = await import("../src/app.js");
     server = app.listen(0, "127.0.0.1");
@@ -112,6 +112,7 @@ test("branch management", async t => {
         }
     });
 
+    await runner({...migration,direction:"up",ignorePattern:"016_.*"});
     await t.test("authentication, permissions and tenant scope", async () => {
         for (const [method, url, permission] of [
             ["POST","/branch","create"], ["GET","/branch","view"], ["GET","/branch/overview","view"],
@@ -229,35 +230,50 @@ test("branch management", async t => {
         await api(owner,path+"/active","PATCH");
     });
 
-    await t.test("unresolved installments block deletion but allow deactivation and settlement",async t =>{
+    await t.test("unresolved obligations block deactivation and deletion until settlement",async t =>{
         const customer=randomUUID(), sale=randomUUID();
         await pool.query("INSERT INTO customers(id,tenant_id,name) VALUES ($1,$2,'Buyer')",[customer,tenant]);
         await pool.query(`INSERT INTO sales(id,tenant_id,branch_id,customer_id,operator_id,status,total_amount)
             VALUES ($1,$2,$3,$4,$5,'approved',10)`,[sale,tenant,third,customer,legacy.operator]);
         await pool.query(`INSERT INTO sale_installments(tenant_id,sale_id,installment_no,due_date,amount)
             VALUES ($1,$2,1,current_date,10)`,[tenant,sale]);
-        await api(owner,path+"/inactive","PATCH");
+        await api(owner,path+"/inactive","PATCH",undefined,409);
         await api(owner,path,"DELETE",undefined,409);
         await pool.query(`INSERT INTO payments(tenant_id,sale_id,received_by,amount,payment_method)
             VALUES ($1,$2,$3,10,'cash')`,[tenant,sale,legacy.operator]);
         await api(owner,path,"DELETE",undefined,409);
         await pool.query("UPDATE sale_installments SET status='paid' WHERE sale_id=$1",[sale]);
         const vendor=randomUUID(), purchase=randomUUID();
-        await pool.query("INSERT INTO vendors(id,tenant_id,name) VALUES ($1,$2,'Supplier')",[vendor,tenant]);
+        await pool.query("INSERT INTO vendors(id,tenant_id,name,created_by,contact_person,contact,location) VALUES ($1,$2,'Supplier',$3,'Shop','03001234567','City')",[vendor,tenant,owner.id]);
         await pool.query(`INSERT INTO purchases(id,tenant_id,branch_id,vendor_id,operator_id,status,total_amount)
             VALUES ($1,$2,$3,$4,$5,'received',15)`,[purchase,tenant,third,vendor,legacy.operator]);
         await api(owner,path,"DELETE",undefined,409);
         await t.test("only the purchase vendor's payment clears the deletion block", async () => {
             const otherVendor = randomUUID();
-            await pool.query("INSERT INTO vendors(id,tenant_id,name) VALUES ($1,$2,'Other supplier')",
-                [otherVendor, tenant]);
-            const pay = vendorId => pool.query(`INSERT INTO vendor_payments
-                (tenant_id,vendor_id,purchase_id,branch_id,received_by,amount,payment_method)
-                VALUES ($1,$2,$3,$4,$5,15,'cash')`, [tenant, vendorId, purchase, third, legacy.operator]);
-            await pay(otherVendor);
+            await pool.query("INSERT INTO vendors(id,tenant_id,name,created_by,contact_person,contact,location) VALUES ($1,$2,'Other supplier',$3,'Shop','03001234568','City')",
+                [otherVendor, tenant,owner.id]);
+            await pool.query(`INSERT INTO vendor_ledger_entries(tenant_id,branch_id,vendor_id,purchase_id,
+                source_version,entry_type,credit,transaction_date,description)
+                VALUES($1,$2,$3,$4,1,'purchase_received',15,now(),'Test receipt')`,[tenant,third,vendor,purchase]);
+            const pay = vendorId => row(`WITH payment AS (
+                INSERT INTO vendor_payments(tenant_id,vendor_id,branch_id,received_by,amount,status,created_by,
+                    approved_by,approved_at,submitted_at,idempotency_key,request_hash,reference_number)
+                VALUES ($1,$2,$3,$4,15,'approved',$5,$5,now(),now(),$6,'test','PAY-000001') RETURNING id)
+                INSERT INTO vendor_ledger_entries(tenant_id,branch_id,vendor_id,vendor_payment_id,
+                    source_version,entry_type,debit,transaction_date,description)
+                SELECT $1,$3,$2,id,1,'payment_approved',15,now(),'Test payment' FROM payment
+                RETURNING vendor_payment_id AS id`,[tenant,vendorId,third,legacy.operator,owner.id,randomUUID()]);
+            const allocate = (vendorId,id) => pool.query(`INSERT INTO vendor_payment_allocations
+                (tenant_id,vendor_id,branch_id,vendor_payment_id,purchase_id,amount,payment_version)
+                VALUES($1,$2,$3,$4,$5,15,1)`,[tenant,vendorId,third,id,purchase]);
+            const {id:payment}=await pay(vendor);
+            await assert.rejects(allocate(otherVendor,payment),{code:"23503"});
+            // Net zero still leaves an open purchase and an unapplied advance.
             await api(owner,path,"DELETE",undefined,409);
+            await api(owner,path+"/inactive","PATCH",undefined,409);
+            await allocate(vendor,payment);
+            await api(owner,path+"/inactive","PATCH");
             assert.equal((await api(owner,path)).status, "inactive");
-            await pay(vendor);
         });
         const results=await Promise.all([1,2].map(()=>api(owner,path,"DELETE",{reason:"Settled"},null)));
         assert.deepEqual(results.sort(),[200,404]);
