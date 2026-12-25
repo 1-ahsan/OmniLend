@@ -22,9 +22,13 @@ export function canDeletePlan(user, plan, managerBranchId) {
 }
 
 export function canReviewPlan(user, plan, managerBranchId, action) {
-    return user?.accountType === 'tenant_manager'
-        && hasPlanAccess(user, plan, managerBranchId)
+    return hasPlanAccess(user, plan, managerBranchId)
         && plan.approvalStatus?.toLowerCase() === 'pending'
+        && hasReviewPermission(user, action);
+}
+
+export function hasReviewPermission(user, action) {
+    return user?.accountType === 'tenant_manager'
         && ['approve', 'reject'].includes(action)
         && user.permissions?.includes(`installment-plan:${action}`) !== false;
 }
