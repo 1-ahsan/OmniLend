@@ -1,5 +1,6 @@
 import {createHash} from "node:crypto";
-import {check,fields,uuid,selection,price,reason} from "../../domain/purchase-return.js";
+import {check,fields,uuid,selection,reason} from "../../domain/purchase-return.js";
+import {price} from "./price-purchase-return.js";
 
 export class CreatePurchaseReturn {
     constructor(approve) { this.approve=approve; }

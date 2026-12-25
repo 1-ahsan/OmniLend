@@ -18,8 +18,7 @@ export function selection(body) {
     });
 }
 
-export async function price(repo,purchaseId,selectors,prior) {
-    const units=await repo.resolve(purchaseId,selectors,prior?.status==="pending_approval"?prior.id:null);
+export function calculatePrice(units,selectors,prior) {
     check(units.length===selectors.length && new Set(units.map(u=>u.inventoryUnitId)).size===units.length,
         409,"Duplicate or unavailable purchase units");
     const totalAmount=money(units.reduce((n,u)=>n+cents(u.unitCost),0n));
