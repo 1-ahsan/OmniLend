@@ -1,22 +1,22 @@
-import { saleDraftRoutes } from "./sale-draft/sale-draft.module.js";
-import {stockTransferRoutes} from "./stock-transfer/stock-transfer.module.js";
+import { saleDraftRoutes } from "./modules/sales/sale-draft/sale-draft.module.js";
+import {stockTransferRoutes} from "./modules/inventory/stock-transfer/stock-transfer.module.js";
 import express from "express";
-import { employeeRouter } from "./employee/index.js";
-import { participationLimitRouter, designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./organization-policies/index.js";
+import { employeeRouter } from "./modules/organization-management/employee/index.js";
+import { participationLimitRouter, designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./modules/organization-policies/index.js";
 import { notificationRouter } from './shared/notifications/index.js';
-import { inventoryRoutes } from "./inventory/inventory.module.js";
-import { vendorLedgerRoutes, vendorPaymentRoutes } from "./vendor-ledger/vendor-ledger.module.js";
-import { purchaseReturnRoutes } from "./purchase-return/purchase-return.module.js";
-import { purchaseRoutes } from "./purchase/purchase.module.js";
-import { vendorRoutes } from "./vendor/vendor.module.js";
-import { personRoutes,personCorrectionRoutes } from "./person/person.module.js";
-import { customerRoutes } from "./customer/customer.module.js";
-import { authRoutes, authenticate } from "./security/authentication/index.js";
-// import { authorize } from "./security/authorization/index.js"
-import { tenant } from "./tenant/index.js"
+import { inventoryRoutes } from "./modules/inventory/serialized-stock/inventory.module.js";
+import { vendorLedgerRoutes, vendorPaymentRoutes } from "./modules/procurement/vendor-ledger/vendor-ledger.module.js";
+import { purchaseReturnRoutes } from "./modules/procurement/purchase-return/purchase-return.module.js";
+import { purchaseRoutes } from "./modules/procurement/purchase/purchase.module.js";
+import { vendorRoutes } from "./modules/procurement/vendor/vendor.module.js";
+import { personRoutes,personCorrectionRoutes } from "./modules/identity/person/person.module.js";
+import { customerRoutes } from "./modules/identity/customer/customer.module.js";
+import { authRoutes, authenticate } from "./system-foundations/authentication/index.js";
+// import { authorize } from "./system-foundations/authorization/index.js"
+import { tenant } from "./modules/organization-management/tenant/index.js"
 import cors from "cors";
-import { branch,manager } from './branch&manager/index.js'
-import { productRouter, installmentPlanRouter } from './product-installment/index.js';
+import { branch,manager } from './modules/organization-management/index.js'
+import { productRouter, installmentPlanRouter } from './modules/product-installment/index.js';
 
 
 const app = express();

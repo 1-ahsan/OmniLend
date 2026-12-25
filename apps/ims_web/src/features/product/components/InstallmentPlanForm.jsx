@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import PlanDialog from './PlanDialog.jsx';
-import { parseAmount, formatTotal } from '../utils/planAmounts.js';
+import { parseAmount } from '../utils/planAmounts.js';
 
 const fields = [
     ['name', 'Plan name', 'text'],
-    ['baseAmount', 'Down payment', 'decimal'],
+    ['baseAmount', 'Base amount', 'decimal'],
     ['monthlyInstallment', 'Monthly installment', 'decimal'],
     ['noOfInstallments', 'Number of installments', 'numeric'],
 ];
@@ -28,14 +28,14 @@ export default function InstallmentPlanForm({
     const base = parseAmount(values.baseAmount);
     const monthly = parseAmount(values.monthlyInstallment);
     const count = Number(values.noOfInstallments);
-    const validCount = /^\d+$/.test(values.noOfInstallments) && Number.isSafeInteger(count) && count > 0;
+    const validCount = /^\d+$/.test(values.noOfInstallments) && Number.isSafeInteger(count) && count > 0 && count <= 2147483647;
 
     async function handleSubmit(event) {
         event.preventDefault();
         if (submitting.current) return;
-        if (!name || name.length > 150) return setError('Enter a plan name of 1–150 characters.');
-        if (!base || !monthly) return setError('Enter positive amounts with up to two decimal places.');
-        if (!validCount) return setError('Enter a positive whole number of installments.');
+        if (!name || [...name].length > 150) return setError('Enter a plan name of 1–150 characters.');
+        if (!base || !monthly) return setError('Enter positive amounts with up to ten whole digits and two decimal places.');
+        if (!validCount) return setError('Enter an installment count from 1 to 2147483647.');
 
         submitting.current = true;
         setBusy(true);
@@ -43,8 +43,8 @@ export default function InstallmentPlanForm({
         try {
             await onSubmit({
                 name,
-                baseAmount: base.amount,
-                monthlyInstallment: monthly.amount,
+                baseAmount: base,
+                monthlyInstallment: monthly,
                 noOfInstallments: count,
             });
         } catch (error) {
@@ -77,14 +77,6 @@ export default function InstallmentPlanForm({
                             />
                         </label>
                     ))}
-                    <label className="block">
-                        Total payable
-                        <input
-                            readOnly
-                            className="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2"
-                            value={validCount ? formatTotal(base, monthly, count) : ''}
-                        />
-                    </label>
                     {error && <p role="alert" className="text-red-600">{error}</p>}
                     <div className="flex justify-end gap-3">
                         <button type="button" onClick={onCancel} className="rounded-md border border-gray-300 px-4 py-2">

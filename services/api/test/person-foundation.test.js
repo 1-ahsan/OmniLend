@@ -10,7 +10,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { TokenService } from "../src/security/authentication/infrastructure/security/TokenService.js";
+import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
 import { runner } from "node-pg-migrate";
 
 test("person and customer foundation", async t => {
@@ -89,7 +89,7 @@ test("person and customer foundation", async t => {
         VALUES ($1,$2,$3,$4) RETURNING *`,[tenant,original.id,second,legacy.operator]);
     await t.test("ordinary and customer searches still work at migration 044",async () => {
         await runner({...migration,direction:"up",ignorePattern:"(016|045|046|047|048|049|050|051|052|053|054)_.*"});
-        const {personService} = await import("../src/person/person.module.js");
+        const {personService} = await import("../src/modules/identity/person/person.module.js");
         assert.deepEqual((await personService.search(owner,{})).data,[]);
         assert.deepEqual((await personService.search(owner,{relationship:"customer"})).data,[]);
         await assert.rejects(personService.search(owner,{relationship:"guarantor"}),{statusCode:403});
@@ -111,7 +111,7 @@ test("person and customer foundation", async t => {
         await pool.query("DELETE FROM customers WHERE id=$1",[original.id]);
         await runner({...migration,direction:"up"});
     });
-    const { customerService } = await import("../src/customer/customer.module.js");
+    const { customerService } = await import("../src/modules/identity/customer/customer.module.js");
     const { PostgresUnitOfWork } = await import("../src/config/PostgresUnitOfWork.js");
     const uow = new PostgresUnitOfWork(pool);
     manager.branchId = branch;
@@ -239,8 +239,8 @@ test("person and customer foundation", async t => {
         process.env.PERSON_ENCRYPTION_KEY_V2 = secret();
         assert.equal((await api(owner,path+"?sensitive=true")).data.cnic,"1234512345671");
         await assert.rejects(pool.query("UPDATE persons SET cnic_encrypted=set_byte(cnic_encrypted,0,get_byte(cnic_encrypted,0)#1) WHERE id=$1",[first.personId]),{code:"23514"});
-        const { IdentityKeys } = await import("../src/person/infrastructure/IdentityKeys.js");
-        const { PostgresPersonRepository } = await import("../src/person/infrastructure/PostgresPersonRepository.js");
+        const { IdentityKeys } = await import("../src/modules/identity/person/infrastructure/IdentityKeys.js");
+        const { PostgresPersonRepository } = await import("../src/modules/identity/person/infrastructure/PostgresPersonRepository.js");
         const copy = await new PostgresPersonRepository(pool).find(tenant,{id:first.personId});
         copy.encrypted[0] ^= 1;
         assert.throws(() => new IdentityKeys().open(tenant,copy),{statusCode:503});

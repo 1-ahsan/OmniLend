@@ -1,10 +1,12 @@
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react';
 import { ENV } from '../../../config/env';
 import authService from '../../../services/api/authService.js';
-import { useNavigate } from 'react-router-dom';
+import { sessionExpired, subscribeSession } from '../utils/authSession.js';
 
+
+const copyrightYear = new Date().getFullYear();
 
 export default function LoginPage() {
 
@@ -13,40 +15,32 @@ export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
-    const navigate = useNavigate();
+    const sessionNotice = useSyncExternalStore(subscribeSession, sessionExpired)
+            ? 'Your session is invalid or expired. Sign in again. If your temporary password has expired, contact an authorized account administrator.'
+            : '';
 
     const handleLogin = async (e) => {
-    e.preventDefault();
+        e.preventDefault();
+        if (loading) return;
 
-    setError('');
-    setLoading(true);
+        setError('');
+        setLoading(true);
 
-    try {
-        const result = await authService.login(email, password);
-
-        const user = result.user;
-
-        if (user.accountType === 'tenant_manager') {
-            navigate('/manager', { replace: true });
-        } 
-        else if (user.accountType === 'tenant_user') {
-            navigate('/data-operator', { replace: true });
-        } 
-        else {
-            sessionStorage.removeItem('accessToken');
-            sessionStorage.removeItem('user');
-
-            setError(
-                'This application does not support your account type.'
-            );
+        try {
+            await authService.login(email, password);
+            setPassword('');
+        } catch (error) {
+            if (error.status === 401) {
+                setError('Invalid email or password. If your temporary password has expired, contact an authorized account administrator.');
+            } else if (error.status >= 500) {
+                setError('Unable to sign in. Please try again.');
+            } else {
+                setError(error.message);
+            }
+        } finally {
+            setLoading(false);
         }
-
-    } catch (error) {
-        setError(error.message);
-    } finally {
-        setLoading(false);
-    }
-};
+    };
 
     return (
         <div className="min-h-screen bg-slate-50 flex">
@@ -81,7 +75,7 @@ export default function LoginPage() {
                 </div>
 
                 <p className="text-sm text-slate-500">
-                    © {new Date().getFullYear()} {ENV.APP_NAME}. All rights reserved.
+                    © {copyrightYear} {ENV.APP_NAME}. All rights reserved.
                 </p>
 
             </div>
@@ -176,29 +170,13 @@ export default function LoginPage() {
                         </div>
 
                         {/* Error */}
-                        {error && (
+                        {(error || sessionNotice) && (
                             <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-600">
                                 {error === 'INVALID_CREDENTIALS'
                                     ? 'Invalid email or password.'
-                                    : error}
+                                    : error || sessionNotice}
                             </div>
                         )}
-
-                        {/* Remember Me */}
-                        <div className="flex items-center gap-2">
-                            <input
-                                type="checkbox"
-                                id="remember"
-                                className="w-4 h-4 accent-blue-600"
-                            />
-
-                            <label
-                                htmlFor="remember"
-                                className="text-sm text-slate-600"
-                            >
-                                Remember me
-                            </label>
-                        </div>
 
                         {/* Login Button */}
                         <button

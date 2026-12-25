@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { TokenService } from "../src/security/authentication/infrastructure/security/TokenService.js";
+import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
 import { runner } from "node-pg-migrate";
 
 test("employee operations", async t => {
@@ -63,7 +63,7 @@ test("employee operations", async t => {
     const operator = await account(tenant,"tenant_user","DATA_OPERATOR",legacy.operator);
 
     await runner({ ...migration,direction:"up" });
-    const { transferProcessor } = await import("../src/employee/index.js");
+    const { transferProcessor } = await import("../src/modules/organization-management/employee/index.js");
     const { default: app } = await import("../src/app.js");
     server = app.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -234,7 +234,7 @@ test("employee operations", async t => {
             [scheduled.effective_at,tomorrow]);
         assert.ok(local.rows[0].midnight);
         await makeDue(pool);
-        const child=spawn(process.execPath,["src/employee/worker.js"],{stdio:"ignore"});
+        const child=spawn(process.execPath,["src/modules/organization-management/employee/worker.js"],{stdio:"ignore"});
         const exit=once(child,"exit");
         try {
             for (let i=0;i<100 && child.exitCode===null;i++) {

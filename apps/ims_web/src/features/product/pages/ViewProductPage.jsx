@@ -1,37 +1,19 @@
 
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import usePurchaseData from '../../purchase/hooks/usePurchaseData.js';
+import { canChangeProduct } from '../utils/productAccess.js';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import AppLayout from '../../../shared/layouts/AppLayout';
 import productService from '../services/productService.js';
+import { inventoryPath } from '../../inventory/utils/inventoryScope.js';
 import InstallmentPlans from '../components/InstallmentPlans.jsx';
 
 export default function ViewProductPage() {
     const { id } = useParams();
     const navigate = useNavigate();
 
-    const [product, setProduct] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
-
-    useEffect(() => {
-        const fetchProduct = async () => {
-            try {
-                setLoading(true);
-                setError('');
-
-                const response = await productService.getProductById(id);
-
-                setProduct(response.data);
-            } catch (error) {
-                setError(error.message);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchProduct();
-    }, [id]);
+    const { data, error, loading, retry } = usePurchaseData(productService.getProductById, id);
+    const product = data?.data;
 
     return (
         <AppLayout title="Product Details">
@@ -49,7 +31,7 @@ export default function ViewProductPage() {
                     <h1 className="text-xl font-semibold text-gray-800">
                         Product Details
                     </h1>
-                    {!loading && !error && product && (
+                    {!loading && !error && product && canChangeProduct('update') && (
                         <button
                             onClick={() => navigate('edit')}
                             className="flex items-center gap-2 px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700"
@@ -66,10 +48,12 @@ export default function ViewProductPage() {
                     </p>
                 ) : error ? (
                     <p className="text-sm text-red-600">
-                        {error}
+                        {error} <button onClick={retry} className="text-blue-700">Retry</button>
                     </p>
                 ) : product ? (
                     <div className="bg-white border border-gray-200 rounded-lg p-6 space-y-6">
+
+                        <Link className="text-sm text-blue-700" to={inventoryPath() + '/' + id}>View inventory</Link>
 
                         {/* Basic Information */}
                         <div>

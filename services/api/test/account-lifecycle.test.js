@@ -6,10 +6,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { TokenService } from "../src/security/authentication/infrastructure/security/TokenService.js";
+import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
 import { runner } from "node-pg-migrate";
 import bcrypt from "bcrypt";
-import TemporaryPassword from "../src/users/Infrastructure/Security/TemporaryPassword.js";
+import TemporaryPassword from "../src/system-foundations/users/Infrastructure/Security/TemporaryPassword.js";
 
 function assertTemporaryPassword(password) {
     assert.ok(typeof password === "string" && password.length === 12);
@@ -61,7 +61,7 @@ test("account lifecycle", async t => {
     const ownerEmail = await seed(ownerId,tenant,"tenant_owner","OWNER");
     await runner({ ...migration, direction: "up" });
     await addTenant(other);
-    const { userService } = await import("../src/users/index.js");
+    const { userService } = await import("../src/system-foundations/users/index.js");
     const { default: app } = await import("../src/app.js");
     server = app.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -207,12 +207,36 @@ test("account lifecycle", async t => {
         await request("/employees/"+first.id+"/transfers",owner,"POST",{destinationBranchId:second,reason:"Move"},201);
         await makeDue(pool);
         await inbox(normal,401);
-        const { transferProcessor } = await import("../src/employee/index.js");
+        const { transferProcessor } = await import("../src/modules/organization-management/employee/index.js");
         assert.equal((await transferProcessor.runOnce())[0].status,"completed");
         await inbox(normal,401);
         const current = await login(first.email,next);
         assert.equal(current.user.branchId,second);
         normal = current.accessToken;
+    });
+    await t.test("concurrent session reads respect uncommitted account and employment changes", async () => {
+        const { PostgresAuthRepository } = await import("../src/system-foundations/authentication/infrastructure/repositories/PostgresAuthRepository.js");
+        const auth = new PostgresAuthRepository();
+        const claims = new TokenService().verifyAccessToken(normal);
+        const writer = await pool.connect();
+        try {
+            for (const update of [
+                "UPDATE users SET status='inactive' WHERE employee_id=$1",
+                "UPDATE employees SET employment_status='inactive' WHERE id=$1"
+            ]) {
+                await writer.query("BEGIN");
+                try {
+                    await writer.query(update, [first.id]);
+                    assert.equal(await auth.session(claims, writer), null);
+                    assert.ok(await auth.session(claims));
+                } finally {
+                    await writer.query("ROLLBACK");
+                }
+                assert.ok(await auth.session(claims, writer));
+            }
+        } finally {
+            writer.release();
+        }
     });
     await t.test("locked, deleted, inactive, role and terminated employee checks", async () => {
         for (const [table,invalid,valid] of [

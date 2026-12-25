@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 export async function guarantorTests(t,{pool,row,uow,api,tenant,manager,peer,owner,operator,outsider,
     input,first,approveFixture}) {
-    const {guarantorService} = await import("../src/guarantor/guarantor.module.js");
+    const {guarantorService} = await import("../src/modules/identity/guarantor/guarantor.module.js");
     const only = {...input,name:"Guarantor",cnic:"1234512345680"};
     const another = {...only,cnic:"1234512345681"};
     const buyer = {personId:first.personId,version:1};
@@ -92,7 +92,7 @@ export async function guarantorTests(t,{pool,row,uow,api,tenant,manager,peer,own
     });
 
     await t.test("a new customer and guarantor commit together and duplicate calls abort the transaction",async () => {
-        const {customerService} = await import("../src/customer/customer.module.js");
+        const {customerService} = await import("../src/modules/identity/customer/customer.module.js");
         const newBuyer = {...input,cnic:"1234512345682"};
         const newGuarantor = {...another,cnic:"1234512345683"};
         const create = duplicate => uow.execute(async client => {

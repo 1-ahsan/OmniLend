@@ -1,0 +1,31 @@
+# OmniLend — Shared services
+
+Implementation baseline `d7e8173` through migration 054. Start with [frontend integration](technical/frontend-integration.md) and the [authentication requirements](../system-foundations/api/authentication.md).
+
+| Area | Interface | Use cases | HTTP operations | Migrations |
+| --- | --- | --- | ---: | --- |
+| BE-SS1 · Personal inbox | [Notification API](api/notifications.md) | [Four scenarios](use-cases/notifications.md) | 4 | 017 |
+| Central audit | [Internal service](technical/audit-logging.md) | Business callers | 0 | 013, 024, 040 |
+| Transaction coordination | [Internal unit of work](technical/transactions.md) | Business callers | 0 | No dedicated table |
+
+## Technical references
+
+- [Business rules](technical/business-rules.md) covers audience selection, validation, duplicate delivery and read state.
+- [Database design](technical/database-design.md) maps foreign keys, deletion behavior, triggers and indexes.
+- [Module integration](technical/module-integration.md) traces callers, important events and regression definitions.
+- [System Foundations](../system-foundations/README.md) owns session and permission contracts. [Procurement and Inventory](../procurement-inventory/README.md) owns financial workflows.
+
+## System design
+
+Six editable, uncompressed Draw.io files contain twelve pages. Each external scenario has one numbered system sequence page. Technical sequences follow internal services and the transaction client.
+
+| View | Source | Pages |
+| --- | --- | ---: |
+| SD-1 | [Recipient use cases](diagrams/use-case/notifications.drawio) | 1 |
+| SD-2 | [Inbox exchanges](diagrams/system-sequence/notifications.drawio) | 4 |
+| SD-3 | [Audit and notification relationships](diagrams/entity-relationship/audit-notifications.drawio) | 2 |
+| SD-5 | [Policy publication and atomic audit](diagrams/activity/atomic-audit.drawio) | 1 |
+| SD-5 | [Transaction ownership and independent statements](diagrams/activity/transaction-boundary.drawio) | 2 |
+| Technical | [Shared and standalone delivery](diagrams/sequence/transactional-audit-notification.drawio) | 2 |
+
+The [API source](../../services/api/src/shared/) and [migration chain](../../services/database/migrations/) describe repository behavior. Deployment status and live grants must be checked separately.

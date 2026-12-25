@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AuthorizationService } from "../src/security/authorization/application/Service/AuthorizationService.js";
+import { AuthorizationService } from "../src/system-foundations/authorization/application/Service/AuthorizationService.js";
 
 test("permission codes are unique and sorted, and lookup errors propagate", async () => {
     const service = new AuthorizationService({

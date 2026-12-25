@@ -2,7 +2,7 @@ import { waitForBlock } from "./purchase-concurrency.js";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { runner } from "node-pg-migrate";
-import { TokenService } from "../src/security/authentication/infrastructure/security/TokenService.js";
+import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
 
 export async function draftTests(t,{pool,row,migration,base,manager,peer,owner,outsider,foreign,operators,input,first}) {
     const [creator,colleague] = operators;
@@ -159,6 +159,22 @@ export async function draftTests(t,{pool,row,migration,base,manager,peer,owner,o
                 [grant.role_id,grant.permission_id]);
         }
         await call(204,manager,"DELETE",left.id,{version:1});
+    });
+    await t.test("provisional CNIC replacement preserves permanent records and masked branch access", async () => {
+        const snapshot = await permanent();
+        const saved = await call(201, creator, "POST", null, {buyer});
+        const changed = {...buyer, cnic:guarantor.cnic};
+        const [initial, masked] = await Promise.all([creator,owner].map(actor => call(200,actor,"GET",saved.id)));
+        assert.equal(initial.buyer.cnic,buyer.cnic);
+        assert.equal(masked.buyer.cnic,"*****-*******-*");
+        const edit = {buyer:changed, version:saved.version};
+        const token = randomUUID();
+        const updated = await call(200,colleague,"PUT",saved.id,edit,token);
+        assert.deepEqual(await call(200,colleague,"PUT",saved.id,edit,token),updated);
+        assert.equal((await call(200,creator,"GET",saved.id)).buyer.cnic,changed.cnic);
+        for (const other of [peer,foreign]) await call(404,other,"GET",saved.id);
+        assert.deepEqual(await permanent(),snapshot);
+        await call(204,creator,"DELETE",saved.id,{version:updated.version});
     });
     for (const change of ["status='inactive'","deleted_at=now()"]) {
         await t.test("branch change wins against draft mutation "+change,async () => {
