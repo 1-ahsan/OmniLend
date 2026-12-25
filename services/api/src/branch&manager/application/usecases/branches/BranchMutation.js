@@ -20,7 +20,8 @@ export default class BranchMutation {
                 403, "Tenant unavailable");
             const oldValues = id ? await this.branchRepository.lockBranch(id, tenantId, client) : null;
             check(!id || oldValues, 404, "Branch not found");
-            const newValues = await change(client, oldValues, tenant);
+            const metadata = {};
+            const newValues = await change(client, oldValues, tenant, metadata);
             check(newValues, 404, "Branch not found");
             if (newValues === oldValues) return oldValues;
 
@@ -29,7 +30,7 @@ export default class BranchMutation {
             const type = "branch." + action;
             await this.audit.log({
                 ...event, userId, branchId: newValues.id, action: type, oldValues, newValues,
-                metadata: { important, ...(reason && { reason }) }
+                metadata: { important, ...metadata, ...(reason && { reason }) }
             }, client);
             if (important) {
                 const recipientUserIds = await this.employees.recipients(tenantId, [], client);

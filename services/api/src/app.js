@@ -2,7 +2,7 @@ import { saleDraftRoutes } from "./sale-draft/sale-draft.module.js";
 import {stockTransferRoutes} from "./stock-transfer/stock-transfer.module.js";
 import express from "express";
 import { employeeRouter } from "./employee/index.js";
-import { designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./organization-policies/index.js";
+import { participationLimitRouter, designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./organization-policies/index.js";
 import { notificationRouter } from './shared/notifications/index.js';
 import { inventoryRoutes } from "./inventory/inventory.module.js";
 import { vendorLedgerRoutes, vendorPaymentRoutes } from "./vendor-ledger/vendor-ledger.module.js";
@@ -46,6 +46,7 @@ app.use(cors({
 
 app.use(express.json());
 
+app.use("/api/organization-policies/participation-limits", authenticate, participationLimitRouter);
 app.use("/api/organization-policies/bonus-policies", authenticate, bonusPolicyRouter);
 app.use("/api/organization-policies/attendance-policies", authenticate, attendancePolicyRouter);
 app.use("/api/organization-policies/holidays", authenticate, holidayRouter);
@@ -85,6 +86,13 @@ app.use((req, res) => {
 
 // Central error handler.
 app.use((error, req, res, next) => {
+  if (error.statusCode === 409 && error.code === "PARTICIPATION_LIMIT_EXCEEDED") {
+    const { message, code, position, category } = error;
+    return res.status(409).json({ message, code, position, category });
+  }
+  if (error.statusCode === 409 && error.code === "STALE_PARTICIPATION_POLICY") {
+    return res.status(409).json({ message: error.message, code: error.code });
+  }
   if (error.constraint === "pending_branch_corrections") {
     return res.status(409).json({ message: "Pending corrections changed during closure. Retry the branch operation." });
   }

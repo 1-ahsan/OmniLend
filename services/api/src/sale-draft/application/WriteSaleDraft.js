@@ -2,7 +2,8 @@ import { check,uuid } from "../../person/domain/Person.js";
 import { receipt,snapshot,validateDraft } from "../domain/SaleDraft.js";
 
 export class WriteSaleDraft {
-    constructor(participants,audit) {
+    constructor(participants,audit,participation) {
+        this.participation = participation;
         this.participants = participants;
         this.audit = audit;
     }
@@ -29,7 +30,9 @@ export class WriteSaleDraft {
 
         const draftId = current?.id ?? crypto.randomUUID();
         const rows = await this.participants.resolve(context,draftId,(current?.version ?? 0)+1,inputs);
-        const oldValues = current ? snapshot(current.version,await repo.participants(draftId)) : null;
+        const previous = current ? await repo.participants(draftId) : [];
+        await this.participation.assertDraftMutationAllowed(actor,previous,rows,current?.id,client);
+        const oldValues = current ? snapshot(current.version,previous) : null;
         const saved = await repo.save(draftId,rows,requestKey,fingerprint,creating);
         await this.audit.log({tenantId:actor.tenantId,branchId:actor.branchId,actorUserId:actor.id,
             entityType:"sale_draft",entityId:draftId,action:creating ? "draft.created" : "draft.updated",

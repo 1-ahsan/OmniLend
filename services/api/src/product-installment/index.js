@@ -33,6 +33,7 @@ const postgresProductRepository = new PostgresProductRepository(pool);
 const postgresUnitOfWork = new PostgresUnitOfWork(pool);
 
 const createProduct = new CreateProduct({
+    unitOfWork: postgresUnitOfWork,
     productRepository: postgresProductRepository,
     auditLogService: auditLogService
 });
@@ -43,6 +44,7 @@ const getAllProducts = new GetAllProducts(
     {productRepository: postgresProductRepository}
 )
 const updateProduct = new UpdateProduct({
+    unitOfWork: postgresUnitOfWork,
     productRepository: postgresProductRepository,
     auditLogService
 });
@@ -57,8 +59,7 @@ const productController = new ProductController(
     getProductById,
     getAllProducts,
     updateProduct,
-    deleteProduct,
-    postgresUnitOfWork
+    deleteProduct
 );
 
 const productRouter = createProductRoutes(productController);

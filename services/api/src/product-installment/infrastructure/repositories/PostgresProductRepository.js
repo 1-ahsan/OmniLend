@@ -39,9 +39,9 @@ export default class PostgresProductRepository extends IProductRepository {
                 company,
                 model,
                 description,
-                model_attributes
+                model_attributes, is_active
             )
-            VALUES ($1, $2, $3, $4, $5, $6)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
             RETURNING *;
         `;
 
@@ -51,7 +51,8 @@ export default class PostgresProductRepository extends IProductRepository {
             product.company,
             product.model,
             product.description,
-            JSON.stringify(product.modelAttributes)
+            JSON.stringify(product.modelAttributes),
+            product.isActive
         ];
 
         const result = await client.query(query, values);
@@ -81,42 +82,42 @@ export default class PostgresProductRepository extends IProductRepository {
 
     // Get all products belonging to a tenant
     async getAll(tenantId, filters = {}, client = this.pool) {
-
-        let query = `
-            SELECT *
-            FROM products
-            WHERE tenant_id = $1
-        `;
-
         const values = [tenantId];
-
+        const predicates = ["tenant_id = $1"];
         if (filters.isActive !== undefined) {
-            values.push(filters.isActive);
-
-            query += ` AND id_active = $${values.length}`;
+            predicates.push(`is_active = $${values.push(filters.isActive)}`);
         }
-
         if (filters.search) {
-            values.push(`%${filters.search}%`);
-
-            query += `
-                AND (
-                    cname ILIKE $${values.length}
-                    OR company ILIKE $${values.length}
-                    OR model ILIKE $${values.length}
-                )
-            `;
+            const escaped = filters.search.replace(/[!%_]/g, "!$&");
+            const index = values.push(`%${escaped}%`);
+            predicates.push(`(name ILIKE $${index} ESCAPE '!'
+                OR company ILIKE $${index} ESCAPE '!'
+                OR model ILIKE $${index} ESCAPE '!')`);
+        }
+        const filtered = `SELECT * FROM products WHERE ${predicates.join(" AND ")}`;
+        const order = "ORDER BY created_at DESC, id DESC";
+        if (!filters.limit) {
+            const { rows } = await client.query(`${filtered} ${order}`, values);
+            return { data: rows.map(row => this.mapToEntity(row)), total: rows.length };
         }
 
-        query += ` ORDER BY created_at DESC;`;
-
-        const result = await client.query(query, values);
-
-        return result.rows.map(row => this.mapToEntity(row));
+        const limit = values.push(filters.limit);
+        const offset = values.push((filters.page - 1) * filters.limit);
+        // Keep the count row even when the requested page is empty.
+        const { rows } = await client.query(`
+            WITH filtered AS NOT MATERIALIZED (${filtered})
+            SELECT page.*, totals.total
+            FROM (SELECT count(*) AS total FROM filtered) totals
+            LEFT JOIN (
+                SELECT * FROM filtered ${order} LIMIT $${limit} OFFSET $${offset}
+            ) page ON TRUE
+            ${order}`, values);
+        return {
+            data: rows.filter(row => row.id).map(row => this.mapToEntity(row)),
+            total: Number(rows[0].total)
+        };
     }
 
-
-    // Update an existing product
     async update(productId, tenantId, product, client = this.pool) {
 
         const query = `
@@ -126,20 +127,22 @@ export default class PostgresProductRepository extends IProductRepository {
                 company = $2,
                 model = $3,
                 description = $4,
-                model_attributes = $5
+                model_attributes = $5,
+                is_active = $8
             WHERE id = $6
               AND tenant_id = $7
             RETURNING *;
         `;
 
         const values = [
-            product.cname,
+            product.name,
             product.company,
             product.model,
             product.description,
             JSON.stringify(product.modelAttributes),
             productId,
-            tenantId
+            tenantId,
+            product.isActive
         ];
 
         const result = await client.query(query, values);
@@ -154,6 +157,9 @@ export default class PostgresProductRepository extends IProductRepository {
             UNION ALL SELECT 1 FROM sale_items WHERE product_id = $1 AND tenant_id = $2
             UNION ALL SELECT 1 FROM purchase_items WHERE product_id = $1 AND tenant_id = $2
             UNION ALL SELECT 1 FROM branch_inventory WHERE product_id = $1 AND tenant_id = $2
+            UNION ALL SELECT 1 FROM purchase_return_units WHERE product_id = $1 AND tenant_id = $2
+            UNION ALL SELECT 1 FROM inventory_units WHERE product_id = $1 AND tenant_id = $2
+            UNION ALL SELECT 1 FROM stock_transfer_items WHERE product_id = $1 AND tenant_id = $2
             LIMIT 1`, [productId, tenantId]);
         return rows.length > 0;
     }
@@ -175,17 +181,22 @@ export default class PostgresProductRepository extends IProductRepository {
             RETURNING *;
         `;
 
-        const result = await client.query(query, [
-            productId,
-            tenantId
-        ]);
-
-        return this.mapToEntity(result.rows[0]);
+        try {
+            const result = await client.query(query, [productId, tenantId]);
+            return this.mapToEntity(result.rows[0]);
+        } catch (error) {
+            if (error.code === "23503") {
+                throw Object.assign(new Error("Product is still in use."), { statusCode: 409 });
+            }
+            throw error;
+        }
     }
 
 
     // Find and lock a product row for concurrent operations
-    async findByIdForUpdate(productId, tenantId, client = this.pool) {
+    async findByIdForUpdate(productId, tenantId, client) {
+        // Audit inserts need this FK lock. Take it before the product, in purchase lock order.
+        await client.query("SELECT id FROM tenants WHERE id = $1 FOR KEY SHARE", [tenantId]);
 
         const query = `
             SELECT *

@@ -1,3 +1,4 @@
+import { participationTests } from "./participation-limits.js";
 import { branchCorrectionTests } from "./person-correction-branch-lifecycle.js";
 import { correctionTests } from "./person-corrections.js";
 import { draftTests } from "./sale-drafts.js";
@@ -76,6 +77,9 @@ test("person and customer foundation", async t => {
             VALUES ($1,$2,$3,'Operator','operator',300,10,'active')`,[employeeId,tenant,branch]);
         operators.push({...await account(tenant,"tenant_user","DATA_OPERATOR",employeeId),branchId:branch});
     }
+    const closureBranch = randomUUID();
+    await pool.query("INSERT INTO branches(id,tenant_id,branch_name,code) VALUES ($1,$2,'Closure','CL')",[closureBranch,tenant]);
+    const closureManager = await branchManager(tenant,closureBranch);
     const peer = await branchManager(tenant,third);
     const foreign = await branchManager(other,foreignBranch);
     await runner({ ...migration, direction: "up", ignorePattern: "(016|043|044|045|046|047|048|049|050|051|052|053|054)_.*" });
@@ -212,6 +216,7 @@ test("person and customer foundation", async t => {
 
     await guarantorTests(t,{pool,row,uow,api,tenant,manager,peer,owner,operator,outsider,input,first,approveFixture});
     await draftTests(t,{pool,row,migration,base,manager,peer,owner,outsider,foreign,operators,input,first});
+    await participationTests(t,{pool,row,migration,base,owner,outsider,manager,peer,foreign,operators,tenant,first,input,uow,closureManager,approveFixture});
     await correctionTests(t,{pool,row,migration,base,manager,peer,operator,owner,outsider,foreign,operators,first,input,uow,tenant});
 
     await branchCorrectionTests(t,{pool,row,tenant,manager,operators,operator,owner,api,first});

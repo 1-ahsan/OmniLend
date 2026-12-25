@@ -40,7 +40,7 @@ Errors use a message field. Handle 400 for invalid input, 401/403 for authentica
 
 Apply 046 then 047 together after 045. Rollback is destructive to draft data. Use the existing PERSON_LOOKUP_KEY_V1 and PERSON_ENCRYPTION_KEY_V<n> (distinct canonical base64 encodings of 32 random bytes), with PERSON_ENCRYPTION_VERSION selecting a positive integer n. Retain previous encryption keys. The lookup key must stay stable. Draft encryption uses a derived AES-256-GCM key and binds tenant, draft, version, participant position and lookup digest. Encrypted audit snapshots use the same context. Audit rows and request fingerprints cascade only from draft deletion. Tenant numbering survives discard.
 
-Future approval must lock the tenant, branch and current draft, check the expected version and branch Manager, re-resolve CNICs and establish relationships only through the approval services. Replace draft participation with approved participation atomically. Count saved and submitted applications and active contracts once per role across the tenant. Exclude completed contracts. The three independent limits remain deferred and default to unlimited.
+Future approval must lock the tenant, branch and current draft, check the expected version and branch Manager, re-resolve CNICs and establish relationships only through the approval services. Replace draft participation with approved participation atomically. Count saved and submitted applications and active contracts once per role across the tenant. Exclude completed contracts. The three limits default to unlimited. Only saved drafts currently contribute to enforcement.
 
 For future corrections, store proposed changes separately with the canonical Person version, requester and handling branch. Allow only the handling branch Manager to decide. Recheck version on approval and audit the decision separately from disposable draft history. Continue using the approved profile while pending.
 
@@ -49,3 +49,17 @@ For future corrections, store proposed changes separately with the canonical Per
 See [Person corrections](../person/CORRECTIONS.md) for the correction API and review flow. Continue using the approved profile while a correction is pending. Draft edits and discard do not resolve the correction. A pending correction for the buyer or any guarantor blocks future sale approval across the tenant. Provisional CNIC edits remain subject to the existing draft identity checks.
 
 Use the dedicated correction-preparation endpoint only for authorized correction work. Keep normal draft permanent profiles masked. Refresh correction status and current Person versions after resolution or branch closure. The future approval transaction must check all reviewed versions again. A draft is independent of its participants' correction requests.
+
+## Participation conflicts
+
+POST and PUT enforce [tenant participation limits](../organization-policies/PARTICIPATION_LIMITS_API.md) after identity resolution. The first violation returns HTTP 409 with exactly these fields.
+
+```json
+{"message":"Participation limit exceeded","code":"PARTICIPATION_LIMIT_EXCEEDED","position":1,"category":"guarantor"}
+```
+
+Position 0 is the buyer. Position 1 is the first guarantor, followed by the remaining guarantors in submitted order. The lowest violating position wins. At that position the applicable role (customer or guarantor) is checked before combined. No counts or other activity are returned.
+
+Existing participants retain their capacity after reductions. Editing a profile, reordering guarantors, removing participants and discarding remain possible. Changing a role checks its new role limit. Changing identity checks the new role and combined contribution. Failure leaves the original draft and receipt history intact. Successful retries replay their original receipts.
+
+Deactivation retains drafts and participation. Reactivation restores normal authorized access. Successful branch deletion permanently discards that branch's drafts, including their encrypted profiles, receipts and disposable audit history.

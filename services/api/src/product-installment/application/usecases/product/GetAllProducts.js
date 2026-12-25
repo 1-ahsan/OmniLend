@@ -1,3 +1,4 @@
+import { directoryFilters, fail } from "./product-validation.js";
 
 export default class GetAllProducts {
 
@@ -7,17 +8,11 @@ export default class GetAllProducts {
 
     async execute({ tenantId, filters = {} }) {
 
-        // Validate tenant
-        if (!tenantId) {
-            throw new Error("Tenant ID is required.");
-        }
-
-        // Retrieve products
-        const products = await this.productRepository.getAll(
-            tenantId,
-            filters
-        );
-
-        return products;
+        if (!tenantId) fail(403, "Tenant account required.");
+        const filtersForQuery = directoryFilters(filters);
+        const { data, total } = await this.productRepository.getAll(tenantId, filtersForQuery);
+        const { page, limit } = filtersForQuery;
+        if (!limit) return { data };
+        return { data, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
     }
 }
