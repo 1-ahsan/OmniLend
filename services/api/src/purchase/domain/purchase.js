@@ -1,4 +1,5 @@
-import { check, uuid, receipt } from "../../inventory/domain/inventory-unit.js";
+import { check, uuid } from "../../shared/validation/references.js";
+import { receipt } from "../../inventory/domain/inventory-unit.js";
 export { check, uuid };
 
 export function fields(value, allowed) {

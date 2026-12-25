@@ -1,12 +1,5 @@
-export function check(ok, statusCode, message) {
-    if (!ok) throw Object.assign(new Error(message), { statusCode });
-}
-
-export function uuid(value) {
-    check(typeof value === "string" && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value),
-        400, "Invalid inventory reference");
-    return value.toLowerCase();
-}
+import { check, uuid } from "../../shared/validation/references.js";
+export { check, uuid };
 
 export const statuses = ["AVAILABLE","RESERVED","SOLD","IN_TRANSIT","DAMAGED","LOST","RETURNED_TO_VENDOR"];
 

@@ -1,4 +1,4 @@
-import { check, uuid } from "../../inventory/domain/inventory-unit.js";
+import { check, uuid } from "../../shared/validation/references.js";
 export { check, uuid };
 export const details=["amount","paymentMethod","paymentDate","notes","reference","allocations"];
 
