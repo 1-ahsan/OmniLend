@@ -1,5 +1,4 @@
-import { id, keys } from "../../../organization-policies/application/validators/DesignationValidator.js";
-import { pagination, date } from "../../../organization-policies/application/validators/CalendarValidator.js";
+import { id, keys, pagination, date } from "../../../shared/validation/workforceInputs.js";
 import SalaryPolicy from "../../../organization-policies/domain/entities/SalaryPolicy.js";
 import Employee from "../../domain/entities/Employee.js";
 
