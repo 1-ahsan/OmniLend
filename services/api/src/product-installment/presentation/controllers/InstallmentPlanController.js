@@ -1,6 +1,7 @@
 export default class InstallmentPlanController {
-    constructor(service) {
+    constructor(service, isPlanDeletionConflict) {
         this.service = service;
+        this.isPlanDeletionConflict = isPlanDeletionConflict;
     }
 
     handle = action => async (req, res, next) => {
@@ -21,7 +22,7 @@ export default class InstallmentPlanController {
             const statusCode = action === "create" ? 201 : 200;
             return res.status(statusCode).json({ success: true, data });
         } catch (error) {
-            if (action === "delete" && error.code === "23503") {
+            if (this.isPlanDeletionConflict(action, error)) {
                 return res.status(409).json({ success: false, message: "Plan is in use." });
             }
             next(error);
