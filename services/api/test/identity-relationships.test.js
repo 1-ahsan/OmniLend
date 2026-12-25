@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { customerService } from "../src/customer/customer.module.js";
+import { guarantorService } from "../src/guarantor/guarantor.module.js";
+import { personService } from "../src/person/person.module.js";
 import { pool } from "../src/config/database.js";
 import { customerRelationships } from "../src/customer/customer-relationships.js";
 import { createGuarantorRelationships } from "../src/guarantor/guarantor-relationships.js";
@@ -128,4 +131,90 @@ test("sensitive Person access checks grants and establishment branch before audi
     assert.equal((await read(manager)).cnic,"private");
     assert.equal((await read(owner)).cnic,"private");
     assert.deepEqual(events,["person.sensitive_viewed","person.sensitive_viewed"]);
+});
+
+test("Customer and Guarantor consumers receive only their own Person capabilities", () => {
+    for (const [consumer, methods] of [
+        [customerService, ["authorize", "resolveForApproval"]],
+        [customerService.getCustomer, ["get"]],
+        [guarantorService, ["authorize", "guardApproval"]],
+        [guarantorService.establishGuarantees, ["resolveForApproval"]]
+    ]) {
+        const access = consumer.persons;
+        assert.notEqual(access, personService);
+        assert.equal(Object.getPrototypeOf(access), Object.prototype);
+        assert.deepEqual(Reflect.ownKeys(access).sort(), methods);
+        for (const name of methods) assert.equal(typeof access[name], "function");
+    }
+});
+
+test("Customer retrieval cannot pass sensitive options to Person", async t => {
+    const get = t.mock.method(personService, "get", async function (...args) {
+        assert.equal(this, personService);
+        assert.deepEqual(args, [manager, personId]);
+        return { id:personId, cnic:"*****-*******-*" };
+    });
+    const read = customerService.getCustomer.persons.get;
+    assert.deepEqual(await read(manager, personId, { sensitive:"true" }), { id:personId, cnic:"*****-*******-*" });
+    assert.equal(get.mock.callCount(), 1);
+});
+
+test("both approval resolvers retain actor, input, client, authorization and Person result", async t => {
+    const input = { personId, version:1 };
+    const events = [];
+    t.mock.method(personService.repository, "guardApproval", async (actor, tx) => {
+        assert.equal(actor, manager);
+        assert.equal(tx, client);
+        events.push("guard");
+    });
+    t.mock.method(personService.repository, "allowed", async (actor, grant, tx) => {
+        assert.equal(actor, manager);
+        assert.equal(tx, client);
+        events.push(grant);
+        return true;
+    });
+    const keys = {};
+    t.mock.method(personService, "keys", () => keys);
+    t.mock.method(personService.resolvePerson, "execute", async (actor, data, protection, tx) => {
+        assert.equal(actor, manager);
+        assert.equal(data, input);
+        assert.equal(protection, keys);
+        assert.equal(tx, client);
+        events.push("resolve");
+        return personId;
+    });
+    for (const { resolveForApproval } of [customerService.persons, guarantorService.establishGuarantees.persons]) {
+        await assert.rejects(resolveForApproval(owner, input, client), { statusCode:403 });
+        assert.equal(await resolveForApproval(manager, input, client), personId);
+        assert.deepEqual(events.splice(0), ["guard", "person:lookup", "customer:view", "resolve"]);
+    }
+});
+
+test("Customer and Guarantor authorization failures stop relationship work", async t => {
+    const grants = [];
+    t.mock.method(personService.repository, "guardApproval", async (actor, tx) => {
+        assert.equal(actor, manager);
+        assert.equal(tx, client);
+    });
+    t.mock.method(personService.repository, "allowed", async (actor, grant, tx) => {
+        assert.equal(actor, manager);
+        grants.push(grant);
+        if (!tx) return false;
+        assert.equal(tx, client);
+        return grant !== "guarantor:establish";
+    });
+    const read = t.mock.method(customerService.getCustomer, "execute", assert.fail);
+    const establish = t.mock.method(guarantorService.establishGuarantees, "execute", assert.fail);
+    await assert.rejects(customerService.get(manager, randomUUID()), { statusCode:403 });
+    await assert.rejects(guarantorService.forSaleApproval(manager, [], randomUUID(), randomUUID(), client), { statusCode:403 });
+    assert.deepEqual(grants, ["customer:view", "person:lookup", "customer:view", "guarantor:establish"]);
+    assert.equal(read.mock.callCount(), 0);
+    assert.equal(establish.mock.callCount(), 0);
+});
+
+test("approval guard errors propagate unchanged before Customer or Guarantor writes", async t => {
+    const failure = new Error("approval guard failed");
+    t.mock.method(personService.repository, "guardApproval", async () => { throw failure; });
+    await assert.rejects(customerService.forSaleApproval(manager, {}, randomUUID(), client), err => err === failure);
+    await assert.rejects(guarantorService.forSaleApproval(manager, [], randomUUID(), randomUUID(), client), err => err === failure);
 });
