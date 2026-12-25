@@ -1,3 +1,4 @@
+import ReturnHistory from '../../purchaseReturn/components/ReturnHistory.jsx';
 import { useRef, useState } from 'react';
 import { getSession } from '../../auth/utils/authSession.js';
 import PlanDialog from '../../product/components/PlanDialog.jsx';
@@ -68,6 +69,7 @@ export default function VendorDetailsPage() {
                                 {vendor.isActive ? 'Deactivate Vendor' : 'Reactivate Vendor'}
                             </button>
                         )}
+                        <ReturnHistory key={'returns-' + vendor.id} kind="vendor" id={vendor.id} />
                         <VendorFinances key={vendor.id} vendorId={vendor.id} />
                         {manager && confirm && (
                             <PlanDialog title={vendor.isActive ? 'Deactivate Vendor' : 'Reactivate Vendor'}
