@@ -1,21 +1,18 @@
 import { check } from "../../domain/Person.js";
 
 export class GetPersonRelationships {
-    constructor(repository,customers,guarantors) {
+    constructor(repository,customerSummary,guarantorSummary) {
         this.repository = repository;
-        this.customers = customers;
-        this.guarantors = guarantors;
+        this.customerSummary = customerSummary;
+        this.guarantorSummary = guarantorSummary;
     }
 
-    async execute(actor,id,{view,history}) {
+    async execute(actor,id) {
         check(await this.repository.find(actor.tenantId,{id}),404,"Person not found");
-        const customer = await this.customers.find(actor.tenantId,{personId:id});
-        const data = {personId:id,customer:customer ? {id:customer.id,establishedAt:customer.establishedAt} : null};
-        if (view) {
-            const guarantor = await this.guarantors.find(actor.tenantId,id);
-            data.guarantor = guarantor ?? null;
-            if (guarantor && history) guarantor.participations = await this.guarantors.history(actor,id);
-        }
+        const customer = await this.customerSummary(actor,id);
+        const data = {personId:id,customer};
+        const guarantor = await this.guarantorSummary(actor,id,true);
+        if (guarantor !== undefined) data.guarantor = guarantor;
         return data;
     }
 }

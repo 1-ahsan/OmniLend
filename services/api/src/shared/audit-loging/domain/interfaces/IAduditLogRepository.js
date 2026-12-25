@@ -7,6 +7,10 @@ export default class IAuditLogRepository {
         );
     }
 
+    async hasVersionedEvent(criteria, client) {
+        throw new Error('Method hasVersionedEvent() must be implemented');
+    }
+
     async findById(id, tenantId, client) {
         throw new Error(
             'Method findById() must be implemented'

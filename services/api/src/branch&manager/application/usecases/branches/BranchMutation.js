@@ -15,7 +15,7 @@ export default class BranchMutation {
         }
         const { tenantId, id: userId } = actor;
         return this.unitOfWork.execute(async client => {
-            const tenant = await this.tenants.findByIdForUpdate(tenantId, client);
+            const tenant = await this.lockTenantForUpdate(tenantId, client);
             check(tenant && !tenant.deleted_at && ["active", "trial"].includes(tenant.status),
                 403, "Tenant unavailable");
             const oldValues = id ? await this.branchRepository.lockBranch(id, tenantId, client) : null;
@@ -33,7 +33,7 @@ export default class BranchMutation {
                 metadata: { important, ...metadata, ...(reason && { reason }) }
             }, client);
             if (important) {
-                const recipientUserIds = await this.employees.recipients(tenantId, [], client);
+                const recipientUserIds = await this.ownerRecipientIds(tenantId, client);
                 if (recipientUserIds.length) await this.notifications.notifyMany({
                     ...event, recipientUserIds, actorUserId: userId, type, title: "Branch update",
                     message: "Branch " + action + ".", metadata: { important }

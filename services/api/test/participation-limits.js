@@ -7,7 +7,7 @@ import { validLimit } from "../src/organization-policies/domain/entities/Partici
 
 export async function participationTests(t, fixture) {
     const { pool,row,migration,base,owner,outsider,manager,peer,foreign,operators,tenant,first,input,uow } = fixture;
-    const { participationLimitService: service } = await import("../src/organization-policies/index.js");
+    const { assertApprovalAllowed } = await import("../src/sale-draft/sale-draft.module.js");
     const policy = "/organization-policies/participation-limits";
     const drafts = "/sale-drafts";
     const limits = (maxCustomerParticipation=null,maxGuarantorParticipation=null,maxCombinedParticipation=null) =>
@@ -129,7 +129,7 @@ export async function participationTests(t, fixture) {
         const strict = () => uow.execute(async client=>{
             await client.query("SELECT FROM tenants WHERE id=$1 FOR UPDATE",[tenant]);
             const rows = (await client.query("SELECT position,cnic_lookup AS lookup FROM sale_draft_participants WHERE draft_id=$1",[saved.id])).rows;
-            await service.assertApprovalAllowed(manager,rows,saved.id,client);
+            await assertApprovalAllowed(manager,rows,saved.id,client);
         });
         await strict();
         await publish(limits(1,1,0));

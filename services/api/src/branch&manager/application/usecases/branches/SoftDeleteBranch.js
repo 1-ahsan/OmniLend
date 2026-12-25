@@ -10,7 +10,7 @@ export default class SoftDeleteBranch extends BranchMutation {
             check(!await this.branchRepository.hasOpenStockTransfers(branchId,actor.tenantId,client),409,"Resolve open stock transfers");
             check(!await this.branchRepository.hasPhysicalStock(branchId,actor.tenantId,client),409,"Resolve physical inventory");
             await this.corrections.withdrawBranchCorrections(actor,branchId,"deleted",client);
-            metadata.discardedDrafts = await this.branchRepository.discardBranchDrafts(branchId, actor.tenantId, client);
+            metadata.discardedDrafts = await this.discardBranchDrafts(actor, oldValues.id, client);
             return this.branchRepository.softDelete(branchId, actor.tenantId, client);
         }, reason);
     }

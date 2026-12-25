@@ -6,5 +6,15 @@ import { EstablishGuarantees } from "./application/usecases/EstablishGuarantees.
 import { PostgresGuarantorRepository } from "./infrastructure/PostgresGuarantorRepository.js";
 
 const repository = new PostgresGuarantorRepository(pool);
-export const guarantorService = new GuarantorService(personService,
-    new EstablishGuarantees(repository,auditLogService,personService));
+const approvalAccess = {
+    guardApproval: personService.guardApproval.bind(personService),
+    authorize: personService.authorize.bind(personService)
+};
+const participantIdentity = {
+    resolveForApproval: personService.resolveForApproval.bind(personService)
+};
+
+export const guarantorService = new GuarantorService(
+    approvalAccess,
+    new EstablishGuarantees(repository, auditLogService, participantIdentity)
+);

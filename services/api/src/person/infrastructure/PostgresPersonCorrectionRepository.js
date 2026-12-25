@@ -88,14 +88,6 @@ export class PostgresPersonCorrectionRepository extends IPersonCorrectionReposit
         return result.rows[0];
     }
 
-    async reviewed(request) {
-        const result = await this.client.query(`SELECT FROM audit_logs
-            WHERE tenant_id=$1 AND branch_id=$2 AND actor_user_id=$3 AND entity_type='person_correction'
-            AND entity_id=$4 AND action='person.correction_review_viewed' AND new_values->>'version'=$5 LIMIT 1`,
-            [this.tenant,this.actor.branchId,this.actor.id,request.id,String(request.version)]);
-        return result.rowCount===1;
-    }
-
     async clear(id) {
         const result = await this.client.query("DELETE FROM person_correction_payloads WHERE tenant_id=$1 AND request_id=$2",
             [this.tenant,id]);

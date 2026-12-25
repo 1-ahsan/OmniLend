@@ -93,7 +93,7 @@ export async function participationRaces(t,ctx) {
         assert.equal(rejected.category,"customer");
         await discard(manager,changed.data);
     });
-    await t.test("branch closure races, atomic cleanup, inactive participation and isolated release",async()=>{
+    await t.test("branch closure races, atomic cleanup, inactive participation and isolated release",async subtest =>{
         const actor = closureManager;
         const branch = actor.branchId;
         const path = "/branch/"+branch;
@@ -108,6 +108,20 @@ export async function participationRaces(t,ctx) {
             .map(async table => (await pool.query(`SELECT * FROM ${table} WHERE ${table==="sale_drafts"?"id":"draft_id"}
                 = ANY($1::uuid[]) ORDER BY 1,2,3`,[[mine.id,more.id]])).rows));
         const saved = await snapshot();
+        await subtest.test("failed Sales cleanup rolls back branch deletion and draft cascades", async () => {
+            await pool.query(`
+                CREATE FUNCTION fail_draft_cleanup() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN RAISE EXCEPTION 'draft cleanup failure'; END $$;
+                CREATE TRIGGER fail_draft_cleanup AFTER DELETE ON sale_drafts
+                    FOR EACH ROW EXECUTE FUNCTION fail_draft_cleanup()`);
+            try {
+                await call(500, owner, path, "DELETE");
+                assert.deepEqual(await snapshot(), saved);
+                assert.equal((await row("SELECT deleted_at FROM branches WHERE id=$1", [branch])).deleted_at, null);
+            } finally {
+                await pool.query("DROP TRIGGER fail_draft_cleanup ON sale_drafts; DROP FUNCTION fail_draft_cleanup()");
+            }
+        });
         const permanent = async () => Promise.all(["persons","customers","guarantors"].map(async table =>
             (await pool.query("SELECT * FROM "+table+" ORDER BY id")).rows));
         const identities = await permanent();

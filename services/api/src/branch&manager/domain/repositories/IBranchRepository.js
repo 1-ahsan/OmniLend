@@ -45,10 +45,6 @@ export default class IBranchRepository {
         throw new Error("Method 'updateStatus()' must be implemented");
     }
 
-    async discardBranchDrafts(branchId, tenantId, client) {
-        throw new Error("Implement discardBranchDrafts");
-    }
-
     async softDelete(branchId, tenantId, client) {
         throw new Error("Method 'softDelete()' must be implemented");
     }

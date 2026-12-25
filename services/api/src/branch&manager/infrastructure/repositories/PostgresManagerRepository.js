@@ -1,5 +1,5 @@
 
-import { authenticationContext } from "../../../security/authentication/infrastructure/repositories/PostgresAuthRepository.js";
+import { authenticationContext } from "../../../security/authentication/infrastructure/authenticationContext.js";
 
 const profile = `m.id, m.tenant_id, m.branch_id, m.designation_id, m.role, m.name,
     m.phone, m.email, m.joining_date, m.employment_status, m.created_at, m.updated_at,

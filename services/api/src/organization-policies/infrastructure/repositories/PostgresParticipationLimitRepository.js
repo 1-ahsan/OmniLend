@@ -42,15 +42,4 @@ export default class PostgresParticipationLimitRepository extends IParticipation
               AND p.code='participation-limit:view' AND u.status='active' AND u.deleted_at IS NULL
             ORDER BY u.id FOR SHARE OF u,rp`, [tenant])).rows.map(row => row.id);
     }
-
-    async counts(tenant, lookups, draftId, client) {
-        const { rows } = await client.query(`SELECT cnic_lookup,
-            count(*) FILTER (WHERE position=0) AS customer,
-            count(*) FILTER (WHERE position>0) AS guarantor
-            FROM sale_draft_participants WHERE tenant_id=$1 AND cnic_lookup=ANY($2::bytea[])
-              AND draft_id IS DISTINCT FROM $3::uuid GROUP BY cnic_lookup`, [tenant,lookups,draftId]);
-        return new Map(rows.map(row => [row.cnic_lookup.toString("hex"), {
-            customer: Number(row.customer), guarantor: Number(row.guarantor)
-        }]));
-    }
 }

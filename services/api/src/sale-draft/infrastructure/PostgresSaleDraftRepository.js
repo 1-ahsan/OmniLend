@@ -32,6 +32,18 @@ export class PostgresSaleDraftRepository extends ISaleDraftRepository {
             FOR ${write ? "UPDATE" : "SHARE"}`,[this.tenant,this.branch,id])).rows[0];
     }
 
+    // Participation spans all branches, including inactive branches with saved drafts.
+    async counts(lookups, sourceDraftId) {
+        const { rows } = await this.client.query(`SELECT cnic_lookup,
+            count(*) FILTER (WHERE position=0) AS customer,
+            count(*) FILTER (WHERE position>0) AS guarantor
+            FROM sale_draft_participants WHERE tenant_id=$1 AND cnic_lookup=ANY($2::bytea[])
+              AND draft_id IS DISTINCT FROM $3::uuid GROUP BY cnic_lookup`, [this.tenant, lookups, sourceDraftId]);
+        return new Map(rows.map(row => [row.cnic_lookup.toString("hex"), {
+            customer: Number(row.customer), guarantor: Number(row.guarantor)
+        }]));
+    }
+
     async participants(id) {
         return (await this.client.query(`SELECT position,person_id AS "personId",cnic_lookup AS lookup,
             encrypted,encryption_version AS "encryptionVersion" FROM sale_draft_participants
@@ -70,6 +82,15 @@ export class PostgresSaleDraftRepository extends ISaleDraftRepository {
             (tenant_id,draft_id,actor_id,request_key,fingerprint,version) VALUES ($1,$2,$3,$4,$5,$6)`,
             [this.tenant,id,this.user,key,fingerprint,result.rows[0].version]);
         return result.rows[0];
+    }
+
+    async discardBranchDrafts(branchId) {
+        if (this.client.getTransactionStatus?.() !== "T") {
+            throw new Error("Branch draft cleanup requires an active transaction");
+        }
+        const result = await this.client.query("DELETE FROM sale_drafts WHERE tenant_id=$1 AND branch_id=$2",
+            [this.tenant, branchId]);
+        return result.rowCount;
     }
 
     async discard(id) {

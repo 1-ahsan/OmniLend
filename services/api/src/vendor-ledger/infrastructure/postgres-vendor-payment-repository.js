@@ -1,7 +1,7 @@
-import { readPage } from "./postgres-vendor-ledger-repository.js";
+import { readPage } from "../../config/readPage.js";
 import { IVendorPaymentRepository } from "../domain/IVendorPaymentRepository.js";
 import { check } from "../domain/vendor-payment.js";
-import { authenticationContext } from "../../security/authentication/infrastructure/repositories/PostgresAuthRepository.js";
+import { authenticationContext } from "../../security/authentication/infrastructure/authenticationContext.js";
 
 const projection=`p.id,p.reference_number AS "referenceNumber",p.status,p.version,p.amount,
  p.vendor_id AS "vendorId",p.branch_id AS "branchId",p.created_by AS "createdBy",

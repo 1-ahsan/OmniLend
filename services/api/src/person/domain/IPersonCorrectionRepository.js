@@ -9,6 +9,5 @@ export class IPersonCorrectionRepository {
     async savePayload() { throw new Error("Not implemented"); }
     async payload() { throw new Error("Not implemented"); }
     async advance() { throw new Error("Not implemented"); }
-    async reviewed() { throw new Error("Not implemented"); }
     async clear() { throw new Error("Not implemented"); }
 }

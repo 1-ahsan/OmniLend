@@ -10,6 +10,8 @@ import AuditLogService from "./AuditLogService.js";
 
 const auditLogRepository = new PostgresAuditLogRepository(pool);
 
+export const hasVersionedEvent = auditLogRepository.hasVersionedEvent.bind(auditLogRepository);
+
 const createAuditLog =
     new CreateAuditLog(auditLogRepository);
 

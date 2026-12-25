@@ -1,4 +1,4 @@
-import { authenticationContext } from "../../security/authentication/infrastructure/repositories/PostgresAuthRepository.js";
+import { authenticationContext } from "../../security/authentication/infrastructure/authenticationContext.js";
 import { IPersonRepository } from "../domain/IPersonRepository.js";
 import { check } from "../domain/Person.js";
 
