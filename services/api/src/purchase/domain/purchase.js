@@ -1,16 +1,11 @@
 import { check, uuid } from "../../shared/validation/references.js";
 import { receipt } from "../../inventory/domain/inventory-unit.js";
-export { check, uuid };
+import { date } from "../../shared/validation/procurementReads.js";
+export { check, uuid, date };
 
 export function fields(value, allowed) {
     check(value && typeof value === "object" && !Array.isArray(value)
         && Object.keys(value).every(k => allowed.includes(k)),400,"Invalid purchase fields");
-}
-
-export function date(value) {
-    check(typeof value === "string" && /^[1-9]\d{3}-\d\d-\d\d$/.test(value)
-        && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().startsWith(value),400,"Invalid date");
-    return value;
 }
 
 export function changes(body, extra = []) {
