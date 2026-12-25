@@ -1,14 +1,20 @@
 import { createCipheriv,createDecipheriv,createHmac,randomBytes } from "node:crypto";
-import { IdentityKeys } from "../../person/infrastructure/IdentityKeys.js";
+import { KeyConfiguration } from "../../shared/identity-protection/KeyConfiguration.js";
 import { check } from "../../person/domain/Person.js";
 
-export class DraftKeys extends IdentityKeys {
+export class DraftKeys {
+    #configuration = new KeyConfiguration();
+
+    get version() {
+        return this.#configuration.version;
+    }
+
     digest(...values) {
-        return createHmac("sha256",this.lookupKey).update(JSON.stringify(["sale-draft",...values])).digest();
+        return createHmac("sha256",this.#configuration.lookupKey).update(JSON.stringify(["sale-draft",...values])).digest();
     }
 
     profileKey(version) {
-        return createHmac("sha256",this.encryption(version)).update("OmniLend/sale-draft/profile").digest();
+        return createHmac("sha256",this.#configuration.encryption(version)).update("OmniLend/sale-draft/profile").digest();
     }
 
     protect(scope,profile) {

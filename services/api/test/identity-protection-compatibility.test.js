@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createDecipheriv, createHmac, randomBytes } from "node:crypto";
 import { IdentityKeys } from "../src/person/infrastructure/IdentityKeys.js";
 import { CorrectionKeys } from "../src/person/infrastructure/CorrectionKeys.js";
+import { PostgresPersonRepository } from "../src/person/infrastructure/PostgresPersonRepository.js";
 import { DraftKeys } from "../src/sale-draft/infrastructure/DraftKeys.js";
 
 const tenant = "test-tenant";
@@ -151,5 +152,84 @@ test("protected reads retain specific 503 errors for damaged frames and missing 
     delete process.env.PERSON_ENCRYPTION_KEY_V1;
     for (const [subject, frame, read] of cases) {
         assert.throws(() => read(frame), unavailable(subject));
+    }
+});
+
+test("draft protection excludes Person operations and keeps per-instance key state", t => {
+    fixture(t);
+    const drafts = new DraftKeys();
+    assert.equal(drafts instanceof IdentityKeys, false);
+    for (const name of ["open", "seal", "lookup", "checks"]) assert.equal(name in drafts, false);
+    const person = new IdentityKeys();
+    const correction = new CorrectionKeys();
+    const expected = correction.checks();
+    const digest = drafts.digest("key", tenant);
+    person.lookupKey.fill(0);
+    person.encryptionKey.fill(0);
+    assert.deepEqual(correction.checks(), expected);
+    assert.deepEqual(new IdentityKeys().checks(), expected);
+    assert.deepEqual(drafts.digest("key", tenant), digest);
+    assert.deepEqual(new DraftKeys().digest("key", tenant), digest);
+});
+
+test("versioned key reads remain live while active Person fingerprints stay pinned per instance", t => {
+    const { first, second } = fixture(t);
+    const person = new IdentityKeys();
+    const correction = new CorrectionKeys();
+    const drafts = new DraftKeys();
+    const checks = person.checks();
+    for (const secret of [first, second]) {
+        process.env.PERSON_ENCRYPTION_KEY_V1 = secret.toString("base64");
+        assert.deepEqual(person.encryption(1), secret);
+        assert.deepEqual(person.checks(), checks);
+        assert.deepEqual(correction.payloadKey(1), mac(secret, "OmniLend/person/correction"));
+        assert.deepEqual(drafts.profileKey(1), mac(secret, "OmniLend/sale-draft/profile"));
+    }
+    process.env.PERSON_ENCRYPTION_KEY_V1 = process.env.PERSON_LOOKUP_KEY_V1;
+    assert.throws(() => person.encryption(1), unavailable("Identity"));
+    assert.throws(() => correction.payloadKey(1), unavailable("Identity"));
+    assert.throws(() => drafts.profileKey(1), unavailable("Identity"));
+});
+
+test("configuration validates version before lookup before encryption and rejects wrong lengths", t => {
+    fixture(t);
+    const valid = process.env;
+    for (const Keys of [IdentityKeys, CorrectionKeys, DraftKeys]) {
+        for (const [field, value, expected] of [
+            ["PERSON_ENCRYPTION_VERSION", "0", ["PERSON_ENCRYPTION_VERSION"]],
+            ["PERSON_LOOKUP_KEY_V1", randomBytes(31).toString("base64"),
+                ["PERSON_ENCRYPTION_VERSION", "PERSON_LOOKUP_KEY_V1"]],
+            ["PERSON_ENCRYPTION_KEY_V1", randomBytes(33).toString("base64"),
+                ["PERSON_ENCRYPTION_VERSION", "PERSON_LOOKUP_KEY_V1", "PERSON_ENCRYPTION_KEY_V1"]]
+        ]) {
+            const reads = [];
+            process.env = new Proxy({ ...valid, [field]: value }, {
+                get(target, name) {
+                    if (String(name).startsWith("PERSON_")) reads.push(name);
+                    return target[name];
+                }
+            });
+            assert.throws(() => new Keys(), unavailable("Identity"));
+            process.env = valid;
+            assert.deepEqual(reads, expected);
+        }
+    }
+});
+
+test("Person repository rejects mismatched lookup and encryption fingerprints", async t => {
+    fixture(t);
+    const pinned = new IdentityKeys().checks();
+    const repository = new PostgresPersonRepository({
+        async query(sql, [purpose, version, fingerprint]) {
+            const entry = pinned.find(([p, v]) => p === purpose && v === version);
+            return { rowCount: 1, rows: [{ valid: entry[2].equals(fingerprint) }] };
+        }
+    });
+    await repository.checkKeys(new CorrectionKeys().checks());
+    for (const field of ["PERSON_LOOKUP_KEY_V1", "PERSON_ENCRYPTION_KEY_V1"]) {
+        const previous = process.env[field];
+        process.env[field] = randomBytes(32).toString("base64");
+        await assert.rejects(repository.checkKeys(new IdentityKeys().checks()), unavailable("Identity"));
+        process.env[field] = previous;
     }
 });
