@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import LoadFeedback from '../../../src/components/LoadFeedback'
 import SearchDropdown, { DropdownOptions } from '../../../src/components/SearchDropdown'
@@ -12,8 +12,9 @@ import { useInventory } from '../../../src/modules/inventory/useInventory'
 const choices = [{ id: '', name: 'All statuses' }, ...transferStatuses.map(id => ({ id, name: label(id) }))]
 
 export default function TransferDirectory() {
+  const { status } = useLocalSearchParams()
   const [term, setTerm] = useState('')
-  const [query, setQuery] = useState({ q: '', status: '', page: 1 })
+  const [query, setQuery] = useState({ q: '', status: transferStatuses.includes(status) ? status : '', page: 1 })
   const state = useInventory(useCallback(signal => transfers(query, signal), [query]))
   const branches = useInventory(branchNames)
   const search = () => setQuery({ ...query, q: term, page: 1 })

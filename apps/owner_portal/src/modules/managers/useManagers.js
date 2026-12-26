@@ -1,3 +1,4 @@
+import { rememberDirectory } from '../dashboard/directoryCounts'
 import { Alert, AppState } from 'react-native'
 import { refreshBranches } from '../branches/useBranches'
 import { useEffect, useRef, useState } from 'react'
@@ -28,9 +29,14 @@ export function useManagers(id, editing = false) {
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
+    const session = snapshot().session
     loadManagers(id, signal, editing).then(data => {
-      if (!signal.aborted) setResult({ id, attempt, ...data })
+      if (!signal.aborted) {
+        if (!id) rememberDirectory(session, 'managers', data.rows)
+        setResult({ id, attempt, ...data })
+      }
     }).catch(error => {
+      if (!signal.aborted && !id) rememberDirectory(session, 'managers', null)
       if (!signal.aborted) setResult({ id, attempt, error: error.message, invalid: error.status === 400 })
     })
     return () => controller.abort()
