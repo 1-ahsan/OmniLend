@@ -5,6 +5,7 @@ import { calendarDay } from '../../components/dateOnly.js'
 import { canViewVendor, vendorDetails } from '../vendors/services/vendorService.js'
 
 export const statuses = {
+  'purchase-returns': ['pending_approval', 'approved', 'rejected'],
   purchases: ['draft', 'pending_approval', 'approved', 'received', 'rejected', 'cancelled'],
   'vendor-payments': ['pending_approval', 'approved', 'rejected'],
 }
@@ -14,6 +15,7 @@ export function permitted(session, kind, history = false) {
   if (user?.accountType !== 'tenant_owner' || !user.tenantId || session.mustChangePassword) return false
   const { permissions } = user
   const has = code => permissions == null || (Array.isArray(permissions) && permissions.includes(code))
+  if (kind === 'purchase-returns') return has('purchase_return:view') && (!history || has('purchase_return:history'))
   if (kind === 'purchases') return has('purchase:view')
   return kind === 'vendor-payments' && has('vendor_payment:view') && (!history || has('vendor_payment:history'))
 }
@@ -68,13 +70,28 @@ export async function directory(kind, filters, signal) {
     if (fromDate) params.set('fromDate', fromDate)
     if (toDate) params.set('toDate', toDate)
   }
+  if (kind === 'purchase-returns') {
+    const { purchaseId, from, to } = filters
+    if (purchaseId) params.set('purchaseId', identifier(purchaseId))
+    if ((from && !calendarDay(from)) || (to && !calendarDay(to)) || (from && to && from > to))
+      throw new Error('Choose a valid creation date range.')
+    if (from) params.set('from', from)
+    if (to) params.set('to', to)
+  }
   const result = unpack(await get(kind, '?' + params, signal), page)
   check(result.rows.every(row => (!vendorId || row.vendorId === vendorId) && (!branchId || row.branchId === branchId)))
+  if (kind === 'purchase-returns' && filters.purchaseId)
+    check(result.rows.every(row => row.purchaseId === filters.purchaseId))
   return result
 }
 
 export async function details(kind, id, signal) {
   const { data } = await get(kind, '/' + identifier(id), signal)
+  if (kind === 'purchase-returns') {
+    check(data?.id === id && validId(data.purchaseId) && Array.isArray(data.units) &&
+      data.units.every(unit => validId(unit?.inventoryUnitId) && validId(unit.productId)))
+    return data
+  }
   check(data?.id === id && (kind === 'purchases'
     ? Array.isArray(data.items) && data.items.every(item => validId(item?.productId) && Array.isArray(item.units))
     : Array.isArray(data.allocations) && data.allocations.every(row => validId(row?.purchaseId))))
@@ -82,7 +99,9 @@ export async function details(kind, id, signal) {
 }
 
 export async function historyPage(kind, id, section, page, signal) {
-  if (section !== 'corrections' && !(kind === 'vendor-payments' && section === 'allocations'))
+  const valid = kind === 'purchase-returns' ? section === 'history'
+    : section === 'corrections' || (kind === 'vendor-payments' && section === 'allocations')
+  if (!valid)
     throw new Error('Unknown history section.')
   const path = '/' + identifier(id) + '/' + section + '?' + paging(page)
   return unpack(await get(kind, path, signal, true), page)
@@ -100,4 +119,11 @@ export async function vendorNames(ids, signal) {
     }))
   }
   return names
+}
+
+export async function reconciliation(row, signal) {
+  if (row.status !== 'approved') throw new Error('Reconciliation requires an approved return.')
+  const { data } = await get('purchase-returns', '/' + identifier(row.id) + '/reconciliation', signal, true)
+  check(Array.isArray(data?.changes) && data.changes.every(change => validId(change?.paymentId)))
+  return data
 }

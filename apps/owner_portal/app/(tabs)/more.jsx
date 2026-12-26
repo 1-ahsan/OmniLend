@@ -13,6 +13,7 @@ import { modules } from '../../src/config/modules'
 export default function More() {
   const session = snapshot().session
   const available = modules.filter(([, , route]) =>
+    (route !== '/purchase-returns' || permitted(session, 'purchase-returns')) &&
     (route !== '/purchases' || permitted(session, 'purchases')) &&
     (route !== '/vendor-payments' || permitted(session, 'vendor-payments')) &&
     (route !== '/inventory' || canViewInventory(session)) &&

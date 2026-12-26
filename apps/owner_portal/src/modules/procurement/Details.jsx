@@ -1,4 +1,6 @@
+import Values from './Values'
 import { useCallback, useState } from 'react'
+import { router } from 'expo-router'
 import { Text, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import { snapshot } from '../auth/session'
@@ -15,6 +17,10 @@ import RecordLink from './RecordLink'
 function Purchase({ row }) {
   const products = useInventory(useCallback(signal => productNames({ items: row.items, units: [] }, signal), [row]))
   return <>
+    {permitted(snapshot().session, 'purchase-returns') &&
+      <Button title="Purchase Returns" onPress={() => router.push({
+        pathname: '/purchase-returns', params: { purchaseId: row.id, purchaseName: row.referenceNumber },
+      })} />}
     <Panel title="Purchase summary">
       <Text>Quantity · {row.totalQuantity ?? '—'}</Text>
       <Text>Total · {amount(row.totalAmount)}</Text>
@@ -60,19 +66,6 @@ function Payment({ row }) {
   </>
 }
 
-function Values({ data }) {
-  if (data == null || typeof data !== 'object') return <Text selectable>{String(data ?? '—')}</Text>
-  return Object.entries(data).map(([key, value]) => {
-    const name = label(key.replace(/([A-Z])/g, ' $1'))
-    if (value && typeof value === 'object') return <View key={key} className="pl-2">
-      <Text className="font-medium">{name}</Text>
-      <Values data={value} />
-    </View>
-    const text = /amount|cost|subtotal|obligation|advance/i.test(key) ? amount(value) : String(value ?? '—')
-    return <Text selectable key={key}>{name} · {text}</Text>
-  })
-}
-
 function Correction({ entry }) {
   return <Panel title={'Correction · ' + when(entry.createdAt)}>
     <Text selectable>Corrected by · {entry.correctedBy || '—'}</Text>
@@ -91,7 +84,7 @@ function Allocation({ entry }) {
     <RecordLink kind="purchases" id={entry.purchaseId} />
     <Text selectable>Allocation ID · {entry.id}</Text>
     {!!entry.reversalOf && <Text selectable>Reversal of · {entry.reversalOf}</Text>}
-    {!!entry.purchaseReturnId && <Text selectable>Purchase return · {entry.purchaseReturnId}</Text>}
+    <RecordLink kind="purchase-returns" id={entry.purchaseReturnId} />
     <Text selectable>Created by · {entry.createdBy || '—'}</Text>
   </Panel>
 }

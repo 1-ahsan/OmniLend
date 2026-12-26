@@ -10,41 +10,44 @@ import { canViewInventory, inventoryPage } from '../inventory/services/inventory
 import { branchNames } from '../inventory/services/transferService'
 import { useInventory } from '../inventory/useInventory'
 import { Button, label } from '../inventory/components/StockCards'
-import { Panel, Pages } from '../inventory/components/TransferCards'
+import { Panel, Pages, when } from '../inventory/components/TransferCards'
 import { amount, vendorPage, canViewVendor } from '../vendors/services/vendorService'
 import { Choice, VendorScreen } from '../vendors/components/VendorViews'
-import { directory, statuses, vendorNames } from './service'
+import { permitted, directory, statuses, vendorNames } from './service'
 import RecordLink from './RecordLink'
 
-function Options({ product, q, choose, selected }) {
+function Options({ product, purchase, q, choose, selected }) {
   const [page, setPage] = useState(1)
-  const state = useInventory(useCallback(signal => product
+  const state = useInventory(useCallback(signal => purchase
+    ? directory('purchases', { q, page }, signal)
+    : product
     ? inventoryPage('overview', { q }, page, signal)
-    : vendorPage({ q, page }, signal), [product, page, q]))
+    : vendorPage({ q, page }, signal), [product, purchase, page, q]))
   const rows = state.data?.rows.map(row => ({
-    id: product ? row.productId : row.id, name: row.name,
-    detail: product ? [row.company, row.model].filter(Boolean).join(' · ') : row.vendorCode,
+    id: product ? row.productId : row.id, name: purchase ? row.referenceNumber : row.name,
+    detail: purchase ? row.purchaseDate : product ? [row.company, row.model].filter(Boolean).join(' · ') : row.vendorCode,
   })) || []
   return <>
     <LoadFeedback state={state} label="Loading options" />
-    {state.data && <DropdownOptions rows={[{ id: '', name: product ? 'All products' : 'All vendors' }, ...rows]}
+    {state.data && <DropdownOptions rows={[{ id: '', name: purchase ? 'All purchases' : product ? 'All products' : 'All vendors' }, ...rows]}
       selectedId={selected} choose={choose} subtitle={row => row.detail}
       footer={<Pages data={state.data} change={setPage} />} />}
   </>
 }
 
-function Lookup({ product = false, value, selected, change }) {
-  const title = product ? 'Product' : 'Vendor'
+function Lookup({ purchase = false, product = false, value, selected, change }) {
+  const title = purchase ? 'Purchase' : product ? 'Product' : 'Vendor'
   return <SearchDropdown label={title} searchLabel={'Search ' + title.toLowerCase() + 's'}
     placeholder={'All ' + title.toLowerCase() + 's'} value={value} onSelect={change}>
-    {(q, choose) => <Options key={q} product={product} q={q} choose={choose} selected={selected} />}
+    {(q, choose) => <Options key={q} purchase={purchase} product={product} q={q} choose={choose} selected={selected} />}
   </SearchDropdown>
 }
 
 export default function Directory({ kind }) {
   const purchase = kind === 'purchases'
-  const { vendorId } = useLocalSearchParams()
-  const [draft, setDraft] = useState({ vendorId })
+  const returns = kind === 'purchase-returns'
+  const { vendorId, purchaseId, purchaseName } = useLocalSearchParams()
+  const [draft, setDraft] = useState({ vendorId, purchaseId, purchaseName })
   const [filters, setFilters] = useState(draft)
   const [page, setPage] = useState(1)
   const state = useInventory(useCallback(signal => directory(kind, { ...filters, page }, signal), [kind, filters, page]))
@@ -75,6 +78,12 @@ export default function Directory({ kind }) {
       : !!draft.vendorId && <Text>Vendor · {draft.vendorId}</Text>}
     {purchase && canViewInventory(session) &&
       <Lookup product selected={draft.productId} value={draft.productName} change={select('product')} />}
+    {returns && permitted(session, 'purchases') &&
+      <Lookup purchase selected={draft.purchaseId} value={draft.purchaseName || draft.purchaseId} change={select('purchase')} />}
+    {returns && <>
+      <DatePicker label="Created from" value={draft.from} maximum={draft.to} onChange={change('from')} />
+      <DatePicker label="Created through" value={draft.to} minimum={draft.from} onChange={change('to')} />
+    </>}
     <Choice title="Status" options={['', ...statuses[kind]]} value={draft.status} change={change('status')} />
     {purchase && <>
       <DatePicker label="From" value={draft.fromDate} maximum={draft.toDate} onChange={change('fromDate')} />
@@ -86,14 +95,14 @@ export default function Directory({ kind }) {
     </View>
     {draft !== filters && <Text className="text-amber-800">Apply filters to update results.</Text>}
   </>}>
-    {state.data && <Text className="font-semibold text-slate-600">{state.data.total} {purchase ? 'purchases' : 'payments'}</Text>}
+    {state.data && <Text className="font-semibold text-slate-600">{state.data.total} {returns ? 'returns' : purchase ? 'purchases' : 'payments'}</Text>}
     {rows?.map(row => <Panel key={row.id} title={row.referenceNumber}>
-      <Text className="font-semibold text-teal-700">{label(row.status)} · {purchase ? row.purchaseDate : row.paymentDate}</Text>
+      <Text className="font-semibold text-teal-700">{label(row.status)} · {returns ? when(row.createdAt) : purchase ? row.purchaseDate : row.paymentDate}</Text>
       <Text>{names.data?.get(row.vendorId) || row.vendorId}</Text>
       <Text>{branches.data?.get(row.branchId) || row.branchId}</Text>
-      <Text>Amount · {amount(purchase ? row.totalAmount : row.amount)}</Text>
-      {purchase && <Text>Quantity · {row.totalQuantity ?? '—'}</Text>}
-      <RecordLink kind={kind} id={row.id} title={purchase ? 'Purchase details' : 'Payment details'} />
+      <Text>Amount · {amount(purchase || returns ? row.totalAmount : row.amount)}</Text>
+      {(purchase || returns) && <Text>Quantity · {row.totalQuantity ?? '—'}</Text>}
+      <RecordLink kind={kind} id={row.id} title={returns ? 'Return details' : purchase ? 'Purchase details' : 'Payment details'} />
     </Panel>)}
     <Pages data={state.data} change={setPage} />
   </VendorScreen>
