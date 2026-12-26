@@ -1,3 +1,4 @@
+import RecordLink from '../../procurement/RecordLink'
 import { Pressable, Text, View } from 'react-native'
 import { router } from 'expo-router'
 
@@ -46,8 +47,9 @@ export function UnitCard({ row, details = false }) {
       <Text>Returnable · {row.returnable == null ? '—' : row.returnable ? 'Yes' : 'No'}</Text>
       <Text>Source · {label(row.sourceType) || '—'}</Text>
       {Object.entries({ 'Unit ID': row.id, 'Product ID': row.productId, 'Branch ID': row.branchId,
-        'Origin branch ID': row.originBranchId, 'Purchase ID': row.purchaseId, 'Purchase item ID': row.purchaseItemId })
+        'Origin branch ID': row.originBranchId, 'Purchase item ID': row.purchaseItemId })
         .map(([key, value]) => <Text selectable key={key}>{key} · {value || '—'}</Text>)}
+      <RecordLink kind="purchases" id={row.purchaseId} />
       <Text>Created · {date(row.createdAt)}</Text>
       <Text>Updated · {date(row.updatedAt)}</Text>
       <Button primary title="Movement history" onPress={() => router.push({

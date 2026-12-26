@@ -1,3 +1,4 @@
+import RecordLink from '../../procurement/RecordLink'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import LoadFeedback from '../../../components/LoadFeedback'
@@ -79,10 +80,15 @@ export function FinancialRecord({ row, section, branch }) {
     {ledger ? <>
       {!!row.description && <Text>{row.description}</Text>}
       <Amounts row={row} fields={['debit', 'credit', 'runningBalance']} />
-      {Object.entries({ Purchase: row.purchaseId, 'Purchase return': row.purchaseReturnId,
-        Payment: row.paymentId, 'Reversal of': row.reversalOf })
+      <RecordLink kind="purchases" id={row.purchaseId} />
+      <RecordLink kind="vendor-payments" id={row.paymentId} />
+      {Object.entries({ 'Purchase return': row.purchaseReturnId, 'Reversal of': row.reversalOf })
         .map(([key, value]) => value ? <Text key={key} selectable>{key} · {value}</Text> : null)}
       <Text className="text-slate-600">Posted · {when(row.postedAt)}</Text>
-    </> : <Amounts row={row} fields={[advance ? 'availableAdvance' : 'outstanding']} />}
+    </> : <>
+      <Amounts row={row} fields={[advance ? 'availableAdvance' : 'outstanding']} />
+      <RecordLink kind={advance ? 'vendor-payments' : 'purchases'} id={row.id}
+        title={advance ? 'Payment details' : 'Purchase details'} />
+    </>}
   </Panel>
 }
