@@ -34,7 +34,7 @@ Use Node.js, Express, PostgreSQL and JavaScript ES modules. Follow the target mo
 - Use PostgreSQL transactions for dependent changes. Reuse `PostgresUnitOfWork` where appropriate. Pass the same client to every participating repository and audit call. Ensure rollback on failure and release the client on every path.
 - Consider concurrent operations across branches, especially deletion of referenced products or installment plans and simultaneous financial updates. Apply row locks and database constraints where needed.
 - Use new node-pg-migrate migrations for schema changes. Preserve existing migrations. The current migration directory is `services/database/migrations`, outside the API scope. Obtain scope approval before editing there.
-- Reuse `AuditLogService` from `src/shared/audit-loging` for creation, updates, deletion, financial changes, approvals, rejections and other sensitive actions. Include actor, tenant, branch, entity and previous and new values where applicable.
+- Reuse `AuditLogService` from `src/shared/audit-logging` for creation, updates, deletion, financial changes, approvals, rejections and other sensitive actions. Include actor, tenant, branch, entity and previous and new values where applicable.
 - Keep atomic audit writes in the business transaction. Preserve owner visibility for important financial changes and sensitive deletions through existing audit and notification mechanisms where implemented.
 
 ## Financial workflows and branch lifecycle

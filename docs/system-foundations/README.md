@@ -2,6 +2,14 @@
 
 Backend checkpoint `d7e8173` through migration 054. Start with [frontend integration](technical/frontend-integration.md) for session handling. The route counts describe this guide's scope. The nine account operations belong to other mounted modules.
 
+## Architecture and ownership
+
+OmniLend uses Modular Architecture and runs as a Modular Monolith. Business modules apply Clean Architecture principles internally, with wiring that varies by module. The API and the employee transfer worker run as separate processes.
+
+System Foundations owns authentication, authorization and user account operations. The API mounts authentication at `/api/auth`. Tenant, manager and employee routes expose account lifecycle operations.
+
+## Guide index
+
 | Module | HTTP reference | Scenarios | Operations | Use cases |
 | --- | --- | --- | ---: | ---: |
 | BE-SF1 | [Authentication](api/authentication.md) | [Sign-in and self-service](use-cases/authentication.md) | 4 | 4 |

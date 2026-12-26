@@ -2,6 +2,14 @@
 
 Implementation baseline `d7e8173` through migration 054. Start with [frontend integration](technical/frontend-integration.md) and the [authentication requirements](../system-foundations/api/authentication.md).
 
+## Architecture and ownership
+
+OmniLend uses Modular Architecture and runs as a Modular Monolith. Business modules apply Clean Architecture principles internally, with wiring that varies by module. The API and the employee transfer worker run as separate processes.
+
+Shared Services provides audit logging and notifications. The API exposes the personal inbox at `/api/notifications`. Business modules choose audit events and notification recipients. They pass the same transaction client to both services when the writes must commit together.
+
+## Guide index
+
 | Area | Interface | Use cases | HTTP operations | Migrations |
 | --- | --- | --- | ---: | --- |
 | BE-SS1 · Personal inbox | [Notification API](api/notifications.md) | [Four scenarios](use-cases/notifications.md) | 4 | 017 |

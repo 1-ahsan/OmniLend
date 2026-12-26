@@ -24,7 +24,7 @@ All eight fields are required. Business and owner names need two and three trimm
 {"name":"Example Manager","email":"manager@example.test","branchId":null,"salary":"35000.00"}
 ```
 
-Name and login email are required. Optional phone, cnic, joiningDate, branchId, salary and bonus follow the [manager contract](../../../services/api/src/branch&manager/MANAGER_API.md). The system resolves the manager designation. A missing assignment is supported. Salary and branch capacity rules apply. Creation returns success, message and data.
+Name and login email are required. Optional phone, cnic, joiningDate, branchId, salary and bonus follow the [manager contract](../../../services/api/src/modules/organization-management/manager/MANAGER_API.md). The system resolves the manager designation. A missing assignment is supported. Salary and branch capacity rules apply. Creation returns success, message and data.
 
 ### POST /api/employees
 
@@ -32,7 +32,7 @@ Name and login email are required. Optional phone, cnic, joiningDate, branchId, 
 {"name":"Example Operator","email":"operator@example.test","branchId":"<branch UUID>","designationId":"<operator designation UUID>","salary":"35000.00","joiningDate":"2026-01-12"}
 ```
 
-For a Data Operator use the active system designation, valid login email and active permitted branch. Salary must meet policy. A non-login designation does not automatically create credentials. See [employee inputs and account effects](../../../services/api/src/employee/README.md) for rehire, designation changes, termination and branch reassignment. These operations can change access without a password reset.
+For a Data Operator use the active system designation, valid login email and active permitted branch. Salary must meet policy. A non-login designation does not automatically create credentials. See [employee inputs and account effects](../../../services/api/src/modules/organization-management/employee/README.md) for rehire, designation changes, termination and branch reassignment. These operations can change access without a password reset.
 
 ## Lifecycle mutations
 

@@ -15,7 +15,7 @@ Prefixes apply to each listed action. These [migration definitions](../../../ser
 
 ## Decision order
 
-1. TokenVerification reconstructs req.user from persisted identity. No client-supplied role, branch or tenant establishes authority. The four [authentication operations](../api/authentication.md) use session gates without an endpoint permission code.
+1. TokenVerification reconstructs req.user from persisted identity. No client-supplied role, branch or tenant establishes authority. Of the four [authentication operations](../api/authentication.md), login is public. Password replacement requires a restricted session. Password change and profile retrieval require an ordinary session. None requires an endpoint permission code.
 2. On permission-protected routes RequirePermission calls AuthorizationService.authorize with the authenticated user ID. PostgresRoleRepository joins users, roles, role_permissions and permissions. Effective codes are deduplicated and sorted. A missing code returns 403 with `{"message":"You don't have permission"}`. Lookup errors propagate.
 3. Owning routers and services add guards. Manager routes require tenant_owner. Manager mutations delegate to employee operations, which check employee grants. Owner provisioning requires platform_admin and a caller transaction. See [paired actions](../api/account-lifecycle.md).
 4. AccountLifecycle locks the tenant and calls authorizedEmployee. This query checks actor tenant, version, active status, deletion, replacement flag, role grant and target designation. It locks the employee for update and shares locks on actor and grant. Managers can act only on operators in their own active branch with active employment and no due pending transfer. Owner scope remains tenant-bound.

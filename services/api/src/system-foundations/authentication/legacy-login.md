@@ -1,8 +1,8 @@
-# Legacy authentication example
+# Retired authentication implementation
 
-This directory is not mounted by src/app.js. The example below records the earlier login-only design. Use [active authentication](../security/authentication/info.md) for current behavior.
+The original login-only implementation has been removed. These examples are historical. See [active authentication](info.md) for current behavior.
 
-[Current HTTP contract](../../../../docs/system-foundations/api/authentication.md) · [Account operations](../../../../docs/system-foundations/api/account-lifecycle.md)
+[Current HTTP contract](../../../../../docs/system-foundations/api/authentication.md) · [Account operations](../../../../../docs/system-foundations/api/account-lifecycle.md)
 
 ##  API Routes
 
