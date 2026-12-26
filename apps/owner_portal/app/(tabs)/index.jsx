@@ -1,13 +1,13 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, Text, View } from 'react-native'
-import { router, useFocusEffect } from 'expo-router'
+import { router, useNavigation } from 'expo-router'
 import { ArrowLeftRight, Banknote, Boxes, Building2, ChevronRight, IdCard, ScrollText,
   ShieldCheck, ShoppingCart, Store, Undo2, UserCog, Users } from 'lucide-react-native'
 import Screen from '../../src/components/Screen'
-import { snapshot } from '../../src/modules/auth/session'
+import { snapshot, subscribe } from '../../src/modules/auth/session'
 import { canReadNotifications } from '../../src/modules/notifications/services/notificationService'
 import NotificationBell from '../../src/modules/notifications/components/NotificationBell'
-import { createDashboard } from '../../src/modules/dashboard/dashboard'
+import { createDashboard, startDashboard } from '../../src/modules/dashboard/dashboard'
 
 const icons = {
   inventory: Boxes, 'stock-transfers': ArrowLeftRight, vendors: Store, purchases: ShoppingCart,
@@ -39,7 +39,8 @@ function Shortcut({ item }) {
 }
 
 export default function Dashboard() {
-  const session = snapshot().session
+  const { ready, session } = useSyncExternalStore(subscribe, snapshot)
+  const navigation = useNavigation()
   const [counts, setCounts] = useState({})
   const [badgeRefresh, setBadgeRefresh] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
@@ -47,14 +48,16 @@ export default function Dashboard() {
   const board = useMemo(() => createDashboard(session, (key, value) =>
     setCounts(old => ({ ...old, [key]: value }))), [session])
 
-  useFocusEffect(useCallback(() => {
+  useEffect(() => {
+    if (!ready || !session || session.mustChangePassword) return
+    setCounts({})
     setRefreshing(false)
-    board.refresh()
+    const lifecycle = startDashboard(board, navigation)
     return () => {
       generation.current++
-      board.cancel()
+      lifecycle.stop()
     }
-  }, [board]))
+  }, [board, navigation, ready, session])
 
   async function refresh() {
     const current = ++generation.current
