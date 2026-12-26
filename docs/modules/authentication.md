@@ -2,7 +2,7 @@
 
 ## Current implementation at d7e8173
 
-Start with [System foundations](../system-foundations/README.md). The [active router](../../services/api/src/security/authentication/presentation/routes/authRoutes.js) is mounted from security/authentication. The separate src/authentication tree contains the earlier login implementation.
+Start with [System foundations](../system-foundations/README.md). The [active router](../../services/api/src/system-foundations/authentication/presentation/routes/authRoutes.js) is mounted at `/api/auth` by `src/app.js`. The [retired login example](../../services/api/src/system-foundations/authentication/legacy-login.md) is preserved for historical reference.
 
 | Method | Endpoint | Access |
 | --- | --- | --- |

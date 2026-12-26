@@ -1,6 +1,6 @@
 # Component and transaction map
 
-[app.js](../../../services/api/src/app.js) mounts [security/authentication](../../../services/api/src/security/authentication/) at /api/auth. The parallel src/authentication tree is legacy. AuthController delegates to LoginUser, ChangePassword and GetSelfProfile. The [authorization service](../../../services/api/src/security/authorization/) supplies effective codes.
+[app.js](../../../services/api/src/app.js) mounts [system-foundations/authentication](../../../services/api/src/system-foundations/authentication/) at /api/auth. The [retired login example](../../../services/api/src/system-foundations/authentication/legacy-login.md) documents the earlier design. AuthController delegates to LoginUser, ChangePassword and GetSelfProfile. The [authorization service](../../../services/api/src/system-foundations/authorization/) supplies effective codes.
 
 ## Execution boundaries
 
@@ -12,7 +12,7 @@
 | PostgresAuthRepository.session | Match id, null-safe tenant, account type and version under [eligibility rules](business-rules.md). A mismatch between persisted replacement flag and claims gives 401. A valid session used on the other purpose gives 403. |
 | GetSelfProfile | Owner and platform use session identity. Employee reads recheck tenant, user, employee, version, type and eligibility. Permissions are a separate read. |
 | ChangePassword | [PostgresUnitOfWork](../../../services/api/src/config/PostgresUnitOfWork.js) begins a transaction. Revalidate with FOR UPDATE OF u, compare credentials as applicable, update under version and expiry guards, record the event, resolve permissions and build credentials. Commit before response. A competing stale request fails. |
-| Provisioning | CreateTenant passes its client into UserService.createUser. Manager and employee operations delegate to [users](../../../services/api/src/users/). AccountLifecycle reuses the client or opens a unit of work. CreateUser resolves the role and hashes the password. Temporary issue, audit and applicable notifications participate in the write. |
+| Provisioning | CreateTenant passes its client into UserService.createUser. Manager and employee operations delegate to [users](../../../services/api/src/system-foundations/users/). AccountLifecycle reuses the client or opens a unit of work. CreateUser resolves the role and hashes the password. Temporary issue, audit and applicable notifications participate in the write. |
 
 PostgresUnitOfWork rolls back on exceptions and releases its client in finally. Request-level authentication reads are separate from later business locks. See the [internal sequences](../diagrams/sequence/session-authorization.drawio).
 

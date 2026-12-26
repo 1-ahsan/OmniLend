@@ -19,7 +19,7 @@ Reusing a client only provides grouped rollback when that client is inside an op
 
 ## Manual purchase approval
 
-[PurchaseService](../../../services/api/src/purchase/application/services/PurchaseService.js) and [ApprovePurchase](../../../services/api/src/purchase/application/usecases/approve-purchase.js) coordinate a financial example. The [repository](../../../services/api/src/purchase/infrastructure/postgres-purchase-repository.js) applies the row locks.
+[PurchaseService](../../../services/api/src/modules/procurement/purchase/application/services/PurchaseService.js) and [ApprovePurchase](../../../services/api/src/modules/procurement/purchase/application/usecases/approve-purchase.js) coordinate a financial example. The [repository](../../../services/api/src/modules/procurement/purchase/infrastructure/postgres-purchase-repository.js) applies the row locks.
 
 1. After initial actor and input checks, begin a unit of work. Lock the authenticated tenant FOR UPDATE and the scoped branch FOR SHARE. Require an available tenant and active, undeleted branch. Recheck permission and lock the scoped purchase FOR UPDATE. Compare its expected version.
 2. Check pending status, receipt absence, vendor, products and unit data. Reserve identifiers, save approval, verify the total and audit purchase.approved.
@@ -29,7 +29,7 @@ Reusing a client only provides grouped rollback when that client is inside an op
 
 ## Participation policy publication
 
-[ParticipationOperation](../../../services/api/src/organization-policies/application/usecases/participation/ParticipationOperation.js) locks the tenant for writes and rechecks owner authority. [Publication](../../../services/api/src/organization-policies/application/usecases/participation/PublishParticipationLimits.js) reads the current version after locking, rejects stale IDs, writes the policy, audits it and fetches eligible recipients. An empty audience skips notification. A failed attempted insert propagates. All these calls share the business client.
+[ParticipationOperation](../../../services/api/src/modules/organization-policies/application/usecases/participation/ParticipationOperation.js) locks the tenant for writes and rechecks owner authority. [Publication](../../../services/api/src/modules/organization-policies/application/usecases/participation/PublishParticipationLimits.js) reads the current version after locking, rejects stale IDs, writes the policy, audits it and fetches eligible recipients. An empty audience skips notification. A failed attempted insert propagates. All these calls share the business client.
 
 ## Concurrent delivery and reading
 

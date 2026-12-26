@@ -2,7 +2,7 @@
 
 ## Who can sign in?
 
-Login and every protected request use the eligibility predicate in [PostgresAuthRepository](../../../services/api/src/security/authentication/infrastructure/repositories/PostgresAuthRepository.js). The user must be active, undeleted and joined to a role. When replacement is required, temporary_password_expires_at must be strictly later than the database clock.
+Login and every protected request use the eligibility predicate in [PostgresAuthRepository](../../../services/api/src/system-foundations/authentication/infrastructure/repositories/PostgresAuthRepository.js). The user must be active, undeleted and joined to a role. When replacement is required, temporary_password_expires_at must be strictly later than the database clock.
 
 | Account type | Required role | Other conditions |
 | --- | --- | --- |
