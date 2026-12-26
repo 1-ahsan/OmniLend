@@ -1,3 +1,4 @@
+import { useDirectoryState, useRestoreScroll, useOrigin } from '../../../shared/hooks/useDirectoryState.js';
 
 import { useState, useRef } from 'react';
 import { Search, Plus, Pencil, Trash2, Eye } from 'lucide-react';
@@ -12,10 +13,12 @@ import productService from '../services/productService.js';
 
 export default function ProductListPage() {
     const navigate = useNavigate();
+    const origin = useOrigin();
 
-    const [status, setStatus] = useState('all');
+    const [status, setStatus] = useDirectoryState('status', 'all');
     const { rows, pagination, page, setPage, search, setSearch, loading, error, retry } =
-        useProducts(status === 'all' ? undefined : status === 'active');
+        useProducts(status === 'all' ? undefined : status === 'active', true);
+    useRestoreScroll(!loading);
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [deleting, setDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState('');
@@ -41,7 +44,7 @@ export default function ProductListPage() {
             setSuccess(outcome === 'deleted' ? 'Product deleted.' : 'Product is in use and was deactivated.');
             if (page > 1 && rows.length === 1 && (outcome === 'deleted' || status === 'active')) setPage(page - 1);
             else retry();
-            deleteDialog.current.close();
+            deleteDialog.current?.close();
             setSelectedProduct(null);
         } catch (error) {
             setDeleteError(error.message || 'Unable to delete product.');
@@ -99,7 +102,7 @@ export default function ProductListPage() {
                     </div>
 
                     {canChangeProduct('create') && <button
-                        onClick={() => navigate('add')}
+                        onClick={() => navigate('add', { state: { origin: origin() } })}
                         className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm"
                     >
                         <Plus size={17} />
@@ -162,14 +165,14 @@ export default function ProductListPage() {
                                                 <div className="flex justify-end items-center gap-3">
                                                     <button 
                                                         title="View" 
-                                                        onClick={() => navigate(String(product.id))}
+                                                        onClick={() => navigate(String(product.id), { state: { origin: origin() } })}
                                                         className="text-gray-500 hover:text-blue-600">
                                                         <Eye size={17} />
                                                     </button>
 
                                                     {canChangeProduct('update') && <button
                                                         title="Edit"
-                                                        onClick={() => navigate(`${product.id}/edit`)}
+                                                        onClick={() => navigate(`${product.id}/edit`, { state: { origin: origin() } })}
                                                         className="text-gray-500 hover:text-blue-600"
                                                     >
                                                         <Pencil size={17} />
@@ -202,7 +205,7 @@ export default function ProductListPage() {
                             <Pages page={page} setPage={setPage} pagination={pagination} />)}
                     </div>
                 </div>
-                <dialog
+                {canChangeProduct('delete') && <dialog
                     ref={deleteDialog}
                     aria-labelledby="delete-product-title"
                     onCancel={(e) => {
@@ -244,7 +247,7 @@ export default function ProductListPage() {
                             {deleting ? 'Deleting...' : 'Delete Product'}
                         </button>
                     </div>
-                </dialog>
+                </dialog>}
             </div>
         </AppLayout>
     );

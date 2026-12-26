@@ -1,3 +1,4 @@
+import { requireAccess, canDecideRecord, canEditRecord, canOpen, canResubmit } from '../../auth/utils/portalAccess.js';
 import apiRequest from '../../../services/api/apiClient.js';
 
 export async function readVendorFinance(vendorId, resource, page, filters) {
@@ -42,6 +43,11 @@ export async function readPayments(kind, id, filters) {
 }
 
 export async function savePayment(id, action, body, key) {
+    if (!id) requireAccess(canOpen('vendor-payments/new'));
+    else if (!action || action === 'corrections') requireAccess(canEditRecord('vendor_payment', Boolean(action)));
+    else if (action === 'allocations') requireAccess(canOpen('vendor-payments/:id/allocate'));
+    else if (action === 'submit') requireAccess(canResubmit('vendor_payment'));
+    else requireAccess(canDecideRecord('vendor_payment', action));
     const path = id ? endpoint(id) + (action ? '/' + action : '') : '/vendor-payments';
     const { data } = await apiRequest(path, {
         method: id && !action ? 'PATCH' : 'POST',

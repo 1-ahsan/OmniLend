@@ -1,5 +1,8 @@
+import { BackLink } from '../../../shared/components/RecordLink.jsx';
+import { useSavedRecord } from '../../../shared/hooks/useDirectoryState.js';
+import { directoryPath } from '../../../shared/utils/navigation.js';
 import { useCallback, useRef, useState } from 'react';
-import { Link, useBeforeUnload, useBlocker, useNavigate } from 'react-router-dom';
+import { useBeforeUnload, useBlocker } from 'react-router-dom';
 import AppLayout from '../../../shared/layouts/AppLayout.jsx';
 import { sessionRevision } from '../../auth/utils/authSession.js';
 import PlanDialog from '../../product/components/PlanDialog.jsx';
@@ -18,7 +21,7 @@ export default function TransferRequestPage() {
     return (
         <AppLayout title="New Transfer Request">
             <div className="space-y-4 text-sm text-gray-800 wrap-anywhere">
-                <Link to=".." relative="path" className="text-blue-700">Back to Stock Transfers</Link>
+                <BackLink fallback={directoryPath('stock-transfers')} />
                 {result.data ? <RequestForm pairs={result.data.pairs} /> : <TransferState result={result} />}
             </div>
         </AppLayout>
@@ -26,7 +29,7 @@ export default function TransferRequestPage() {
 }
 
 function RequestForm({ pairs }) {
-    const navigate = useNavigate();
+    const savedRecord = useSavedRecord('stock-transfers');
     const [source, setSource] = useState('');
     const destination = pairs[0]?.destination.id;
     const [entries, setEntries] = useState(new Map());
@@ -79,7 +82,7 @@ function RequestForm({ pairs }) {
             }, retry, revision);
             if (!response?.id) throw new Error('Check the directory before retrying. Submission could not be confirmed.');
             saved.current = true;
-            navigate('../' + encodeURIComponent(response.id), { relative: 'path', replace: true });
+            savedRecord(response.id, false);
         } catch (error) {
             setFailure(error.message || 'Unable to submit the request.');
             setStale(error.status === 409);
@@ -138,7 +141,7 @@ function RequestForm({ pairs }) {
             {failure && <p role="alert" className="text-red-700">{failure}</p>}
             {stale && <p>Availability changed. Reopen the request form to check current stock.</p>}
             <div className="flex flex-wrap items-center justify-end gap-4">
-                <Link to=".." relative="path">Cancel</Link>
+                <BackLink fallback={directoryPath('stock-transfers')}>Cancel</BackLink>
                 {review && <button type="button" disabled={busy} onClick={() => setReview(false)}>Edit request</button>}
                 <button type="submit" disabled={busy || stale} className="rounded-md bg-blue-600 px-4 py-2 text-white disabled:opacity-50">
                     {busy ? 'Submitting…' : review ? 'Submit Request' : 'Review Transfer'}

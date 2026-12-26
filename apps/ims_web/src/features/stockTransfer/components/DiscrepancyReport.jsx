@@ -1,3 +1,5 @@
+import { hasPermission } from '../../auth/utils/authSession.js';
+
 export default function DiscrepancyReport({ record }) {
     const serial = id => record.units.find(unit => unit.inventoryUnitId === id)?.serialNumber || id;
     return (
@@ -5,7 +7,7 @@ export default function DiscrepancyReport({ record }) {
             {record.status === 'discrepancy' && <p role="alert" className="text-amber-800">
                 Unresolved discrepancy. Stock remains in transit. Recheck scans or await Owner resolution.
             </p>}
-            {record.attempts.map(({ id, receipt, createdAt, attemptedBy }) => (
+            {hasPermission('stock_transfer:history') && record.attempts.map(({ id, receipt, createdAt, attemptedBy }) => (
                 <details key={id} className="rounded-lg border border-gray-200 bg-white p-4">
                     <summary>Inspection · {createdAt} · {receipt.outcome}</summary>
                     <p>{attemptedBy} · {receipt.notes}</p>

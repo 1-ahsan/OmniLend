@@ -1,4 +1,6 @@
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { RecordLink } from '../../../shared/components/RecordLink.jsx';
+import { useRestoreScroll } from '../../../shared/hooks/useDirectoryState.js';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import AppLayout from '../../../shared/layouts/AppLayout.jsx';
 import { getSession } from '../../auth/utils/authSession.js';
 import { Pages } from '../../purchase/components/PurchaseList.jsx';
@@ -28,7 +30,6 @@ export default function StockOverviewPage() {
 export function Directory({ productId, unitId }) {
     const [params, setParams] = useSearchParams();
     const location = useLocation();
-    const back = location.pathname + location.search;
     const current = getSession()?.user.branchId;
     const view = params.get('view');
     const kind = unitId ? 'history' : Object.hasOwn(views, view) ? view : productId ? 'units' : 'summary';
@@ -47,6 +48,7 @@ export function Directory({ productId, unitId }) {
     const branches = options.data?.branches;
     const result = useInventory(kind, filters, unitId);
     const count = useInventory(kind === 'summary' && !q ? 'units' : null, { ...filters, status: 'AVAILABLE', limit: 1, page: 1 });
+    useRestoreScroll(!result.loading);
     const { rows, pagination } = result.data ?? {};
 
     function update(key, value) {
@@ -57,7 +59,7 @@ export function Directory({ productId, unitId }) {
         if (key === 'view') {
             for (const filter of ['movementType', 'status', 'fromDate', 'toDate']) next.delete(filter);
         }
-        setParams(next, { replace: key !== 'page' });
+        setParams(next, { replace: key !== 'page', state: location.state });
     }
 
     const bind = key => ({
@@ -75,6 +77,7 @@ export function Directory({ productId, unitId }) {
                     ))}
                 </nav>
             )}
+            {location.search && <button type="button" className="text-blue-700" onClick={() => setParams({}, { replace: true, state: location.state })}>Reset filters</button>}
             {options.error && <InventoryState result={options} />}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {!unitId && <form className="flex min-w-0 gap-2" onSubmit={event => {
@@ -117,24 +120,24 @@ export function Directory({ productId, unitId }) {
                 <StockSummary kind={kind} total={pagination.total}
                     available={kind === 'summary' && !q ? count.data?.pagination.total : null} />
                 {!rows.length ? <p>No matching inventory records.</p> : moving ?
-                    <MovementHistory movements={rows} branches={branches} unitId={unitId} back={back} /> :
+                    <MovementHistory movements={rows} branches={branches} unitId={unitId} /> :
                     kind === 'units' ? <StockTable rows={rows} columns={[
-                        ['Serial number', row => <Link state={{ back }} className="font-medium text-blue-700"
-                            to={inventoryPath() + '/units/' + row.id}>{row.serialNumber}</Link>],
+                        ['Serial number', row => <RecordLink className="font-medium text-blue-700"
+                            to={inventoryPath() + '/units/' + row.id}>{row.serialNumber}</RecordLink>],
                         ['IMEIs', row => row.imeis.join(', ') || '—'],
                         ['Product', row => productLabel(row)],
                         ['Branch', row => row.branchName],
                         ['Status', unitStatus],
                         ['Received (UTC)', row => row.receivedAt?.slice(0, 10)],
                     ]} /> : <StockTable rows={rows.map(row => ({ ...row, id: row.productId }))} columns={[
-                        ['Product', row => <Link state={{ back }} className="font-medium text-blue-700"
-                            to={inventoryPath() + '/' + row.id + (branchId ? '?branchId=' + encodeURIComponent(branchId) : '')}>{productLabel(row)}</Link>],
+                        ['Product', row => <RecordLink className="font-medium text-blue-700"
+                            to={inventoryPath() + '/' + row.id + (branchId ? '?branchId=' + encodeURIComponent(branchId) : '')}>{productLabel(row)}</RecordLink>],
                         ['Available', row => row.availableQuantity],
                         ['Available by branch', row => row.branches.map(item => (
-                            <Link key={item.branchId} state={{ back }} className="block text-blue-700"
+                            <RecordLink key={item.branchId} className="block text-blue-700"
                                 to={inventoryPath() + '/' + row.id + '?branchId=' + item.branchId}>
                                 {item.branchName} · {item.availableQuantity}
-                            </Link>
+                            </RecordLink>
                         ))],
                     ]} />}
                 <Pages page={page} setPage={value => update('page', value)} pagination={pagination} />

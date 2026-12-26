@@ -1,3 +1,5 @@
+import { directoryPath } from '../../../shared/utils/navigation.js';
+import { useReturnTarget } from '../../../shared/hooks/useDirectoryState.js';
 
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -24,12 +26,8 @@ function Editor({ id }) {
     const isEdit = Boolean(id);
     const title = isEdit ? 'Edit Product' : 'Add Product';
 
-    const returnToList = () => {
-        navigate(isEdit ? '../..' : '..', {
-            relative: 'path',
-            replace: true,
-        });
-    };
+    const target = useReturnTarget(directoryPath('products'));
+    const returnToList = () => navigate(target.to, { state: target.state, replace: true });
     const [fetching, setFetching] = useState(isEdit);
 
     const [formData, setFormData] = useState({

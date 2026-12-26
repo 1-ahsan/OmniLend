@@ -14,14 +14,17 @@ export function permissionState() {
 function permissionResult(permissions, error = null) {
     const valid = Array.isArray(permissions) && permissions.every(code => typeof code === 'string' && code.length);
     return {
-        permissions: valid ? Object.freeze([...permissions]) : null,
+        permissions: valid ? Object.freeze([...new Set(permissions)].sort()) : null,
         error: valid ? null : error || 'Unable to verify permissions.',
     };
 }
 
 export function setPermissions(snapshot, permissions, error = null) {
     if (!isCurrent(snapshot)) return;
-    grants = permissionResult(permissions, error);
+    const next = permissionResult(permissions, error);
+    if (next.error === grants.error && next.permissions?.length === grants.permissions?.length &&
+        (!next.permissions || next.permissions.every((code, i) => code === grants.permissions[i]))) return;
+    grants = next;
     listeners.forEach(listener => listener());
 }
 

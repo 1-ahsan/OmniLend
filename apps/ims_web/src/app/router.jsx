@@ -1,3 +1,4 @@
+import { UnknownRoute } from '../shared/components/RecordLink.jsx';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 
 import LoginPage from '../features/auth/pages/LoginPaje.jsx';
@@ -33,7 +34,13 @@ import TransferRequestPage from '../features/stockTransfer/pages/TransferRequest
 import TransferDetailsPage from '../features/stockTransfer/pages/TransferDetailsPage.jsx';
 import StockTransfersPage from '../features/stockTransfer/pages/StockTransfersPage.jsx';
 
+import PermissionRoute from './PermissionRoute.jsx';
 import ProtectedRoute from './ProtectedRoute';
+
+function protectPage(route) {
+    if (['/manager', '/data-operator'].includes(route.path) || route.path.endsWith('/profile') || route.path.includes('/products')) return route;
+    return { ...route, element: <PermissionRoute path={route.path}>{route.element}</PermissionRoute> };
+}
 
 function moduleRoutes(base) {
     return [
@@ -146,7 +153,7 @@ const router = createBrowserRouter([
                 path: '/manager/products/:id/edit',
                 element: <ProductAccess required={['product:view', 'product:update']} page={EditProductPage} />,
             },
-        ],
+        ].map(protectPage),
     },
     {
         element: (
@@ -180,11 +187,11 @@ const router = createBrowserRouter([
                 path: '/data-operator/products/:id/edit',
                 element: <ProductAccess required={['product:view', 'product:update']} page={EditProductPage} />,
             },
-        ],
+        ].map(protectPage),
     },
     {
         path: '*',
-        element: <Navigate to="/login" replace />,
+        element: <UnknownRoute />,
     },
 ]);
 

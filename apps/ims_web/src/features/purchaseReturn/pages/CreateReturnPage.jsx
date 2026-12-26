@@ -1,5 +1,9 @@
+import { useSelection } from '../../../shared/hooks/useDirectoryState.js';
+import { BackLink } from '../../../shared/components/RecordLink.jsx';
+import { useSavedRecord } from '../../../shared/hooks/useDirectoryState.js';
+import { directoryPath } from '../../../shared/utils/navigation.js';
 import { useCallback, useContext, useRef, useState } from 'react';
-import { Link, useParams, useBeforeUnload, useBlocker, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useParams, useBeforeUnload, useBlocker } from 'react-router-dom';
 import AppLayout from '../../../shared/layouts/AppLayout.jsx';
 import PlanDialog from '../../product/components/PlanDialog.jsx';
 import { getSession } from '../../auth/utils/authSession.js';
@@ -16,7 +20,7 @@ const field = 'mt-1 block w-full min-w-0 rounded-md border border-gray-300 bg-wh
 
 export default function CreateReturnPage() {
     const { id } = useParams();
-    const { state } = useLocation();
+    const state = useSelection();
     const [purchaseId, setPurchaseId] = useState(state?.purchaseId);
     const result = useReturns(id ? 'detail' : null, id);
     const original = result.data?.record;
@@ -26,7 +30,7 @@ export default function CreateReturnPage() {
     return (
         <AppLayout title={title}>
             <div className="space-y-4 text-sm text-gray-800 wrap-anywhere">
-                <Link to=".." relative="path" className="text-blue-700">Back to {id ? 'Return' : 'Purchase Returns'}</Link>
+                <BackLink fallback={id ? '..' : directoryPath('purchase-returns')} />
                 <h1 className="text-xl font-semibold">{title}</h1>
                 {id && !original ? <ReturnState result={result} /> : id && !editable
                     ? <p role="alert">Only your rejected returns can be edited.</p>
@@ -71,7 +75,7 @@ function Selection({ purchaseId, original, change }) {
 }
 
 function ReturnForm({ purchase, original, change, reload }) {
-    const navigate = useNavigate();
+    const savedRecord = useSavedRecord('purchase-returns');
     const queue = useContext(ReturnQueue);
     const [reason, setReason] = useState(original?.reason ?? '');
     const [selected, setSelected] = useState(() => new Set(original?.units.map(unit => unit.inventoryUnitId)));
@@ -129,10 +133,7 @@ function ReturnForm({ purchase, original, change, reload }) {
             const result = await submitReturn(original?.id, body, request.current?.key);
             saved.current = true;
             queue?.retry();
-            navigate(original ? '..' : '../' + encodeURIComponent(result.id), {
-                relative: 'path', replace: true,
-                state: { notice: original ? 'Return updated. Resubmit it for approval.' : 'Return submitted.' },
-            });
+            savedRecord(result.id, original, original ? 'Return updated. Resubmit it for approval.' : 'Return submitted.');
         } catch (failure) {
             if (failure.status === 409) setStale(true);
             setError(!original && (!failure.status || failure.status >= 500)
@@ -175,7 +176,7 @@ function ReturnForm({ purchase, original, change, reload }) {
                 </div>
             </PlanDialog>}
             <div className="flex flex-wrap items-center justify-end gap-4">
-                <Link to=".." relative="path">Cancel</Link>
+                <BackLink fallback={original ? '..' : directoryPath('purchase-returns')}>Cancel</BackLink>
                 {review && <button type="button" disabled={busy} onClick={() => setReview(false)}>Edit return</button>}
                 <button type="submit" disabled={busy || stale} className="rounded-md bg-blue-600 px-4 py-2 text-white disabled:opacity-50">
                     {busy ? 'Submitting…' : review ? (original ? 'Save changes' : 'Submit Return') : 'Review Return'}

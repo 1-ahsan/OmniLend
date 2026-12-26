@@ -1,5 +1,6 @@
 import StockTable from '../../inventory/components/StockTable.jsx';
 import { productLabel } from '../../purchase/utils/productLabel.js';
+import { hasPermission } from '../../auth/utils/authSession.js';
 import TransferTimeline from './TransferTimeline.jsx';
 
 export default function TransferInfo({ record, draft = false }) {
@@ -23,7 +24,7 @@ export default function TransferInfo({ record, draft = false }) {
                     </span>
                 )) : '—'],
             ]} />
-            {!draft && <TransferTimeline events={record.events} />}
+            {!draft && hasPermission('stock_transfer:history') && <TransferTimeline events={record.events} />}
         </>
     );
 }
