@@ -44,7 +44,8 @@ test('each operational indicator opens its status-filtered route and requests on
   }
   assert.ok(calls.includes('/vendors?status=active&page=1&limit=1'))
   assert.ok(calls.includes('/employees?page=1&limit=1'))
-  assert.equal(calls.length, 6)
+  assert.equal(calls.length, 7)
+  assert.equal(calls.filter(path => path === '/branch/overview').length, 1)
 })
 
 test('permissions restrict shortcuts independently from count requests', async () => {
@@ -66,21 +67,18 @@ test('unavailable and malformed totals never appear as zero or page lengths', ()
   assert.equal(readTotal('purchases', total(452)), 452)
 })
 
-test('directory counts are session scoped and never trigger a full list request', async () => {
+test('one overview request supplies independent branch and assigned manager counts', async () => {
   const session = owner(['branch:view', 'manager:view'])
   const values = {}
-  const request = mock.fn()
+  const request = mock.fn(async () => ({ data: { totalBranches: 3, assignedManagers: 0 } }))
   const board = createDashboard(session, (key, value) => { values[key] = value }, request)
+  rememberDirectory(session, 'managers', [{}, {}])
   await board.refresh()
-  assert.equal(values.branches.count, null)
-  rememberDirectory(session, 'branches', [{}, {}])
-  rememberDirectory(session, 'managers', [])
-  await board.refresh()
-  assert.equal(values.branches.count, 2)
+  assert.equal(request.mock.callCount(), 1)
+  assert.equal(request.mock.calls[0].arguments[0], '/branch/overview')
+  assert.equal(values.branches.count, 3)
   assert.equal(values.managers.count, 0)
-  await createDashboard(owner(['branch:view']), (key, value) => { values[key] = value }, request).refresh()
-  assert.equal(values.branches.count, null)
-  assert.equal(request.mock.callCount(), 0)
+  assert.equal(readTotal('managers', { data: { totalBranches: 3 } }), null)
 })
 
 test('one failed source is isolated and retries independently', async () => {
