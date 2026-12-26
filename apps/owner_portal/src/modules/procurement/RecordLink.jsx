@@ -6,8 +6,8 @@ import { permitted } from './service'
 
 export default function RecordLink({ kind, id, title }) {
   if (!id) return null
-  const text = title || (kind === 'purchases' ? 'Purchase' : kind === 'purchase-returns' ? 'Purchase return' : 'Payment') + ' · ' + id
-  if (!validId(id) || !permitted(snapshot().session, kind)) return <Text selectable>{text}</Text>
+  const reference = (kind === 'purchases' ? 'Purchase' : kind === 'purchase-returns' ? 'Purchase return' : 'Payment') + ' · ' + id
+  if (!validId(id) || !permitted(snapshot().session, kind)) return <Text selectable>{reference}</Text>
   return <Text accessibilityRole="link" className="py-2 font-semibold text-teal-700 underline"
-    onPress={() => router.push({ pathname: '/' + kind + '/[id]', params: { id } })}>{text}</Text>
+    onPress={() => router.push({ pathname: '/' + kind + '/[id]', params: { id } })}>{title || reference}</Text>
 }
