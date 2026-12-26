@@ -1,0 +1,71 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="installment-plans-states" name="Installment Plan Management    /    Lifecycle of one record">
+    <mxGraphModel pageWidth="1200" pageHeight="900" page="1" grid="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" value="Installment Plan Management    /    Lifecycle of one record" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontSize=20;fontStyle=1;fillColor=#ffffff;strokeColor=#000000;">
+          <mxGeometry x="40" y="20" width="1120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" value="Related scenarios    BE-PI2-01    ·    BE-PI2-02    ·    BE-PI2-03    ·    BE-PI2-04    ·    BE-PI2-05    ·    BE-PI2-06" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;strokeColor=none;fillColor=none;">
+          <mxGeometry x="40" y="78" width="1120" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;fillColor=#000000;">
+          <mxGeometry x="587" y="150" width="26" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;">
+          <mxGeometry x="581" y="698" width="38" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;fillColor=#000000;">
+          <mxGeometry x="589" y="706" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" value="Pending" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="490" y="287" width="220" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" value="Approved" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="135" y="510" width="216" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" value="Rejected" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="849" y="510" width="216" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" edge="1" value="New terms or a copy" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="4" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" edge="1" value="Approve or auto-approve on creation" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="7" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" edge="1" value="Reject with reason" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="7" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" edge="1" value="Revise unused terms" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="8" target="7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="100" y="550" />
+              <mxPoint x="100" y="324" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="14" parent="1" edge="1" value="Revise unused terms" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="9" target="7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1100" y="550" />
+              <mxPoint x="1100" y="324" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="15" parent="1" edge="1" value="Delete if unused" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="8" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="16" parent="1" edge="1" value="Delete if unused" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="9" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="17" parent="1" edge="1" value="Delete if unused" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="7" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="18" parent="1" vertex="1" value="Only authorized actions apply. Editing an unused pending plan leaves it pending. Editing a used plan on an active product creates a new pending copy and preserves the original. An inactive parent still permits a decision under current behavior." style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;strokeColor=none;fillColor=none;">
+          <mxGeometry x="120" y="768" width="960" height="90" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

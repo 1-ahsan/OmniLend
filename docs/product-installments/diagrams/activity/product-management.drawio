@@ -1,0 +1,286 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="BE-PI1-01-activity" name="BE-PI1-01    /    Identify a catalogue entry">
+    <mxGraphModel pageWidth="1200" pageHeight="1060" page="1" grid="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" value="BE-PI1-01    /    Identify a catalogue entry" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontSize=20;fontStyle=1;fillColor=#ffffff;strokeColor=#000000;">
+          <mxGeometry x="40" y="20" width="1120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;fillColor=#000000;">
+          <mxGeometry x="586" y="95" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" value="Search by name, company or model and choose availability" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="370" y="156" width="460" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" value="Match the requested text and availability within the organization" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="370" y="270" width="460" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" value="Visible?" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rhombus;">
+          <mxGeometry x="475" y="372" width="250" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" value="Detail selected?" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rhombus;">
+          <mxGeometry x="280" y="552" width="270" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" value="Explain refusal. A missing or foreign entry cannot be opened." style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="800" y="562" width="343" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" value="Show the selected entry" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="43" y="762" width="326" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" vertex="1" value="Show matches or an empty list" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="441" y="762" width="326" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;">
+          <mxGeometry x="580" y="959" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;fillColor=#000000;">
+          <mxGeometry x="588" y="967" width="20" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="3" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="4" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="15" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="5" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="16" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="9" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="17" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="10" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="18" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="8" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="19" parent="1" edge="1" value="Yes" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="6" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="20" parent="1" edge="1" value="No" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="6" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="21" parent="1" edge="1" value="Yes" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="7" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="22" parent="1" edge="1" value="No" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="7" target="10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="BE-PI1-02-activity" name="BE-PI1-02    /    Register a product">
+    <mxGraphModel pageWidth="1200" pageHeight="1060" page="1" grid="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" value="BE-PI1-02    /    Register a product" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontSize=20;fontStyle=1;fillColor=#ffffff;strokeColor=#000000;">
+          <mxGeometry x="40" y="20" width="1120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;fillColor=#000000;">
+          <mxGeometry x="586" y="95" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" value="Provide a name and optional model details" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="370" y="156" width="460" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" value="Check the name, descriptive fields and attribute set" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="370" y="270" width="460" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" value="Valid?" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rhombus;">
+          <mxGeometry x="475" y="372" width="250" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" value="Initially active?" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rhombus;">
+          <mxGeometry x="280" y="552" width="270" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" value="Explain refusal. A blank name, invalid attributes or invalid availability prevents creation." style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="800" y="562" width="343" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" value="Register an active product" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="43" y="762" width="326" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" vertex="1" value="Register an inactive product" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="441" y="762" width="326" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;">
+          <mxGeometry x="580" y="959" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;fillColor=#000000;">
+          <mxGeometry x="588" y="967" width="20" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="3" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="4" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="15" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="5" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="16" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="9" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="17" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="10" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="18" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="8" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="19" parent="1" edge="1" value="Yes" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="6" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="20" parent="1" edge="1" value="No" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="6" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="21" parent="1" edge="1" value="Yes" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="7" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="22" parent="1" edge="1" value="No" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="7" target="10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="BE-PI1-03-activity" name="BE-PI1-03    /    Revise details or availability">
+    <mxGraphModel pageWidth="1200" pageHeight="1060" page="1" grid="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" value="BE-PI1-03    /    Revise details or availability" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontSize=20;fontStyle=1;fillColor=#ffffff;strokeColor=#000000;">
+          <mxGeometry x="40" y="20" width="1120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;fillColor=#000000;">
+          <mxGeometry x="586" y="95" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" value="Submit the desired fields or change availability" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="370" y="156" width="460" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" value="Check the supplied fields and preserve omitted details" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="370" y="270" width="460" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" value="Edit allowed?" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rhombus;">
+          <mxGeometry x="475" y="372" width="250" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" value="Availability supplied?" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rhombus;">
+          <mxGeometry x="280" y="552" width="270" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" value="Explain refusal. An unavailable product, invalid value or absence of recognized changes prevents the edit." style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="800" y="562" width="343" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" value="Apply the new state and details" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="43" y="762" width="326" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" vertex="1" value="Retain availability and revise details" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="441" y="762" width="326" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;">
+          <mxGeometry x="580" y="959" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;fillColor=#000000;">
+          <mxGeometry x="588" y="967" width="20" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="3" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="4" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="15" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="5" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="16" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="9" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="17" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="10" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="18" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="8" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="19" parent="1" edge="1" value="Yes" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="6" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="20" parent="1" edge="1" value="No" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="6" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="21" parent="1" edge="1" value="Yes" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="7" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="22" parent="1" edge="1" value="No" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="7" target="10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="BE-PI1-04-activity" name="BE-PI1-04    /    Retire a product">
+    <mxGraphModel pageWidth="1200" pageHeight="1060" page="1" grid="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" value="BE-PI1-04    /    Retire a product" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontSize=20;fontStyle=1;fillColor=#ffffff;strokeColor=#000000;">
+          <mxGeometry x="40" y="20" width="1120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;fillColor=#000000;">
+          <mxGeometry x="586" y="95" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" value="Request removal of the selected entry" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="370" y="156" width="460" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" value="Check all branches for dependent records" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="370" y="270" width="460" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" value="Can retire?" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rhombus;">
+          <mxGeometry x="475" y="372" width="250" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" value="Referenced?" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rhombus;">
+          <mxGeometry x="280" y="552" width="270" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" value="Explain refusal. An absent entry or an additional restrictive reference can prevent removal." style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="800" y="562" width="343" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" value="Keep the entry inactive with its history" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="43" y="762" width="326" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" vertex="1" value="Permanently remove the entry" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="441" y="762" width="326" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;">
+          <mxGeometry x="580" y="959" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;fillColor=#000000;">
+          <mxGeometry x="588" y="967" width="20" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="3" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="4" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="15" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="5" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="16" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="9" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="17" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="10" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="18" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="8" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="19" parent="1" edge="1" value="Yes" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="6" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="20" parent="1" edge="1" value="No" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="6" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="21" parent="1" edge="1" value="Yes" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="7" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="22" parent="1" edge="1" value="No" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="7" target="10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
