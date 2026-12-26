@@ -25,6 +25,8 @@ import {
 
 function moduleNavigation(base) {
     return [
+        { label: 'Guarantors', path: `${base}/guarantors`, icon: Users },
+        { label: 'Persons', path: `${base}/persons`, icon: Users },
         {
             label: 'Procurement',
             icon: ShoppingCart,
@@ -60,6 +62,7 @@ const managerNavigation = [
         links: [
             ['Overview', '/manager/approvals'],
             ...categories,
+            ['Person Corrections', '/manager/person-corrections'],
         ],
     },
     ...moduleNavigation('/manager'),
@@ -73,6 +76,7 @@ const operatorNavigation = [
     { label: 'Customers', path: '/data-operator/customers', icon: Users },
     { label: 'Products & Plans', path: '/data-operator/products', icon: Package },
     ...moduleNavigation('/data-operator'),
+    { label: 'Person Corrections', path: '/data-operator/person-corrections', icon: Users },
     { label: 'Payments', path: '/data-operator/payments', icon: CreditCard },
 ];
 

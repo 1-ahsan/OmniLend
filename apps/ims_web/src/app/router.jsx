@@ -1,3 +1,4 @@
+import CustomerDetailsPage from '../features/customer/pages/CustomerDetailsPage.jsx';
 import { UnknownRoute } from '../shared/components/RecordLink.jsx';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 
@@ -14,6 +15,9 @@ import AddProductPage from '../features/product/pages/AddProductPage.jsx';
 import EditProductPage from '../features/product/pages/EditProductPage.jsx';
 import ViewProductPage from '../features/product/pages/ViewProductPage.jsx';
 
+import CorrectionsPage from '../features/person/pages/CorrectionsPage.jsx';
+import PersonsPage from '../features/person/pages/PersonsPage.jsx';
+import PersonDetailsPage from '../features/person/pages/PersonDetailsPage.jsx';
 import VendorFormPage from '../features/vendor/pages/VendorFormPage.jsx';
 import VendorDetailsPage from '../features/vendor/pages/VendorDetailsPage.jsx';
 import VendorsPage from '../features/vendor/pages/VendorsPage.jsx';
@@ -44,6 +48,12 @@ function protectPage(route) {
 
 function moduleRoutes(base) {
     return [
+        { path: `${base}/person-corrections`, element: <CorrectionsPage /> },
+        { path: `${base}/customers`, element: <PersonsPage relationship="customer" /> },
+        { path: `${base}/customers/:id`, element: <CustomerDetailsPage /> },
+        { path: `${base}/guarantors`, element: <PersonsPage relationship="guarantor" /> },
+        { path: `${base}/persons`, element: <PersonsPage /> },
+        { path: `${base}/persons/:id`, element: <PersonDetailsPage /> },
         { path: `${base}/vendors`, element: <VendorsPage /> },
         { path: `${base}/vendors/register`, element: base === '/manager' ? <VendorFormPage /> : <Navigate to={`${base}/vendors`} replace /> },
         { path: `${base}/vendors/:id`, element: <VendorDetailsPage /> },

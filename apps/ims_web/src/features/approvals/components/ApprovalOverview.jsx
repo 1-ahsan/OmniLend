@@ -1,9 +1,11 @@
+import { canOpen } from '../../auth/utils/portalAccess.js';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import useApprovalCounts from '../hooks/useApprovalCounts.js';
 
 export default function ApprovalOverview() {
     const { items, total, refresh, incomplete, loading, failed } = useApprovalCounts();
+    const corrections = canOpen('person-corrections');
     const countable = items.some(item => !item.reviewOnly);
     return (
         <section className="space-y-4 text-sm text-gray-700">
@@ -13,16 +15,22 @@ export default function ApprovalOverview() {
                     disabled={loading} onClick={refresh}>Refresh counts</button>}
             </div>
             <div role="status" className="space-y-1">
-                {!items.length ? <p>No accessible approval queues.</p> : !countable ? <p>Rejection access only.</p> : <>
+                {!items.length ? (corrections ? null : <p>No accessible approval queues.</p>) : !countable ? <p>Rejection access only.</p> : <>
                     <p className="font-semibold text-gray-900">
                         {incomplete ? 'Incomplete total' : 'Total actionable approvals'} · {total ?? (loading ? 'Loading…' : 'Unavailable')}
                     </p>
                     {loading && <p>Loading approval counts…</p>}
                     {failed && <p>Some counts are unavailable. Only loaded queues are included.</p>}
-                    {!incomplete && total === 0 && <p>No actionable approvals.</p>}
+                    {!corrections && !incomplete && total === 0 && <p>No actionable approvals.</p>}
                 </>}
             </div>
             <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
+                {corrections && <li className="p-4">
+                    <Link to="/manager/person-corrections" className="flex flex-wrap justify-between gap-2">
+                        <span className="font-medium text-blue-700">Person Corrections</span>
+                        <span>Excluded from approval counts</span>
+                    </Link>
+                </li>}
                 {items.map(item => (
                     <li key={item.path} className="p-4">
                         <Link to={item.path} className="flex items-center gap-3">
