@@ -1,0 +1,197 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="BE-OP6-01-system-sequence" name="BE-OP6-01    /    Find applicable incentives">
+    <mxGraphModel pageWidth="1200" pageHeight="825" page="1" grid="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" value="BE-OP6-01    /    Find applicable incentives" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontSize=20;fontStyle=1;fillColor=#ffffff;strokeColor=#000000;">
+          <mxGeometry x="40" y="20" width="1120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" value="Tenant owner or Manager" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontStyle=1;">
+          <mxGeometry x="70" y="102" width="380" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;dashed=1;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="260" y="170" as="sourcePoint" />
+            <mxPoint x="260" y="760" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" value="OmniLend" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontStyle=1;">
+          <mxGeometry x="735" y="102" width="380" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;dashed=1;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="925" y="170" as="sourcePoint" />
+            <mxPoint x="925" y="760" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="7" parent="1" edge="1" value="Ask which bonuses apply to a designation" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;verticalAlign=bottom;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="260" y="234" as="sourcePoint" />
+            <mxPoint x="925" y="234" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fillColor=none;">
+          <mxGeometry x="80" y="295" width="1040" height="440" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" value="alt    [conditions met]" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;strokeColor=none;fillColor=none;fontStyle=1;">
+          <mxGeometry x="85" y="300" width="295" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" edge="1" value="Show all eligible terms or an empty result" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;dashed=1;verticalAlign=bottom;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="925" y="404" as="sourcePoint" />
+            <mxPoint x="260" y="404" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="11" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;dashed=1;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="80" y="477" as="sourcePoint" />
+            <mxPoint x="1120" y="477" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" value="[request refused]" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;strokeColor=none;fillColor=none;fontStyle=1;">
+          <mxGeometry x="85" y="487" width="295" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" edge="1" value="Explain refusal" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;dashed=1;verticalAlign=bottom;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="925" y="590" as="sourcePoint" />
+            <mxPoint x="260" y="590" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="14" parent="1" vertex="1" value="Hidden designations and restricted historical requests cannot be used" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;strokeColor=none;fillColor=none;">
+          <mxGeometry x="298" y="613" width="590" height="94" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="BE-OP6-02-system-sequence" name="BE-OP6-02    /    Publish incentive terms">
+    <mxGraphModel pageWidth="1200" pageHeight="825" page="1" grid="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" value="BE-OP6-02    /    Publish incentive terms" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontSize=20;fontStyle=1;fillColor=#ffffff;strokeColor=#000000;">
+          <mxGeometry x="40" y="20" width="1120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" value="Tenant owner" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontStyle=1;">
+          <mxGeometry x="70" y="102" width="380" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;dashed=1;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="260" y="170" as="sourcePoint" />
+            <mxPoint x="260" y="760" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" value="OmniLend" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontStyle=1;">
+          <mxGeometry x="735" y="102" width="380" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;dashed=1;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="925" y="170" as="sourcePoint" />
+            <mxPoint x="925" y="760" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="7" parent="1" edge="1" value="Submit covered titles, rate, category and dates" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;verticalAlign=bottom;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="260" y="234" as="sourcePoint" />
+            <mxPoint x="925" y="234" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fillColor=none;">
+          <mxGeometry x="80" y="295" width="1040" height="440" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" value="alt    [conditions met]" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;strokeColor=none;fillColor=none;fontStyle=1;">
+          <mxGeometry x="85" y="300" width="295" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" edge="1" value="Confirm the version and its coverage" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;dashed=1;verticalAlign=bottom;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="925" y="404" as="sourcePoint" />
+            <mxPoint x="260" y="404" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="11" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;dashed=1;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="80" y="477" as="sourcePoint" />
+            <mxPoint x="1120" y="477" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" value="[request refused]" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;strokeColor=none;fillColor=none;fontStyle=1;">
+          <mxGeometry x="85" y="487" width="295" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" edge="1" value="Explain refusal" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;dashed=1;verticalAlign=bottom;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="925" y="590" as="sourcePoint" />
+            <mxPoint x="260" y="590" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="14" parent="1" vertex="1" value="Reject duplicate titles, inactive associated branches, overlapping family periods or incompatible rates" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;strokeColor=none;fillColor=none;">
+          <mxGeometry x="298" y="613" width="590" height="94" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="BE-OP6-03-system-sequence" name="BE-OP6-03    /    End incentive coverage">
+    <mxGraphModel pageWidth="1200" pageHeight="825" page="1" grid="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" value="BE-OP6-03    /    End incentive coverage" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontSize=20;fontStyle=1;fillColor=#ffffff;strokeColor=#000000;">
+          <mxGeometry x="40" y="20" width="1120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" value="Tenant owner" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontStyle=1;">
+          <mxGeometry x="70" y="102" width="380" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;dashed=1;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="260" y="170" as="sourcePoint" />
+            <mxPoint x="260" y="760" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" value="OmniLend" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontStyle=1;">
+          <mxGeometry x="735" y="102" width="380" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;dashed=1;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="925" y="170" as="sourcePoint" />
+            <mxPoint x="925" y="760" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="7" parent="1" edge="1" value="Choose when to discontinue the latest version" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;verticalAlign=bottom;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="260" y="234" as="sourcePoint" />
+            <mxPoint x="925" y="234" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fillColor=none;">
+          <mxGeometry x="80" y="295" width="1040" height="440" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" value="alt    [conditions met]" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;strokeColor=none;fillColor=none;fontStyle=1;">
+          <mxGeometry x="85" y="300" width="295" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" edge="1" value="Confirm the shortened coverage" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;dashed=1;verticalAlign=bottom;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="925" y="404" as="sourcePoint" />
+            <mxPoint x="260" y="404" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="11" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;dashed=1;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="80" y="477" as="sourcePoint" />
+            <mxPoint x="1120" y="477" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" value="[request refused]" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;strokeColor=none;fillColor=none;fontStyle=1;">
+          <mxGeometry x="85" y="487" width="295" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" edge="1" value="Explain refusal" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;dashed=1;verticalAlign=bottom;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="925" y="590" as="sourcePoint" />
+            <mxPoint x="260" y="590" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="14" parent="1" vertex="1" value="Retroactive discontinuation and attempts to shorten a protected discontinued version fail" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;strokeColor=none;fillColor=none;">
+          <mxGeometry x="298" y="613" width="590" height="94" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
