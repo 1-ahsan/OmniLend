@@ -1,4 +1,5 @@
-import { useParams } from 'react-router-dom';
+import { canOpen } from '../../auth/utils/portalAccess.js';
+import { useLocation, useParams } from 'react-router-dom';
 import { BackLink, RecordLink } from '../../../shared/components/RecordLink.jsx';
 import AppLayout from '../../../shared/layouts/AppLayout.jsx';
 import { directoryPath, homePath } from '../../../shared/utils/navigation.js';
@@ -23,6 +24,8 @@ function Details({ id }) {
     return <>
         <h1 className="text-xl font-semibold">{data.number} · Version {data.version}</h1>
         <p>Created {new Date(data.createdAt).toLocaleString()} · Updated {new Date(data.updatedAt).toLocaleString()}</p>
+        {canOpen('sale-drafts/:id/edit') && <RecordLink className="text-blue-700"
+            to={homePath() + '/sale-drafts/' + data.id + '/edit'}>Edit participants</RecordLink>}
         <Participant label="Buyer" person={data.buyer} />
         {data.guarantors.length ? data.guarantors.map((person, index) =>
             <Participant key={index} label={'Guarantor ' + (index + 1)} person={person} />) : <p>No guarantors.</p>}
@@ -31,9 +34,11 @@ function Details({ id }) {
 
 export default function SaleDraftDetailsPage() {
     const { id } = useParams();
+    const { state } = useLocation();
     return <AppLayout title="Sale draft">
         <div className="space-y-4 text-sm">
             <BackLink fallback={directoryPath('sale-drafts')} />
+            {state?.savedDraft && <p role="status">Draft saved.</p>}
             <Details key={sessionRevision() + ':' + id} id={id} />
         </div>
     </AppLayout>;

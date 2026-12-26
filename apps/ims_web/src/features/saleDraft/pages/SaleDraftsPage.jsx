@@ -27,6 +27,8 @@ function Directory() {
     return <div className="space-y-4 text-sm">
         <div className="flex items-center justify-between">
             <h1 className="text-xl font-semibold">Sale drafts</h1>
+            {canOpen('sale-drafts/new') && <RecordLink className="rounded-md bg-blue-600 px-4 py-2 text-white"
+                to={homePath() + '/sale-drafts/new'}>New draft</RecordLink>}
             <button className="text-blue-700" disabled={loading} onClick={() => refresh('')}>Refresh</button>
         </div>
         {notice?.message && <p role={notice.failed ? 'alert' : 'status'}>{notice.message}</p>}

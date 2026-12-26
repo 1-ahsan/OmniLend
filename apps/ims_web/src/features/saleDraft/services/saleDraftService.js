@@ -1,3 +1,5 @@
+import { beginCreate, endCreate, withCreateLock } from '../utils/createRecovery.js';
+import { profileValues } from '../utils/participants.js';
 import apiRequest from '../../../services/api/apiClient.js';
 import { validReference } from '../../../shared/utils/navigation.js';
 import { getSession, hasPermission } from '../../auth/utils/authSession.js';
@@ -48,4 +50,56 @@ export function discardDraft({ id, version }, key) {
     return apiRequest('/sale-drafts/' + id, {
         method: 'DELETE', headers: { 'Idempotency-Key': key }, body: JSON.stringify({ version }),
     });
+}
+
+function editable(person) {
+    const masked = participant(person);
+    if (masked.id) return masked;
+    return { kind: 'provisional', ...profileValues(person) };
+}
+
+export async function loadEditor(id) {
+    requireAccess(canOpen('sale-drafts/:id/edit'));
+    if (!validReference(id)) throw new Error('Invalid draft ID.');
+    const { data } = await apiRequest('/sale-drafts/' + id);
+    requireAccess(canOpen('sale-drafts/:id/edit'));
+    if (data?.id !== id.toLowerCase() || !Array.isArray(data.guarantors)) throw new Error('Invalid draft.');
+    return { ...summary(data), buyer: editable(data.buyer), guarantors: data.guarantors.map(editable) };
+}
+
+export async function saveDraft(id, body, retry, active) {
+    if (id) return sendDraft(id, body, retry);
+    return withCreateLock(() => {
+        if (active && !active.current) throw new Error('Draft editor closed.');
+        return sendDraft(id, body, retry);
+    });
+}
+
+async function sendDraft(id, body, retry) {
+    requireAccess(canOpen(id ? 'sale-drafts/:id/edit' : 'sale-drafts/new'));
+    if (id && !validReference(id)) throw new Error('Invalid draft ID.');
+    const endpoint = id ? '/sale-drafts/' + id : '/sale-drafts';
+    const request = retry.current?.body === body && retry.current.endpoint === endpoint
+        ? retry.current : { body, endpoint, key: crypto.randomUUID() };
+    const replay = !id && beginCreate(request);
+    retry.current = request;
+    let resolved = false;
+    try {
+        const { data } = await apiRequest(endpoint, {
+            method: id ? 'PUT' : 'POST', body, headers: { 'Idempotency-Key': request.key },
+        });
+        if (!validReference(data?.id) || (id && data.id !== id.toLowerCase())) throw new Error('Invalid draft receipt.');
+        resolved = retry.current === request;
+        return data.id;
+    } catch (error) {
+        // A rejected retry does not establish the outcome of an earlier attempt.
+        resolved = !replay && ([400, 401, 403, 404].includes(error.status)
+            || error.code === 'PARTICIPATION_LIMIT_EXCEEDED');
+        throw error;
+    } finally {
+        if (!id) {
+            if (resolved && retry.current === request) retry.current = null;
+            endCreate(request, resolved);
+        }
+    }
 }
