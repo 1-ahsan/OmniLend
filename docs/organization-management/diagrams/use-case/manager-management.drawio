@@ -1,0 +1,73 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="manager-management-1" name="Manager Management">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1210" pageHeight="643" background="#ffffff" shadow="0" math="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="system" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;">
+          <mxGeometry x="286" y="18" width="900" height="602" as="geometry" />
+        </mxCell>
+        <mxCell id="title" parent="1" vertex="1" value="OmniLend    /    Manager Management" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=24;strokeColor=none;fillColor=none;fontStyle=1;">
+          <mxGeometry x="300" y="32" width="866" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="scope" parent="1" vertex="1" value="Each action requires the authority and scope described in its specification." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=16;strokeColor=none;fillColor=none;">
+          <mxGeometry x="304" y="78" width="864" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="actor0" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;shape=umlActor;">
+          <mxGeometry x="122" y="317" width="48" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="actor0label" parent="1" vertex="1" value="Tenant owner" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=16;strokeColor=none;fillColor=none;fontStyle=1;">
+          <mxGeometry x="27" y="403" width="238" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-OM3-01" parent="1" vertex="1" value="BE-OM3-01    /    Review manager coverage" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;ellipse;">
+          <mxGeometry x="450" y="151" width="665" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="assocBE-OM3-01" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="360" as="sourcePoint" />
+            <mxPoint x="450" y="195" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="278" y="360" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-OM3-02" parent="1" vertex="1" value="BE-OM3-02    /    Register a manager" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;ellipse;">
+          <mxGeometry x="450" y="261" width="665" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="assocBE-OM3-02" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="360" as="sourcePoint" />
+            <mxPoint x="450" y="305" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="278" y="360" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-OM3-03" parent="1" vertex="1" value="BE-OM3-03    /    Correct manager details" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;ellipse;">
+          <mxGeometry x="450" y="371" width="665" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="assocBE-OM3-03" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="360" as="sourcePoint" />
+            <mxPoint x="450" y="415" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="278" y="360" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-OM3-04" parent="1" vertex="1" value="BE-OM3-04    /    Place an unassigned manager" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;ellipse;">
+          <mxGeometry x="450" y="481" width="665" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="assocBE-OM3-04" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="360" as="sourcePoint" />
+            <mxPoint x="450" y="525" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="278" y="360" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

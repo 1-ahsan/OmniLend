@@ -1,0 +1,73 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="branch-management-1" name="Branch availability">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1400" pageHeight="826" background="#ffffff" shadow="0" math="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" vertex="1" value="OmniLend    /    Branch availability" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=23;strokeColor=none;fillColor=none;fontStyle=1;">
+          <mxGeometry x="20" y="12" width="1360" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="begin" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;fillColor=#000000;">
+          <mxGeometry x="282" y="89" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="active" parent="1" vertex="1" value="Active" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=19;rounded=1;arcSize=34;fontStyle=1;">
+          <mxGeometry x="156" y="242" width="274" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="paused" parent="1" vertex="1" value="Inactive" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=19;rounded=1;arcSize=34;fontStyle=1;">
+          <mxGeometry x="970" y="242" width="274" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="retained" parent="1" vertex="1" value="Deleted · retained" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=19;rounded=1;arcSize=34;fontStyle=1;">
+          <mxGeometry x="970" y="542" width="274" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="create" parent="1" edge="1" value="BE-OM2-02  Open" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="293" y="111" as="sourcePoint" />
+            <mxPoint x="293" y="242" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pause" parent="1" edge="1" value="BE-OM2-04  Deactivate" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="430" y="262" as="sourcePoint" />
+            <mxPoint x="970" y="262" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="resume" parent="1" edge="1" value="BE-OM2-05  Reactivate" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="970" y="318" as="sourcePoint" />
+            <mxPoint x="430" y="318" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="close" parent="1" edge="1" value="BE-OM2-06  Remove" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1107" y="338" as="sourcePoint" />
+            <mxPoint x="1107" y="542" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="direct" parent="1" edge="1" value="BE-OM2-06  Remove" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="350" y="338" as="sourcePoint" />
+            <mxPoint x="970" y="564" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="350" y="564" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="finalend" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;">
+          <mxGeometry x="1303" y="573" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="final" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;fillColor=#000000;">
+          <mxGeometry x="1309" y="579" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="retire" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1244" y="590" as="sourcePoint" />
+            <mxPoint x="1303" y="590" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="note" parent="1" vertex="1" value="Closure requires clearance of obligations, transfers and active staff. Removal also requires stock clearance.&#10;Inactive branches count toward capacity. Removal releases the slot while retaining the code." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;fillColor=#F5F5F5;">
+          <mxGeometry x="44" y="730" width="1312" height="78" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

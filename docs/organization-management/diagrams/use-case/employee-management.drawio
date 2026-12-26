@@ -1,0 +1,163 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="employee-management-1" name="Employee Management">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1210" pageHeight="1431" background="#ffffff" shadow="0" math="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="system" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;">
+          <mxGeometry x="286" y="18" width="900" height="1390" as="geometry" />
+        </mxCell>
+        <mxCell id="title" parent="1" vertex="1" value="OmniLend    /    Employee Management" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=24;strokeColor=none;fillColor=none;fontStyle=1;">
+          <mxGeometry x="300" y="32" width="866" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="scope" parent="1" vertex="1" value="Staff administrator = owner or authorized manager in their own active branch. Owner-only actions are grouped below." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=16;strokeColor=none;fillColor=none;">
+          <mxGeometry x="304" y="78" width="864" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="actor0" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;shape=umlActor;">
+          <mxGeometry x="122" y="592" width="48" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="actor0label" parent="1" vertex="1" value="Staff administrator" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=16;strokeColor=none;fillColor=none;fontStyle=1;">
+          <mxGeometry x="27" y="678" width="238" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-OM4-01" parent="1" vertex="1" value="BE-OM4-01    /    Find and inspect an employee" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;ellipse;">
+          <mxGeometry x="450" y="151" width="665" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="assocBE-OM4-01" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="635" as="sourcePoint" />
+            <mxPoint x="450" y="195" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="278" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-OM4-02" parent="1" vertex="1" value="BE-OM4-02    /    Register an employee" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;ellipse;">
+          <mxGeometry x="450" y="261" width="665" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="assocBE-OM4-02" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="635" as="sourcePoint" />
+            <mxPoint x="450" y="305" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="278" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-OM4-03" parent="1" vertex="1" value="BE-OM4-03    /    Correct an employee profile" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;ellipse;">
+          <mxGeometry x="450" y="371" width="665" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="assocBE-OM4-03" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="635" as="sourcePoint" />
+            <mxPoint x="450" y="415" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="278" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-OM4-04" parent="1" vertex="1" value="BE-OM4-04    /    Adjust salary" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;ellipse;">
+          <mxGeometry x="450" y="481" width="665" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="assocBE-OM4-04" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="635" as="sourcePoint" />
+            <mxPoint x="450" y="525" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="278" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-OM4-05" parent="1" vertex="1" value="BE-OM4-05    /    Change an employee designation" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;ellipse;">
+          <mxGeometry x="450" y="591" width="665" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="assocBE-OM4-05" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="635" as="sourcePoint" />
+            <mxPoint x="450" y="635" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="278" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-OM4-07" parent="1" vertex="1" value="BE-OM4-07    /    Deactivate employment" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;ellipse;">
+          <mxGeometry x="450" y="701" width="665" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="assocBE-OM4-07" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="635" as="sourcePoint" />
+            <mxPoint x="450" y="745" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="278" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-OM4-08" parent="1" vertex="1" value="BE-OM4-08    /    Reactivate employment" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;ellipse;">
+          <mxGeometry x="450" y="811" width="665" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="assocBE-OM4-08" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="635" as="sourcePoint" />
+            <mxPoint x="450" y="855" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="278" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-OM4-09" parent="1" vertex="1" value="BE-OM4-09    /    Terminate employment" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;ellipse;">
+          <mxGeometry x="450" y="921" width="665" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="assocBE-OM4-09" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="635" as="sourcePoint" />
+            <mxPoint x="450" y="965" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="278" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-OM4-11" parent="1" vertex="1" value="BE-OM4-11    /    Review employment history" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;ellipse;">
+          <mxGeometry x="450" y="1031" width="665" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="assocBE-OM4-11" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="635" as="sourcePoint" />
+            <mxPoint x="450" y="1075" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="278" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor1" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;shape=umlActor;">
+          <mxGeometry x="122" y="1215" width="48" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="actor1label" parent="1" vertex="1" value="Tenant owner" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=16;strokeColor=none;fillColor=none;fontStyle=1;">
+          <mxGeometry x="27" y="1301" width="238" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="BE-OM4-06" parent="1" vertex="1" value="BE-OM4-06    /    Resolve an unknown designation" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;ellipse;">
+          <mxGeometry x="450" y="1159" width="665" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="assocBE-OM4-06" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="1258" as="sourcePoint" />
+            <mxPoint x="450" y="1203" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="278" y="1258" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="BE-OM4-10" parent="1" vertex="1" value="BE-OM4-10    /    Rehire a former employee" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;ellipse;">
+          <mxGeometry x="450" y="1269" width="665" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="assocBE-OM4-10" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="1258" as="sourcePoint" />
+            <mxPoint x="450" y="1313" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="278" y="1258" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,406 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="manager-management-1" name="BE-OM3-01 — Review manager coverage">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1230" pageHeight="1060" background="#ffffff" shadow="0" math="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" vertex="1" value="BE-OM3-01 — Review manager coverage" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=23;strokeColor=none;fillColor=none;fontStyle=1;">
+          <mxGeometry x="20" y="12" width="1190" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="initial" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;fillColor=#000000;">
+          <mxGeometry x="374" y="87" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="request" parent="1" vertex="1" value="Request the manager list and select an employee." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;rounded=1;">
+          <mxGeometry x="85" y="150" width="600" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="start" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="109" as="sourcePoint" />
+            <mxPoint x="385" y="150" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="decision" parent="1" vertex="1" value="Check the owner’s scope and manager identity" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;rounded=1;">
+          <mxGeometry x="85" y="304" width="600" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="check" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="248" as="sourcePoint" />
+            <mxPoint x="385" y="304" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="guard" parent="1" vertex="1" value="Can the main flow&#10;continue?" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=16;rhombus;">
+          <mxGeometry x="225" y="468" width="320" height="136" as="geometry" />
+        </mxCell>
+        <mxCell id="test" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="412" as="sourcePoint" />
+            <mxPoint x="385" y="468" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="success" parent="1" vertex="1" value="Show assignment, employment and login indicators, then provide the selected manager’s full details." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;rounded=1;">
+          <mxGeometry x="85" y="671" width="600" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="yes" parent="1" edge="1" value="[yes]" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="604" as="sourcePoint" />
+            <mxPoint x="385" y="671" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="result" parent="1" vertex="1" value="The owner can distinguish staffing from account availability." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;rounded=1;">
+          <mxGeometry x="85" y="828" width="600" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="done" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="781" as="sourcePoint" />
+            <mxPoint x="385" y="828" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="finalend" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;">
+          <mxGeometry x="368" y="983" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="final" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;fillColor=#000000;">
+          <mxGeometry x="374" y="989" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="end" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="934" as="sourcePoint" />
+            <mxPoint x="385" y="983" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="exception" parent="1" vertex="1" value="An inaccessible employee or a non-manager has no manager profile here." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;rounded=1;">
+          <mxGeometry x="761" y="460" width="420" height="152" as="geometry" />
+        </mxCell>
+        <mxCell id="no" parent="1" edge="1" value="[blocked]" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="545" y="536" as="sourcePoint" />
+            <mxPoint x="761" y="536" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="otherend" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;">
+          <mxGeometry x="954" y="687" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="other" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;fillColor=#000000;">
+          <mxGeometry x="960" y="693" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="fail" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="971" y="612" as="sourcePoint" />
+            <mxPoint x="971" y="687" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="option" parent="1" vertex="1" value="Alternative path&#10;Review unassigned managers as candidates for initial placement." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=16;shape=note;size=16;">
+          <mxGeometry x="761" y="157" width="420" height="176" as="geometry" />
+        </mxCell>
+        <mxCell id="alternative" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;dashed=1;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="685" y="198" as="sourcePoint" />
+            <mxPoint x="761" y="198" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="manager-management-2" name="BE-OM3-02 — Register a manager">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1230" pageHeight="1060" background="#ffffff" shadow="0" math="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" vertex="1" value="BE-OM3-02 — Register a manager" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=23;strokeColor=none;fillColor=none;fontStyle=1;">
+          <mxGeometry x="20" y="12" width="1190" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="initial" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;fillColor=#000000;">
+          <mxGeometry x="374" y="87" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="request" parent="1" vertex="1" value="Supply name, login email, employment details and optional placement." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;rounded=1;">
+          <mxGeometry x="85" y="150" width="600" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="start" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="109" as="sourcePoint" />
+            <mxPoint x="385" y="150" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="decision" parent="1" vertex="1" value="Review manager salary, login eligibility and capacity" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;rounded=1;">
+          <mxGeometry x="85" y="304" width="600" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="check" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="248" as="sourcePoint" />
+            <mxPoint x="385" y="304" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="guard" parent="1" vertex="1" value="Can the main flow&#10;continue?" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=16;rhombus;">
+          <mxGeometry x="225" y="468" width="320" height="136" as="geometry" />
+        </mxCell>
+        <mxCell id="test" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="412" as="sourcePoint" />
+            <mxPoint x="385" y="468" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="success" parent="1" vertex="1" value="Resolve the manager designation, check salary and any branch limit, then establish employment and login." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;rounded=1;">
+          <mxGeometry x="85" y="671" width="600" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="yes" parent="1" edge="1" value="[yes]" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="604" as="sourcePoint" />
+            <mxPoint x="385" y="671" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="result" parent="1" vertex="1" value="An active manager is registered and the owner receives the initial credential and expiry." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;rounded=1;">
+          <mxGeometry x="85" y="828" width="600" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="done" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="781" as="sourcePoint" />
+            <mxPoint x="385" y="828" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="finalend" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;">
+          <mxGeometry x="368" y="983" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="final" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;fillColor=#000000;">
+          <mxGeometry x="374" y="989" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="end" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="934" as="sourcePoint" />
+            <mxPoint x="385" y="983" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="exception" parent="1" vertex="1" value="Duplicate details, unavailable designation, policy conflict or failed provisioning prevent registration." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;rounded=1;">
+          <mxGeometry x="761" y="460" width="420" height="152" as="geometry" />
+        </mxCell>
+        <mxCell id="no" parent="1" edge="1" value="[blocked]" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="545" y="536" as="sourcePoint" />
+            <mxPoint x="761" y="536" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="otherend" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;">
+          <mxGeometry x="954" y="687" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="other" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;fillColor=#000000;">
+          <mxGeometry x="960" y="693" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="fail" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="971" y="612" as="sourcePoint" />
+            <mxPoint x="971" y="687" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="option" parent="1" vertex="1" value="Alternative path&#10;Omit the branch to register an unassigned manager without consuming a branch slot." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=16;shape=note;size=16;">
+          <mxGeometry x="761" y="157" width="420" height="176" as="geometry" />
+        </mxCell>
+        <mxCell id="alternative" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;dashed=1;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="685" y="198" as="sourcePoint" />
+            <mxPoint x="761" y="198" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="manager-management-3" name="BE-OM3-03 — Correct manager details">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1230" pageHeight="1060" background="#ffffff" shadow="0" math="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" vertex="1" value="BE-OM3-03 — Correct manager details" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=23;strokeColor=none;fillColor=none;fontStyle=1;">
+          <mxGeometry x="20" y="12" width="1190" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="initial" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;fillColor=#000000;">
+          <mxGeometry x="374" y="87" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="request" parent="1" vertex="1" value="Provide changes to name, phone, national identity or joining date." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;rounded=1;">
+          <mxGeometry x="85" y="150" width="600" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="start" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="109" as="sourcePoint" />
+            <mxPoint x="385" y="150" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="decision" parent="1" vertex="1" value="Check profile authority and the existing manager classification" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;rounded=1;">
+          <mxGeometry x="85" y="304" width="600" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="check" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="248" as="sourcePoint" />
+            <mxPoint x="385" y="304" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="guard" parent="1" vertex="1" value="Can the main flow&#10;continue?" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=16;rhombus;">
+          <mxGeometry x="225" y="468" width="320" height="136" as="geometry" />
+        </mxCell>
+        <mxCell id="test" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="412" as="sourcePoint" />
+            <mxPoint x="385" y="468" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="success" parent="1" vertex="1" value="Confirm the manager designation and validate the proposed details." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;rounded=1;">
+          <mxGeometry x="85" y="671" width="600" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="yes" parent="1" edge="1" value="[yes]" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="604" as="sourcePoint" />
+            <mxPoint x="385" y="671" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="result" parent="1" vertex="1" value="The saved profile reflects only the supplied corrections." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;rounded=1;">
+          <mxGeometry x="85" y="828" width="600" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="done" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="781" as="sourcePoint" />
+            <mxPoint x="385" y="828" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="finalend" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;">
+          <mxGeometry x="368" y="983" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="final" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;fillColor=#000000;">
+          <mxGeometry x="374" y="989" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="end" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="934" as="sourcePoint" />
+            <mxPoint x="385" y="983" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="exception" parent="1" vertex="1" value="An empty correction, duplicate identity or login email edit fails." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;rounded=1;">
+          <mxGeometry x="761" y="460" width="420" height="152" as="geometry" />
+        </mxCell>
+        <mxCell id="no" parent="1" edge="1" value="[blocked]" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="545" y="536" as="sourcePoint" />
+            <mxPoint x="761" y="536" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="otherend" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;">
+          <mxGeometry x="954" y="687" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="other" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;fillColor=#000000;">
+          <mxGeometry x="960" y="693" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="fail" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="971" y="612" as="sourcePoint" />
+            <mxPoint x="971" y="687" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="option" parent="1" vertex="1" value="Alternative path&#10;Correct a single field and keep the remaining details." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=16;shape=note;size=16;">
+          <mxGeometry x="761" y="157" width="420" height="176" as="geometry" />
+        </mxCell>
+        <mxCell id="alternative" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;dashed=1;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="685" y="198" as="sourcePoint" />
+            <mxPoint x="761" y="198" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="manager-management-4" name="BE-OM3-04 — Place an unassigned manager">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1230" pageHeight="1060" background="#ffffff" shadow="0" math="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" vertex="1" value="BE-OM3-04 — Place an unassigned manager" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=23;strokeColor=none;fillColor=none;fontStyle=1;">
+          <mxGeometry x="20" y="12" width="1190" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="initial" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;fillColor=#000000;">
+          <mxGeometry x="374" y="87" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="request" parent="1" vertex="1" value="Select an active destination branch for first placement." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;rounded=1;">
+          <mxGeometry x="85" y="150" width="600" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="start" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="109" as="sourcePoint" />
+            <mxPoint x="385" y="150" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="decision" parent="1" vertex="1" value="Check active employment, first placement, linked account and available capacity" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;rounded=1;">
+          <mxGeometry x="85" y="304" width="600" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="check" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="248" as="sourcePoint" />
+            <mxPoint x="385" y="304" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="guard" parent="1" vertex="1" value="Can the main flow&#10;continue?" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=16;rhombus;">
+          <mxGeometry x="225" y="468" width="320" height="136" as="geometry" />
+        </mxCell>
+        <mxCell id="test" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="412" as="sourcePoint" />
+            <mxPoint x="385" y="468" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="success" parent="1" vertex="1" value="Check the designation and manager capacity, then record the first branch assignment." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;rounded=1;">
+          <mxGeometry x="85" y="671" width="600" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="yes" parent="1" edge="1" value="[yes]" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="604" as="sourcePoint" />
+            <mxPoint x="385" y="671" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="result" parent="1" vertex="1" value="The manager is assigned immediately and prior sessions are invalidated." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=18;rounded=1;">
+          <mxGeometry x="85" y="828" width="600" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="done" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="781" as="sourcePoint" />
+            <mxPoint x="385" y="828" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="finalend" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;">
+          <mxGeometry x="368" y="983" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="final" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;fillColor=#000000;">
+          <mxGeometry x="374" y="989" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="end" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="385" y="934" as="sourcePoint" />
+            <mxPoint x="385" y="983" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="exception" parent="1" vertex="1" value="A full branch, missing account or changed assignment prevents placement." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;rounded=1;">
+          <mxGeometry x="761" y="460" width="420" height="152" as="geometry" />
+        </mxCell>
+        <mxCell id="no" parent="1" edge="1" value="[blocked]" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="545" y="536" as="sourcePoint" />
+            <mxPoint x="761" y="536" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="otherend" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;">
+          <mxGeometry x="954" y="687" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="other" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=17;ellipse;fillColor=#000000;">
+          <mxGeometry x="960" y="693" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="fail" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="971" y="612" as="sourcePoint" />
+            <mxPoint x="971" y="687" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="option" parent="1" vertex="1" value="Alternative path&#10;If already assigned, use a scheduled transfer for a move instead." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.7;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=4;fontSize=16;shape=note;size=16;">
+          <mxGeometry x="761" y="157" width="420" height="176" as="geometry" />
+        </mxCell>
+        <mxCell id="alternative" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#000000;fontFamily=Helvetica;fontSize=16;labelBackgroundColor=#FFFFFF;dashed=1;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="685" y="198" as="sourcePoint" />
+            <mxPoint x="761" y="198" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
