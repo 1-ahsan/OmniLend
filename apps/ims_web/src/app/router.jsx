@@ -14,6 +14,7 @@ import AddProductPage from '../features/product/pages/AddProductPage.jsx';
 import EditProductPage from '../features/product/pages/EditProductPage.jsx';
 import ViewProductPage from '../features/product/pages/ViewProductPage.jsx';
 
+import CorrectionsPage from '../features/person/pages/CorrectionsPage.jsx';
 import PersonsPage from '../features/person/pages/PersonsPage.jsx';
 import PersonDetailsPage from '../features/person/pages/PersonDetailsPage.jsx';
 import VendorFormPage from '../features/vendor/pages/VendorFormPage.jsx';
@@ -46,6 +47,7 @@ function protectPage(route) {
 
 function moduleRoutes(base) {
     return [
+        { path: `${base}/person-corrections`, element: <CorrectionsPage /> },
         { path: `${base}/persons`, element: <PersonsPage /> },
         { path: `${base}/persons/:id`, element: <PersonDetailsPage /> },
         { path: `${base}/vendors`, element: <VendorsPage /> },

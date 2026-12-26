@@ -14,6 +14,8 @@ const hooks = registerHooks({
 });
 const { searchPersons, lookupPerson, getPerson, getRelationships, canReveal, revealPerson } =
     await import('../src/features/person/services/personService.js');
+const { submitCorrection, readCorrection } = await import('../src/features/person/services/correctionService.js');
+const { allowed, proposal } = await import('../src/features/person/utils/correction.js');
 hooks.deregister();
 
 const id = '11111111-2222-3333-4444-555555555555';
@@ -133,4 +135,51 @@ test('branch denial leaves masked details available and never publishes a sensit
     assert.equal(results[0].data, undefined);
     assert.equal((await getPerson(id)).id, id);
     stop();
+});
+
+test('correction changes exclude CNIC and distinguish removal from clearing', () => {
+    const input = new FormData();
+    input.set('cnic', '1234512345671');
+    assert.throws(() => proposal(input));
+    input.set('phone', '123');
+    assert.throws(() => proposal(input));
+    input.set('phone', '03001234567');
+    input.set('remove-email', 'on');
+    assert.deepEqual(proposal(input, { email: 'old@example.test' }),
+        { changes: { phone: '03001234567' }, removeChanges: ['email'] });
+    input.delete('phone');
+    assert.throws(() => proposal(input, { email: 'old@example.test' }));
+});
+
+test('operator uses base version on create and proposal version on patch', async t => {
+    const permissions = ['view', 'create', 'update', 'approve', 'view_proposal', 'withdraw'];
+    const fetch = session(t, ['person:view', ...permissions.map(key => 'person_correction:' + key)], false);
+    assert.equal(canVisit('/data-operator/person-corrections'), true);
+    assert.equal(allowed('approve'), false);
+    fetch.mock.mockImplementation(() => Response.json({ data: { id } }));
+    const changes = { name: 'Updated' };
+    await submitCorrection('create', { id, version: 7 }, { changes });
+    await submitCorrection('update', { id, version: 3 }, { removeChanges: ['phone'] });
+    await submitCorrection('withdraw', { id, version: 3 });
+    const requests = fetch.mock.calls.map(({ arguments: [url, options] }) => [url, options.method, JSON.parse(options.body)]);
+    assert.deepEqual(requests, [
+        ['/person-corrections', 'POST', { personId: id, personVersion: 7, changes }],
+        ['/person-corrections/' + id, 'PATCH', { version: 3, removeChanges: ['phone'] }],
+        ['/person-corrections/' + id + '/withdraw', 'POST', { version: 3 }],
+    ]);
+});
+
+test('manager review requires sensitive grant and stale detail cannot be used', async t => {
+    const permissions = ['person:view', 'person_correction:view', 'person_correction:approve',
+        'person_correction:view_proposal', 'person_correction:create', 'person_correction:reject'];
+    const fetch = session(t, permissions);
+    assert.equal(allowed('create'), false);
+    assert.equal(allowed('approve'), false);
+    setPermissions(sessionSnapshot(), [...permissions, 'person_correction:review_sensitive']);
+    assert.equal(allowed('approve'), true);
+    const row = { id, personId: id, status: 'pending', version: 2 };
+    fetch.mock.mockImplementation(() => Response.json({ data: { ...row, version: 3, changes: { name: 'Updated' } } }));
+    await assert.rejects(readCorrection(row), { status: 409 });
+    await submitCorrection('reject', row, { reasonCode: 'OTHER' });
+    assert.deepEqual(JSON.parse(fetch.mock.calls[1].arguments[1].body), { version: 2, reasonCode: 'OTHER' });
 });

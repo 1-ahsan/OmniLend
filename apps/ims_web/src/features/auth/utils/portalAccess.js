@@ -54,6 +54,7 @@ export function canVisit(path) {
         case 'products': case 'products/:id': return hasPermission('product:view');
         case 'products/add': return hasPermission('product:create');
         case 'products/:id/edit': return all('product:view', 'product:update');
+        case 'person-corrections': return !!user.branchId && !!user.employeeId && all('person:view', 'person_correction:view');
         case 'persons': return hasAnyPermission(['person:search', 'person:lookup']);
         case 'persons/:id': return hasPermission('person:view');
         case 'vendors': case 'vendors/:id': return hasPermission('vendor:view');
@@ -78,7 +79,8 @@ export function canVisit(path) {
                 && (page.endsWith('/new') ? create('purchase_return') : !manager && hasPermission('purchase_return:update'));
         case 'stock-transfers': case 'stock-transfers/:id': return manager && hasPermission('stock_transfer:view');
         case 'stock-transfers/new': return manager && all('stock_transfer:create', 'inventory:view');
-        case 'approvals': return manager && Object.keys(reviews).some(key => canVisit(base + '/' + key));
+        case 'approvals': return manager && (canVisit(base + '/person-corrections')
+            || Object.keys(reviews).some(key => canVisit(base + '/' + key)));
         case 'purchase-approvals/:id':
             return manager && hasPermission('purchase:view')
                 && (canDecideRecord('purchase', 'approve') || canDecideRecord('purchase', 'reject'));
