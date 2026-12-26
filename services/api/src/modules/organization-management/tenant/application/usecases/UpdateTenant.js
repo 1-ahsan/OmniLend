@@ -1,45 +1,37 @@
-
-import { TenantValidator } from "../validators/TenantValidator.js";
+import { check } from "../../../../../shared/validation/references.js";
+import { tenantId, TenantValidator } from "../validators/TenantValidator.js";
 
 export default class UpdateTenant {
-    constructor(tenantRepository) {
+    constructor(tenantRepository, unitOfWork, tenantAudit) {
+        this.unitOfWork = unitOfWork;
+        this.tenantAudit = tenantAudit;
         this.tenantRepository = tenantRepository;
     }
 
-    async execute(id, data) {
+    async execute(id, data, actor) {
+        tenantId(id);
 
-        const tenant = await this.tenantRepository.findById(id);
+        return this.unitOfWork.execute(async client => {
+            const tenant = await this.tenantRepository.lockForMutation(id, client);
 
-        if (!tenant) {
-            throw new Error("Tenant not found");
-        }
+            check(tenant, 404, "Tenant not found");
 
-        // if trying to update email that is owned by someone else
-        if (data.email && data.email !== tenant.email) {
-            const existing = await this.tenantRepository.findByEmail(data.email);
-
-            if (existing) {
-                throw new Error("Email is already associated with another tenant");
+            const validation = TenantValidator.validateUpdateTenant(data, tenant);
+            check(validation.isValid, 400, JSON.stringify(validation.errors));
+            const profile = validation.value;
+            if (profile.email && profile.email !== tenant.email) {
+                check(!await this.tenantRepository.isEmailReserved(profile.email, client, id), 409,
+                    "Email is already associated with another tenant");
             }
-        }
-
-        // same as email
-        if (data.ownerCnic && data.ownerCnic !== tenant.ownerCnic) {
-            const existing = await this.tenantRepository.findByCnic(data.ownerCnic);
-
-            if (existing) {
-                throw new Error("CNIC is already associated with another tenant");
+            if (profile.ownerCnic && profile.ownerCnic !== tenant.ownerCnic) {
+                check(!await this.tenantRepository.isCnicReserved(profile.ownerCnic, client, id), 409,
+                    "CNIC is already associated with another tenant");
             }
-        }
 
-        const validation = TenantValidator.validateCreateTenant(data);
-        
-        
-                if (!validation.isValid) {
-                    throw new Error(JSON.stringify(validation.errors));
-                }
-
-        return await this.tenantRepository.update(id, data);
+            const updated = await this.tenantRepository.update(id, profile, client);
+            check(updated, 404, "Tenant not found");
+            await this.tenantAudit.record("tenant.updated", actor, tenant, updated, client);
+            return updated;
+        });
     }
 }
-

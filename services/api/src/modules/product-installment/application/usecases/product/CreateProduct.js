@@ -17,6 +17,7 @@ export default class CreateProduct {
         if (!tenantId || !userId) fail(403, "Tenant account required.");
         const product = new Product({ tenantId, ...productFields(productData, true) });
         const save = async transaction => {
+            await this.productRepository.lockEligibleTenant(tenantId, transaction);
             const created = await this.productRepository.create(product, transaction);
             await this.auditLogService.log({
                 tenantId, userId, action: "PRODUCT_CREATED",

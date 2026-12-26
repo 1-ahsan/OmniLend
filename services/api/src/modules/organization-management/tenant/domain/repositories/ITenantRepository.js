@@ -2,7 +2,7 @@
 export class ITenantRepository {
 
     // Create a new tenant
-    async create(tenant) {
+    async create(tenant, client) {
         throw new Error("Method 'create()' must be implemented");
     }
 
@@ -17,42 +17,54 @@ export class ITenantRepository {
     }
 
     // Update tenant information
-    async update(id, tenantData) {
+    async update(id, tenantData, client) {
         throw new Error("Method 'update()' must be implemented");
     }
 
-    // Delete a tenant
-    // async delete(id) {
-    //     throw new Error("Method 'delete()' must be implemented");
-    // }
-    async softDelete(id) {
-    throw new Error("Method 'softDelete()' must be implemented");
-}
+    async softDelete(id, client) {
+        throw new Error("Method 'softDelete()' must be implemented");
+    }
 
-    // Suspend an active tenant
-    async suspend(id) {
+    async isEmailReserved(email, client, excludeId = null) {
+        throw new Error("Method 'isEmailReserved()' must be implemented");
+    }
+
+    async isCnicReserved(cnic, client, excludeId = null) {
+        throw new Error("Method 'isCnicReserved()' must be implemented");
+    }
+
+    // Return the locked tenant entity for a mutation.
+    async lockForMutation(id, client) {
         throw new Error("Method 'suspend()' must be implemented");
     }
 
     // Activate a suspended tenant
-    async activate(id) {
+    async activate(id, client) {
         throw new Error("Method 'activate()' must be implemented");
     }
 
+    async findPaymentReplay(id, key, client) {
+        throw new Error("Method 'findPaymentReplay()' must be implemented");
+    }
+
+    async insertPayment(payment, client) {
+        throw new Error("Method 'insertPayment()' must be implemented");
+    }
+
     // Update tenant subscription payment and due date
-    async updatePayment(id, paymentData) {
+    async updatePayment(id, paymentData, client) {
         throw new Error("Method 'updatePayment()' must be implemented");
     }
 
-    async findByEmail(email) {
+    async findByEmail(email, client) {
         throw new Error("Method 'findByEmail()' must be implemented");
     }
 
-    async findByCnic(cnic) {
+    async findByCnic(cnic, client) {
         throw new Error("Method 'findByCnic()' must be implemented");
     }
 
-    async suspend(id, reason) {
+    async suspend(id, reason, client) {
         throw new Error("Method 'suspend()' must be implemented"); 
     }
     // Retrieve aggregated tenant dashboard overview

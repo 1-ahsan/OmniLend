@@ -1,20 +1,27 @@
+import { check } from "../../../../../shared/validation/references.js";
+import { tenantId } from "../validators/TenantValidator.js";
+
 export default class ActivateTenant {
-    constructor(tenantRepository) {
+    constructor(tenantRepository, unitOfWork, tenantAudit) {
+        this.unitOfWork = unitOfWork;
+        this.tenantAudit = tenantAudit;
         this.tenantRepository = tenantRepository;
     }
 
-    async execute(id) {
+    async execute(id, actor) {
+        tenantId(id);
 
-        const tenant = await this.tenantRepository.findById(id);
+        return this.unitOfWork.execute(async client => {
+            const tenant = await this.tenantRepository.lockForMutation(id, client);
 
-        if (!tenant) {
-            throw new Error("Tenant not found");
-        }
+            check(tenant, 404, "Tenant not found");
 
-        if (tenant.status !== "suspended") {
-            throw new Error("Only suspended tenants can be activated");
-        }
+            check(tenant.status === "suspended", 409, "Only suspended tenants can be activated");
 
-        return await this.tenantRepository.activate(id);
+            const updated = await this.tenantRepository.activate(id, client);
+            check(updated, 409, "Tenant changed during the operation");
+            await this.tenantAudit.record("tenant.activated", actor, tenant, updated, client);
+            return updated;
+        });
     }
 }

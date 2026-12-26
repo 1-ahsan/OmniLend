@@ -1,3 +1,4 @@
+import { check } from "../../../../../shared/validation/references.js";
 import Tenant from "../../domain/entiteis/Tenant.js";
 import {TenantValidator} from "../validators/TenantValidator.js";
 
@@ -5,11 +6,13 @@ export default class CreateTenant {
     constructor(
         tenantRepository,
         unitOfWork,
-        userService
+        userService,
+        tenantAudit
     ) {
         this.tenantRepository = tenantRepository;
         this.unitOfWork = unitOfWork;
         this.userService = userService;
+        this.tenantAudit = tenantAudit;
     }
 
     async execute(data, actor) {
@@ -19,39 +22,21 @@ export default class CreateTenant {
 
         // Validate input
         const validation = TenantValidator.validateCreateTenant(data);
+        check(validation.isValid, 400, JSON.stringify(validation.errors));
 
-
-        if (!validation.isValid) {
-            throw new Error(JSON.stringify(validation.errors));
-        }
-
-        // Check duplicate email
-        const existingEmail = await this.tenantRepository.findByEmail(data.email);
-
-        if (existingEmail) {
-            throw new Error("A tenant with this email already exists");
-        }
-
-        // Check duplicate CNIC
-        const existingCnic = await this.tenantRepository.findByCnic(data.ownerCnic);
-
-        if (existingCnic) {
-            throw new Error("A tenant with this CNIC already exists");
-        }
-
-        const tenant = new Tenant(data);
-
-        // return await this.tenantRepository.create(tenant);
-
-        // Start transaction
-        return await this.unitOfWork.execute(async (client) => {
+        return this.unitOfWork.execute(async client => {
+            const existingEmail = await this.tenantRepository.isEmailReserved(data.email, client);
+            check(!existingEmail, 409, "A tenant with this email already exists");
+            const existingCnic = await this.tenantRepository.isCnicReserved(data.ownerCnic, client);
+            check(!existingCnic, 409, "A tenant with this CNIC already exists");
 
             // Create tenant
             const tenant = await this.tenantRepository.create(
-                new Tenant(data),
+                new Tenant(validation.value),
                 client
             );
 
+            await this.tenantAudit.record("tenant.created", actor, null, tenant, client);
             const credentials = await this.userService.createUser({
                 tenantId: tenant.id, email: tenant.email, roleName: "OWNER"
             }, client, actor);

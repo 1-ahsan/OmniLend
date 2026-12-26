@@ -16,7 +16,7 @@ export class TenantController {
         this.createTenant = createTenant;
         this.getTenantById = getTenantById;
         this.getAllTenants = getAllTenants;
-        this.searchByEmail = searchByEmail;
+        this.searchByEmailUseCase = searchByEmail;
         this.updateTenant = updateTenant;
         this.deleteTenant = deleteTenant;
         this.suspendTenant = suspendTenant;
@@ -38,6 +38,10 @@ export class TenantController {
             });
 
         } catch (error) {
+            // Owner provisioning also reserves the login email independently of the tenant profile.
+            if (error.code === "23505" && error.constraint === "uq_users_email") {
+                return next(Object.assign(new Error("Email already reserved"), { statusCode: 409 }));
+            }
             next(error);
         }
     };
@@ -82,7 +86,7 @@ export class TenantController {
         try {
             const { email } = req.query;
 
-            const tenant = await this.searchByEmail.execute(email);
+            const tenant = await this.searchByEmailUseCase.execute(email);
 
             return res.status(200).json({
                 success: true,
@@ -101,7 +105,8 @@ export class TenantController {
         try {
             const tenant = await this.updateTenant.execute(
                 req.params.id,
-                req.body
+                req.body,
+                req.user
             );
 
             return res.status(200).json({
@@ -119,7 +124,7 @@ export class TenantController {
     // SOFT DELETE TENANT
     delete = async (req, res, next) => {
         try {
-            await this.deleteTenant.execute(req.params.id);
+            await this.deleteTenant.execute(req.params.id, req.user);
 
             return res.status(200).json({
                 success: true,
@@ -135,11 +140,12 @@ export class TenantController {
     // SUSPEND TENANT
     suspend = async (req, res, next) => {
         try {
-            const { reason } = req.body;
+            const reason = req.body?.reason;
 
             const tenant = await this.suspendTenant.execute(
                 req.params.id,
-                reason
+                reason,
+                req.user
             );
 
             return res.status(200).json({
@@ -158,7 +164,8 @@ export class TenantController {
     activate = async (req, res, next) => {
         try {
             const tenant = await this.activateTenant.execute(
-                req.params.id
+                req.params.id,
+                req.user
             );
 
             return res.status(200).json({
@@ -178,7 +185,9 @@ export class TenantController {
         try {
             const payment = await this.updatePayment.execute(
                 req.params.id,
-                req.body
+                req.body,
+                req.user,
+                req.get("Idempotency-Key")
             );
 
             return res.status(200).json({

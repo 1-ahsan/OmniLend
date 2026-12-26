@@ -4,7 +4,7 @@ export default class GetAllTenants{
     }
 
     async execute(){
-        const tenant = this.tenantRepository.findAll()
+        const tenant = await this.tenantRepository.findAll()
 
         if (!tenant) {
             throw new Error("Tenant not found");

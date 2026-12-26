@@ -18,6 +18,8 @@ import { createTenantRoutes } from "./presentation/routers/TenantRouter.js"
 
 import {PostgresUnitOfWork} from "../../../config/PostgresUnitOfWork.js"
 
+import TenantAudit from "./application/TenantAudit.js";
+import { auditLogService } from "../../../shared/audit-logging/index.js";
 import {userService} from "../../../system-foundations/users/index.js";
 
 import {TenantService} from "./TenantServices.js"
@@ -36,20 +38,23 @@ export async function lockTenantForUpdate(tenantId, client) {
 
 const postgresUnitOfWork = new PostgresUnitOfWork(pool);
 
+const tenantAudit = new TenantAudit(auditLogService);
+
 // Use case instances
 const createTenant = new CreateTenant(
     tenantRepository,
     postgresUnitOfWork,
-    userService
+    userService,
+    tenantAudit
 );
 const getTenantById = new SearchById(tenantRepository);
 const getAllTenants = new GetAllTenants(tenantRepository);
 const searchTenantByEmail = new SearchByEmail(tenantRepository);
-const updateTenant = new UpdateTenant(tenantRepository);
-const deleteTenant = new SoftDeleteTenant(tenantRepository);
-const suspendTenant = new SuspendTenant(tenantRepository);
-const activateTenant = new ActivateTenant(tenantRepository);
-const updatePayment = new UpdateTenantPayment(tenantRepository);
+const updateTenant = new UpdateTenant(tenantRepository, postgresUnitOfWork, tenantAudit);
+const deleteTenant = new SoftDeleteTenant(tenantRepository, postgresUnitOfWork, userService, tenantAudit);
+const suspendTenant = new SuspendTenant(tenantRepository, postgresUnitOfWork, tenantAudit);
+const activateTenant = new ActivateTenant(tenantRepository, postgresUnitOfWork, tenantAudit);
+const updatePayment = new UpdateTenantPayment(tenantRepository, postgresUnitOfWork, tenantAudit);
 const getTenantOverview = new GetTenantOverview(tenantRepository);
 
 // Controller instance
@@ -57,7 +62,7 @@ const tenantController = new TenantController({
     createTenant,
     getTenantById,
     getAllTenants,
-    searchTenantByEmail,
+    searchByEmail: searchTenantByEmail,
     updateTenant,
     deleteTenant,
     suspendTenant,

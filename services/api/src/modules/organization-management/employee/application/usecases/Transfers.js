@@ -76,7 +76,7 @@ export class ProcessTransfers extends TransferOperation {
     }
 
     async process(key,c) {
-        await this.policies.lockTenant(key.tenant_id,c);
+        if (!await this.policies.lockEligibleTenant(key.tenant_id,c)) return;
         const t=await this.transfers.claim(key,c);
         if (!t) return;
         const requester={tenantId:t.tenant_id,id:t.requested_by};

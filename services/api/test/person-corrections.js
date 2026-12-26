@@ -7,7 +7,7 @@ import { correctionConcurrency } from "./person-correction-concurrency.js";
 
 export async function correctionTests(t,fixture) {
     const {pool,row,migration,base,manager,peer,operator,owner,outsider,foreign,operators,first,input,uow} = fixture;
-    await runner({...migration,direction:"down",count:2,ignorePattern:"016_.*"});
+    await runner({...migration,direction:"down",count:2,ignorePattern:"(016|055|056)_.*"});
     await canonicalCustomerTests(t,fixture);
     const [author,other] = operators;
     const {personCorrectionService:service} = await import("../src/modules/identity/person/person.module.js");
@@ -39,7 +39,7 @@ export async function correctionTests(t,fixture) {
         await runner({...migration,direction:"down",count:5});
         const result = await row("SELECT to_regclass('person_correction_requests') AS corrections,to_regclass('sale_drafts') AS drafts");
         assert.deepEqual(result,{corrections:null,drafts:"sale_drafts"});
-        await runner({...migration,direction:"up",ignorePattern:"016_.*"});
+        await runner({...migration,direction:"up",ignorePattern:"(016|055|056)_.*"});
         assert.deepEqual(await person(),original);
     });
     await t.test("only operators submit, normalized changes are mandatory, permanent CNIC is immutable",async () => {

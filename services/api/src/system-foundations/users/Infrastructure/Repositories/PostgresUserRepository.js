@@ -243,6 +243,14 @@ export default class PostgresUserRepository extends IUserRepository {
         return result.rowCount;
     }
 
+    async invalidateTenantSessions(tenantId, client) {
+        const result = await client.query(`
+            UPDATE users SET token_version = token_version + 1, updated_at = clock_timestamp()
+            WHERE tenant_id = $1
+        `, [tenantId]);
+        return result.rowCount;
+    }
+
     async invalidateSessions(tenantId, employeeId, client) {
         await client.query(`
             UPDATE users SET token_version=token_version+1,updated_at=clock_timestamp()

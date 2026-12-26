@@ -1,122 +1,69 @@
+import { PACKAGE_CONFIG } from "../../../../../config/packageConfig.js";
+import { check } from "../../../../../shared/validation/references.js";
+import { date } from "../../../../../shared/validation/workforceInputs.js";
 
-export class TenantValidator {
+const required = ["businessName", "ownerName", "ownerPhone", "email", "ownerCnic",
+    "headOfficeAddress", "packageType"];
+const profile = [...required, "addonModules"];
+const text = value => typeof value === "string" && value.trim() && !value.includes("\0");
+const rules = {
+    businessName: value => text(value) && value.trim().length >= 2 && value.length <= 180,
+    ownerName: value => text(value) && value.trim().length >= 3 && value.length <= 150,
+    ownerPhone: value => text(value) && /^\+?[0-9]{10,15}$/.test(value),
+    email: value => text(value) && value.length <= 255 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
+    ownerCnic: value => text(value) && /^\d{5}-\d{7}-\d{1}$/.test(value),
+    headOfficeAddress: text,
+    packageType: value => text(value) && Object.hasOwn(PACKAGE_CONFIG, value.trim().toLowerCase()),
+    addonModules: value => Array.isArray(value) && value.every(text)
+};
 
-    static validateCreateTenant(data) {
-        const errors = {};
-
-        // Required fields
-        const requiredFields = [
-            "businessName",
-            "ownerName",
-            "ownerPhone",
-            "email",
-            "ownerCnic",
-            "headOfficeAddress",
-            "packageType",
-            "subscriptionDue"
-        ];
-
-        requiredFields.forEach((field) => {
-            if (
-                data[field] === undefined ||
-                data[field] === null ||
-                String(data[field]).trim() === ""
-            ) {
-                errors[field] = `${field} is required`;
-            }
-        });
-
-        // Business name
-        if (
-            data.businessName &&
-            data.businessName.trim().length < 2
-        ) {
-            errors.businessName =
-                "Business name must be at least 2 characters";
-        }
-
-        // Owner name
-        if (
-            data.ownerName &&
-            data.ownerName.trim().length < 3
-        ) {
-            errors.ownerName =
-                "Owner name must be at least 3 characters";
-        }
-
-        // Email validation
-        if (
-            data.email &&
-            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)
-        ) {
-            errors.email = "Invalid email address";
-        }
-
-        // Phone number validation
-        if (
-            data.ownerPhone &&
-            !/^\+?[0-9]{10,15}$/.test(data.ownerPhone)
-        ) {
-            errors.ownerPhone = "Invalid phone number";
-        }
-
-        // Pakistani CNIC validation (XXXXX-XXXXXXX-X)
-        if (
-            data.ownerCnic &&
-            !/^\d{5}-\d{7}-\d{1}$/.test(data.ownerCnic)
-        ) {
-            errors.ownerCnic =
-                "CNIC must follow XXXXX-XXXXXXX-X format";
-        }
-
-        // Package type
-        if (
-            data.packageType &&
-            !["BASIC", "STANDARD", "PREMIUM"].includes(
-                data.packageType.toUpperCase()
-            )
-        ) {
-            errors.packageType = "Invalid package type";
-        }
-
-        // Status
-        if (
-            data.status &&
-            !["active", "suspended", "inactive"].includes(
-                data.status.toLowerCase()
-            )
-        ) {
-            errors.status = "Invalid tenant status";
-        }
-
-        // Subscription due date
-        if (
-            data.subscriptionDue &&
-            isNaN(Date.parse(data.subscriptionDue))
-        ) {
-            errors.subscriptionDue =
-                "Invalid subscription due date";
-        }
-
-        // Addon modules
-        if (
-            data.addonModules !== undefined &&
-            (
-                !Array.isArray(data.addonModules) ||
-                !data.addonModules.every(
-                    (module) => typeof module === "string" &&
-                    module.trim().length > 0
-                )
-            )
-        ) {
-            errors.addonModules =
-                "Addon modules must be an array of valid strings";
-        }
-
-        return {
-            isValid: Object.keys(errors).length === 0,
-            errors
-        };
-    }
+export function tenantId(id) {
+    check(typeof id === "string" && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id),
+        400, "Invalid tenant ID");
 }
 
+function validate(data, create) {
+    check(data && typeof data === "object" && !Array.isArray(data), 400, "Expected a tenant object");
+    const errors = Object.create(null);
+    const value = {};
+    for (const key of Object.keys(data)) {
+        if (profile.includes(key)) {
+            if (rules[key](data[key])) value[key] = data[key];
+            else errors[key] = "Invalid " + key;
+        } else if (create && key === "status") {
+            if (!text(data.status) || data.status.trim().toLowerCase() !== "active")
+                errors.status = "New tenants must be active";
+        } else if (key !== "subscriptionDue") {
+            errors[key] = "Unsupported tenant field: " + key;
+        }
+    }
+    if (value.packageType) value.packageType = value.packageType.trim().toUpperCase();
+    if (create) {
+        for (const key of required) {
+            if (!Object.hasOwn(data, key)) errors[key] = key + " is required";
+        }
+        value.status = "active";
+        value.subscriptionDue = date(data.subscriptionDue);
+    } else {
+        check(Object.keys(data).some(key => profile.includes(key)), 400, "Expected profile fields");
+    }
+    return { isValid: !Object.keys(errors).length, errors, value };
+}
+
+export class TenantValidator {
+    static validateCreateTenant(data) {
+        return validate(data, true);
+    }
+
+    static validateUpdateTenant(data, tenant) {
+        const result = validate(data, false);
+        // The admin edit form echoes the date from the serialized GET response.
+        if (Object.hasOwn(data, "subscriptionDue")) {
+            const due = tenant.subscriptionDue;
+            const current = due instanceof Date ? due.toISOString() : due;
+            check(data.subscriptionDue === (current?.slice(0, 10) ?? ""),
+                400, "Use the payment endpoint to change subscriptionDue");
+        }
+        return result;
+    }
+}

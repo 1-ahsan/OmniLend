@@ -32,9 +32,9 @@ test("person and customer foundation", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "(016|053|054)_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|053|054|055|056)_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054|055|056)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -82,27 +82,27 @@ test("person and customer foundation", async t => {
     const closureManager = await branchManager(tenant,closureBranch);
     const peer = await branchManager(tenant,third);
     const foreign = await branchManager(other,foreignBranch);
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|043|044|045|046|047|048|049|050|051|052|053|054)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|043|044|045|046|047|048|049|050|051|052|053|054|055|056)_.*" });
     const row = async (sql, args = []) => (await pool.query(sql, args)).rows[0];
     const original = await row("INSERT INTO customers(tenant_id,name) VALUES ($1,'Legacy') RETURNING *",[tenant]);
     const sale = await row(`INSERT INTO sales(tenant_id,customer_id,branch_id,operator_id)
         VALUES ($1,$2,$3,$4) RETURNING *`,[tenant,original.id,second,legacy.operator]);
     await t.test("ordinary and customer searches still work at migration 044",async () => {
-        await runner({...migration,direction:"up",ignorePattern:"(016|045|046|047|048|049|050|051|052|053|054)_.*"});
+        await runner({...migration,direction:"up",ignorePattern:"(016|045|046|047|048|049|050|051|052|053|054|055|056)_.*"});
         const {personService} = await import("../src/modules/identity/person/person.module.js");
         assert.deepEqual((await personService.search(owner,{})).data,[]);
         assert.deepEqual((await personService.search(owner,{relationship:"customer"})).data,[]);
         await assert.rejects(personService.search(owner,{relationship:"guarantor"}),{statusCode:403});
     });
     await t.test("migration rollback and replay preserve incomplete customers and sales",async () => {
-        const historical = {...migration,direction:"up",ignorePattern:"(016|050|051|052|053|054)_.*"};
+        const historical = {...migration,direction:"up",ignorePattern:"(016|050|051|052|053|054|055|056)_.*"};
         await runner(historical);
         assert.equal((await row("SELECT * FROM customers")).person_id,null);
         await runner({...migration,direction:"down",count:7});
         assert.deepEqual(await row("SELECT * FROM customers"),original);
         await runner(historical);
         assert.deepEqual(await row("SELECT * FROM sales"),sale);
-        await runner({...migration,direction:"up",ignorePattern:"(016|052|053|054)_.*"});
+        await runner({...migration,direction:"up",ignorePattern:"(016|052|053|054|055|056)_.*"});
         await assert.rejects(runner({...migration,direction:"up"}),/Customer reconciliation required/);
         assert.deepEqual(await row("SELECT * FROM sales"),sale);
         assert.equal((await row("SELECT name FROM customers")).name,original.name);

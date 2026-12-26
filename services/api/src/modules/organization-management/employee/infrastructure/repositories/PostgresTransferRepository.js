@@ -20,8 +20,11 @@ export default class PostgresTransferRepository {
     }
 
     async due() {
-        return (await this.pool.query(`SELECT id,tenant_id FROM employee_transfers
-            WHERE status='pending' AND effective_at<=statement_timestamp() ORDER BY effective_at,id`)).rows;
+        return (await this.pool.query(`SELECT x.id,x.tenant_id FROM employee_transfers x
+            JOIN tenants t ON t.id=x.tenant_id
+            WHERE x.status='pending' AND x.effective_at<=statement_timestamp()
+              AND t.status IN ('active','trial') AND t.deleted_at IS NULL
+            ORDER BY x.effective_at,x.id`)).rows;
     }
 
     async claim(key,c) {
