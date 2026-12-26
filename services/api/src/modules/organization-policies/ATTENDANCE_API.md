@@ -1,5 +1,7 @@
 # Attendance defaults and holidays
 
+[Policy index](../../../../../docs/organization-policies/README.md) · [Route reference](../../../../../docs/organization-policies/api/attendance-policies.md) · [Holidays](../../../../../docs/organization-policies/api/holidays.md)
+
 Use JSON and an authenticated Bearer token under `/api/organization-policies`. The session supplies tenant and actor. Owners, managers and data operators with the appropriate view permission can read operational data. Writes require an owner and the matching manage permission. Success responses contain success and data. POST returns 201 and other successful requests return 200.
 
 ## Attendance
@@ -55,7 +57,7 @@ Example POST or PUT
 }
 ```
 
-Use same-day HH:MM hours, unique ISO weekdays (Monday 1 through Sunday 7), and nonnegative integer grace minutes that end before closing. Use a supported IANA timezone or UTC. New configurations default to Asia/Karachi. Avoid backdating or overlapping versions. Updates must begin after today in both the current and incoming zones.
+Use same-day HH:MM hours, unique ISO weekdays (Monday 1 through Sunday 7), and nonnegative integer grace minutes that end before closing. Use a supported IANA timezone or UTC. New configurations default to Asia/Karachi. Creation compares the start with today in the incoming zone. Updates must begin after the current business date, the incoming local date and the previous start. Overlaps are refused.
 
 ## Reset
 

@@ -1,10 +1,12 @@
 # Organization policy integration
 
-Use Bearer authentication and JSON under `/api/organization-policies`. The session supplies
-tenant and actor. Append `:view` to each permission prefix for reads and `:manage` for
-writes. Writes require an owner. Managers read within their authorized scope, including
-only their own active branch for capacity. Authorized operators can read attendance
-and holidays. Only owners can request history or explicit evaluation dates.
+[Policy index](../../../../../docs/organization-policies/README.md)
+
+Use Bearer authentication and JSON under `/api/organization-policies`. The session supplies tenant and actor. See the [role matrix](../../../../../docs/organization-policies/technical/authorization-rbac.md) for all seven families.
+
+[Designations](../../../../../docs/organization-policies/api/designations.md) use separate action grants. Assigned managers may maintain custom titles in their own active branch. Owners may maintain custom titles throughout the organization. System titles are protected.
+
+The four versioned families below use `:view` for reads and `:manage` for owner writes. Managers read within their authorized scope, including only their own active branch for capacity. Authorized operators can read attendance and holidays. Only owners can request history or explicit evaluation dates.
 
 | Resource and full contract | Permission prefix | GET /effective scope | Resolution and system result |
 |---|---|---|---|
@@ -13,7 +15,7 @@ and holidays. Only owners can request history or explicit evaluation dates.
 | [attendance-policies](ATTENDANCE_API.md) | attendance-policy | tenant | tenant → system, Asia/Karachi, schedule_enforced false, null hours, weekdays and grace |
 | [bonus-policies](BONUS_API.md) | bonus-policy | required designationId | all matching designation versions or system with policies [] |
 
-## Endpoints relative to each resource
+## Routes for the four versioned families
 
 Success uses `{"success":true,"data":...}`. POST returns 201, other successes 200.
 
@@ -24,8 +26,8 @@ Success uses `{"success":true,"data":...}`. POST returns 201, other successes 20
   `{source,configured,policies}`. Omit at for now. Supply at=YYYY-MM-DD for a tenant
   date. Salary and capacity also accept ISO timestamps with offset. Ranges include
   the start and exclude the end. Null effective_to means open-ended.
-- GET /applicable/:designationId returns a direct salary object or bonus array.
-  GET /applicable/:branchId returns a direct manager limit. Attendance GET /current
+- GET /applicable/:scope uses a designation UUID for salary or a branch UUID for capacity and returns the resolved policy directly.
+  GET /applicable/:designationId returns a bonus array. Attendance GET /current
   returns the direct schedule. These reads remain available.
 - POST / creates a configuration. PUT /:id publishes a successor in the same scope.
   Both return a stored version. Use version UUIDs for writes. Example POST bodies follow.
@@ -67,7 +69,7 @@ Success uses `{"success":true,"data":...}`. POST returns 201, other successes 20
   and effective data after writes. Repeated unchanged resets create no events.
 - Display the error message. Handle 400 invalid input, 401 authentication, 403
   forbidden, 404 missing or hidden resource, 409 overlap, unsafe dates or capacity
-  conflict, 422 salary violation and 500 unexpected failure. Never substitute system
+  conflict, 422 salary violation in the consuming employee operation and 500 unexpected failure. Never substitute system
   values on request failure. A capacity conflict requires explicit staffing or policy action.
 
 ## Participation limits

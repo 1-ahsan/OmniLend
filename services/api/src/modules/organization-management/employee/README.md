@@ -1,6 +1,6 @@
 # Employee operations
 
-Apply migrations 026 and 027 through the normal database deployment before starting this API version. Authentication checks pending transfers. Deploy the API and worker together and stop both before rolling back the migrations. Rolling back removes the new history and transfer tables.
+Use the [current migration baseline through 056](../../../../../../docs/organization-management/technical/database-design.md#deployment-checklist). Employee salary history uses policy source from 028. See the [employee contract](../../../../../../docs/organization-management/api/employees.md) and [transfer guide](../../../../../../docs/organization-management/technical/employee-transfers.md). Authentication checks pending transfers. Deploy the API and worker together and stop both before rolling back the migrations. Rolling back removes the new history and transfer tables.
 
 ## Transfer worker
 
@@ -16,7 +16,7 @@ The effective time is midnight at the start of the next calendar date in the ten
 
 ## API
 
-Use authenticated requests under /api/employees. The caller's session supplies tenant and actor. Replace placeholders with tenant UUIDs. Send decimal amounts as strings. Successful responses use `{"success":true,"data":...}`. Creation and scheduling return HTTP 201. Login provisioning, restoration on rehire and password reset return temporary credentials once. Do not log or cache these responses.
+Use authenticated requests under /api/employees. The caller's session supplies tenant and actor. Replace placeholders with the indicated resource IDs within the authenticated tenant. Send decimal amounts as strings. Successful responses contain `success: true` and `data`. Creation and scheduling return HTTP 201. Login provisioning, restoration on rehire and password reset return temporary credentials once. Do not log or cache these responses.
 
 | Method | Path | Example body or query |
 | --- | --- | --- |

@@ -1,0 +1,100 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="organization-management-overview-1" name="ERD OM-01    /    Organization Management overview">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1510" pageHeight="1082" background="#ffffff" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" vertex="1" value="ERD OM-01    /    Organization Management overview" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=24;text;strokeColor=none;fontStyle=1;">
+          <mxGeometry x="20" y="10" width="1470" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" parent="1" vertex="1" value="Selected columns and links through 056    •    ? nullable    •    FK* includes tenant_id    •    UQ* expression index    •    Circle = zero, bar = one, fork = many" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;text;strokeColor=none;">
+          <mxGeometry x="10" y="56" width="1490" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="2" parent="1" vertex="1" value="PK id • FK tenant_id • FK actor_user_id&#10;amount numeric(12,2) • payment_date&#10;previous_due_date? • new_due_date&#10;created_at • idempotency_key?&#10;request_hash? • response_data?&#10;UQ (tenant_id, idempotency_key)" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;spacingTop=38;align=left;spacingLeft=14;">
+          <mxGeometry x="30" y="114" width="370" height="216" as="geometry" />
+        </mxCell>
+        <mxCell id="h2" parent="1" vertex="1" value="subscription_payments" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="30" y="114" width="370" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" value="PK id&#10;business_name • owner_name&#10;UQ* email? • owner_cnic?&#10;status • package_type? • addon_modules&#10;subscription_due? • deleted_at?&#10;suspended_at? • suspension_reason?" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;spacingTop=38;align=left;spacingLeft=14;">
+          <mxGeometry x="570" y="114" width="370" height="216" as="geometry" />
+        </mxCell>
+        <mxCell id="h3" parent="1" vertex="1" value="tenants" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="570" y="114" width="370" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" value="PK id • FK tenant_id&#10;branch_name • code • status&#10;opening_date? • deleted_at?&#10;UQ (tenant_id, id)&#10;UQ (tenant_id, code)" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;spacingTop=38;align=left;spacingLeft=14;">
+          <mxGeometry x="1110" y="114" width="370" height="216" as="geometry" />
+        </mxCell>
+        <mxCell id="h4" parent="1" vertex="1" value="branches" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="1110" y="114" width="370" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" value="PK id • FK role_id? • tenant_id?&#10;FK* employee_id? • account_type&#10;UQ* email • status • token_version&#10;must_change_password • deleted_at?&#10;temporary_password_expires_at?&#10;UQ (tenant_id, id)" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;spacingTop=38;align=left;spacingLeft=14;">
+          <mxGeometry x="30" y="436" width="370" height="216" as="geometry" />
+        </mxCell>
+        <mxCell id="h5" parent="1" vertex="1" value="users" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="30" y="436" width="370" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" value="PK id • FK tenant_id • FK* branch_id?&#10;FK* created_by? • name • system_code?&#10;is_system • is_active • is_login_eligible&#10;UQ (tenant_id, id)&#10;UQ (tenant_id, system_code?)" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;spacingTop=38;align=left;spacingLeft=14;">
+          <mxGeometry x="570" y="436" width="370" height="216" as="geometry" />
+        </mxCell>
+        <mxCell id="h6" parent="1" vertex="1" value="employee_designations" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="570" y="436" width="370" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" value="PK id • tenant_id • FK* branch_id?&#10;FK* designation_id? • role&#10;employment_status • salary • bonus&#10;FK* terminated_by? • terminated_at?&#10;UQ (tenant_id, id)&#10;UQ (tenant_id, cnic?)" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;spacingTop=38;align=left;spacingLeft=14;">
+          <mxGeometry x="1110" y="436" width="370" height="216" as="geometry" />
+        </mxCell>
+        <mxCell id="h7" parent="1" vertex="1" value="employees" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="1110" y="436" width="370" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" value="PK id • UQ name&#10;description? • created_at?" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;spacingTop=38;align=left;spacingLeft=14;">
+          <mxGeometry x="30" y="758" width="370" height="216" as="geometry" />
+        </mxCell>
+        <mxCell id="h8" parent="1" vertex="1" value="roles" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="30" y="758" width="370" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" value="PK id • FK tenant_id • FK* designation_id?&#10;min_salary • max_salary? • FK* created_by&#10;effective_from • effective_to?&#10;UQ (tenant_id, id)" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;spacingTop=38;align=left;spacingLeft=14;">
+          <mxGeometry x="570" y="758" width="370" height="216" as="geometry" />
+        </mxCell>
+        <mxCell id="h9" parent="1" vertex="1" value="salary_policies" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="570" y="758" width="370" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" vertex="1" value="PK id • tenant_id • FK* employee_id&#10;FK* source_branch_id • FK* destination_branch_id&#10;FK* source_designation_id&#10;FK* destination_designation_id&#10;FK* requested_by • FK* cancelled_by?&#10;effective_at • status • failure_reason?" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;spacingTop=38;align=left;spacingLeft=14;">
+          <mxGeometry x="1110" y="758" width="370" height="216" as="geometry" />
+        </mxCell>
+        <mxCell id="h10" parent="1" vertex="1" value="employee_transfers" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=18;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="1110" y="758" width="370" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="f0" parent="1" edge="1" value="tenant" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=14;endSize=14;exitX=0;exitY=0.57;entryX=1;entryY=0.57;exitPerimeter=0;entryPerimeter=0;" source="3" target="2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f1" parent="1" edge="1" value="actor" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=14;endSize=14;exitX=0.57;exitY=0;entryX=0.57;entryY=1;exitPerimeter=0;entryPerimeter=0;" source="5" target="2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f2" parent="1" edge="1" value="tenant" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=14;endSize=14;exitX=1;exitY=0.57;entryX=0;entryY=0.57;exitPerimeter=0;entryPerimeter=0;" source="3" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f3" parent="1" edge="1" value="tenant" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=14;endSize=14;exitX=0.57;exitY=1;entryX=0.57;entryY=0;exitPerimeter=0;entryPerimeter=0;" source="3" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f4" parent="1" edge="1" value="assignment" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startSize=14;endSize=14;exitX=0.57;exitY=1;entryX=0.57;entryY=0;exitPerimeter=0;entryPerimeter=0;" source="4" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f5" parent="1" edge="1" value="designation" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startSize=14;endSize=14;exitX=1;exitY=0.57;entryX=0;entryY=0.57;exitPerimeter=0;entryPerimeter=0;" source="6" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f6" parent="1" edge="1" value="role" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startSize=14;endSize=14;exitX=0.57;exitY=0;entryX=0.57;entryY=1;exitPerimeter=0;entryPerimeter=0;" source="8" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f7" parent="1" edge="1" value="scope" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startSize=14;endSize=14;exitX=0.57;exitY=1;entryX=0.57;entryY=0;exitPerimeter=0;entryPerimeter=0;" source="6" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f8" parent="1" edge="1" value="employee" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=14;endSize=14;exitX=0.57;exitY=1;entryX=0.57;entryY=0;exitPerimeter=0;entryPerimeter=0;" source="7" target="10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="note" parent="1" vertex="1" value="Selected foreign keys only. The employee login and historical links are expanded in OM-03 and OM-04. Manager is an employee role." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=15;fillColor=#F5F5F5;">
+          <mxGeometry x="30" y="1005" width="1450" height="55" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

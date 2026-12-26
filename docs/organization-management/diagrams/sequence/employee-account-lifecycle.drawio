@@ -1,0 +1,139 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="employee-account-lifecycle-1" name="SEQ OM-04    /    Employment and linked account changes">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1750" pageHeight="1297" background="#ffffff" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" vertex="1" value="SEQ OM-04    /    Employment and linked account changes" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=24;text;strokeColor=none;fontStyle=1;">
+          <mxGeometry x="20" y="10" width="1710" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="actor0" parent="1" vertex="1" value="Authorized caller" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="31" y="70" width="288" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="life0" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;shape=line;direction=south;dashed=1;strokeWidth=1.3;">
+          <mxGeometry x="174" y="118" width="2" height="1075" as="geometry" />
+        </mxCell>
+        <mxCell id="actor1" parent="1" vertex="1" value="Employee API" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="381" y="70" width="288" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="life1" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;shape=line;direction=south;dashed=1;strokeWidth=1.3;">
+          <mxGeometry x="524" y="118" width="2" height="1075" as="geometry" />
+        </mxCell>
+        <mxCell id="actor2" parent="1" vertex="1" value="Employee operation" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="731" y="70" width="288" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="life2" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;shape=line;direction=south;dashed=1;strokeWidth=1.3;">
+          <mxGeometry x="874" y="118" width="2" height="1075" as="geometry" />
+        </mxCell>
+        <mxCell id="actor3" parent="1" vertex="1" value="Account lifecycle" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="1081" y="70" width="288" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="life3" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;shape=line;direction=south;dashed=1;strokeWidth=1.3;">
+          <mxGeometry x="1224" y="118" width="2" height="1075" as="geometry" />
+        </mxCell>
+        <mxCell id="actor4" parent="1" vertex="1" value="PostgreSQL + audit" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="1431" y="70" width="288" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="life4" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;shape=line;direction=south;dashed=1;strokeWidth=1.3;">
+          <mxGeometry x="1574" y="118" width="2" height="1075" as="geometry" />
+        </mxCell>
+        <mxCell id="msg1" parent="1" edge="1" value="1. PATCH employee action" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="175" y="166" as="sourcePoint" />
+            <mxPoint x="525" y="166" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg2" parent="1" edge="1" value="2. Check grant and validate body" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="525" y="227" as="sourcePoint" />
+            <mxPoint x="875" y="227" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg3" parent="1" edge="1" value="3. BEGIN • lock tenant, recheck actor and lock employee" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="288" as="sourcePoint" />
+            <mxPoint x="1575" y="288" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="group3" parent="1" vertex="1" value="Employment transitions • reset skips these writes" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fillColor=#F2F2F2;fontStyle=1;">
+          <mxGeometry x="32" y="317" width="1686" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="msg4" parent="1" edge="1" value="4. Validate transition and applicable policy checks" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="410" as="sourcePoint" />
+            <mxPoint x="1575" y="410" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg5" parent="1" edge="1" value="5. Termination only • cancel pending transfer and audit if present" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="471" as="sourcePoint" />
+            <mxPoint x="1575" y="471" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg6" parent="1" edge="1" value="6. Write employment and status history" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="532" as="sourcePoint" />
+            <mxPoint x="1575" y="532" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="group7" parent="1" vertex="1" value="Login roles • ordinary non-login employment skips account work" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fillColor=#F2F2F2;fontStyle=1;">
+          <mxGeometry x="32" y="561" width="1686" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="msg7" parent="1" edge="1" value="7. Pass actor, employee and client" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="654" as="sourcePoint" />
+            <mxPoint x="1225" y="654" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg8" parent="1" edge="1" value="8. Recheck role grant and lock target" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1225" y="715" as="sourcePoint" />
+            <mxPoint x="1575" y="715" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg9" parent="1" edge="1" value="9. Apply eligible account action" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1225" y="776" as="sourcePoint" />
+            <mxPoint x="1575" y="776" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg10" parent="1" edge="1" value="10. Audit changes and notify if needed" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1225" y="837" as="sourcePoint" />
+            <mxPoint x="1575" y="837" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg11" parent="1" edge="1" value="11. Any newly issued credentials" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1225" y="898" as="sourcePoint" />
+            <mxPoint x="875" y="898" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="group13" parent="1" vertex="1" value="Commit • no employee profile event for password reset" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fillColor=#F2F2F2;fontStyle=1;">
+          <mxGeometry x="32" y="927" width="1686" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="msg12" parent="1" edge="1" value="12. Record employment event and notifications if applicable" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="1020" as="sourcePoint" />
+            <mxPoint x="1575" y="1020" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg13" parent="1" edge="1" value="13. COMMIT • version triggers protect prior sessions" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="1081" as="sourcePoint" />
+            <mxPoint x="1575" y="1081" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg14" parent="1" edge="1" value="14. 200 • no-store" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="1142" as="sourcePoint" />
+            <mxPoint x="175" y="1142" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="note" parent="1" vertex="1" value="Reset requires active employment and login. Reactivation with a missing login invokes provisioning. Failure rolls back status, account, history and events." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=15;fillColor=#F5F5F5;">
+          <mxGeometry x="32" y="1212" width="1686" height="57" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
