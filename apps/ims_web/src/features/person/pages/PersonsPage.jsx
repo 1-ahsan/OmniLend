@@ -20,7 +20,7 @@ function Results({ input, lookup, change }) {
     const page = input.page;
     return <>
         {loading ? <p role="status">Loading persons…</p> : error ? <p role="alert" className="text-red-700">{error}</p>
-            : !data.length ? <p role="status">{lookup ? 'No registered person found.' : 'No persons found on this page.'}</p>
+            : !data.length ? <p role="status">{lookup ? 'No registered person found.' : 'No results on this page.'}</p>
                 : <div className="overflow-x-auto rounded-md border border-gray-200 bg-white">
                     <table className="w-full text-left">
                         <thead className="bg-gray-50 text-gray-600"><tr>
@@ -45,14 +45,14 @@ function Results({ input, lookup, change }) {
     </>;
 }
 
-function Directory() {
-    const [saved, change] = useDirectoryState('persons', { name: '', page: 1, relationship: '' });
+function Directory({ relationship, title }) {
+    const [saved, change] = useDirectoryState('persons', { name: '', page: 1, relationship });
     const filters = saved.relationship && !hasPermission(saved.relationship + ':view')
         ? { name: saved.name, page: 1, relationship: '' } : saved;
     const [lookup, setLookup] = useState(hasPermission('person:search') ? null : {});
     return <div className="space-y-5 text-sm">
-        <h1 className="text-xl font-semibold text-gray-800">Persons</h1>
-        <PersonSearch filters={filters} onSearch={change} lookup={!!lookup} onLookup={value => {
+        <h1 className="text-xl font-semibold text-gray-800">{title}</h1>
+        <PersonSearch relationship={relationship} filters={filters} onSearch={change} lookup={!!lookup} onLookup={value => {
             if (value === null) setLookup(null);
             else if (value === undefined) setLookup({});
             else setLookup({ response: lookupPerson(value).then(person => ({ person }), error => ({ error })) });
@@ -62,7 +62,10 @@ function Directory() {
     </div>;
 }
 
-export default function PersonsPage() {
+export default function PersonsPage({ relationship = '' }) {
+    const title = { customer: 'Customers', guarantor: 'Guarantors' }[relationship] || 'Persons';
     const access = ['person:search', 'person:lookup', 'customer:view', 'guarantor:view'].map(hasPermission);
-    return <AppLayout title="Persons"><Directory key={[sessionRevision(), ...access].join('-')} /></AppLayout>;
+    return <AppLayout title={title}>
+        <Directory title={title} relationship={relationship} key={[sessionRevision(), relationship, ...access].join('-')} />
+    </AppLayout>;
 }

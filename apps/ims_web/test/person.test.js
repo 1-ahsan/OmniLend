@@ -16,6 +16,8 @@ const { searchPersons, lookupPerson, getPerson, getRelationships, canReveal, rev
     await import('../src/features/person/services/personService.js');
 const { submitCorrection, readCorrection } = await import('../src/features/person/services/correctionService.js');
 const { allowed, proposal } = await import('../src/features/person/utils/correction.js');
+const { getCustomer } = await import('../src/features/customer/services/customerService.js');
+const { getParticipations } = await import('../src/features/person/services/personService.js');
 hooks.deregister();
 
 const id = '11111111-2222-3333-4444-555555555555';
@@ -182,4 +184,59 @@ test('manager review requires sensitive grant and stale detail cannot be used', 
     await assert.rejects(readCorrection(row), { status: 409 });
     await submitCorrection('reject', row, { reasonCode: 'OTHER' });
     assert.deepEqual(JSON.parse(fetch.mock.calls[1].arguments[1].body), { version: 2, reasonCode: 'OTHER' });
+});
+
+const customerId = '22222222-3333-4444-5555-666666666666';
+const relationshipAccess = ['person:view', 'person:view_relationships', 'customer:view', 'guarantor:view', 'guarantor:history'];
+
+test('customer discovery and profile access have independent gates and IDs', async t => {
+    const fetch = session(t, ['person:search', 'customer:view'], false);
+    assert.equal(canVisit('/data-operator/customers'), true);
+    assert.equal(canVisit('/data-operator/guarantors'), false);
+    await assert.rejects(getCustomer(customerId));
+    setPermissions(sessionSnapshot(), ['person:view', 'customer:view']);
+    assert.equal(canVisit('/data-operator/customers'), false);
+    assert.equal(canVisit('/data-operator/customers/:id'), true);
+    await assert.rejects(getCustomer(customerId + '?sensitive=true'));
+    fetch.mock.mockImplementation(() => Response.json({ data: { id: customerId, establishedAt: '2026-01-01',
+        person: { id, name: 'Example', phone: '***1234' } } }));
+    assert.equal((await getCustomer(customerId)).person.id, id);
+    assert.equal(fetch.mock.calls[0].arguments[0], '/customers/' + customerId);
+});
+
+test('guarantor discovery uses filtered Persons and operator history is denied', async t => {
+    const fetch = session(t, [...relationshipAccess, 'person:search'], false);
+    assert.equal(returnPath('/data-operator/guarantors'), '/data-operator/guarantors');
+    fetch.mock.mockImplementation(() => Response.json({ data: [], page: 1, limit: 20 }));
+    await searchPersons({ name: '', page: 1, relationship: 'guarantor' });
+    assert.equal(fetch.mock.calls[0].arguments[0], '/persons?page=1&limit=20&relationship=guarantor');
+    await assert.rejects(getParticipations(id));
+    assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('relationship summaries distinguish hidden, absent and linked guarantors', async t => {
+    const fetch = session(t, relationshipAccess);
+    let data = { personId: id, customer: null };
+    fetch.mock.mockImplementation(() => Response.json({ data }));
+    assert.equal(Object.hasOwn(await getRelationships(id), 'guarantor'), false);
+    data.guarantor = null;
+    assert.equal((await getRelationships(id)).guarantor, null);
+    data.guarantor = { id: customerId, establishedAt: '2026-01-01', participations: [] };
+    assert.equal(Object.hasOwn((await getRelationships(id)).guarantor, 'participations'), false);
+    assert.deepEqual(await getParticipations(id), []);
+    delete data.guarantor.participations;
+    await assert.rejects(getParticipations(id));
+});
+
+test('manager participation history fails closed on foreign branches and permission loss', async t => {
+    const fetch = session(t, relationshipAccess);
+    const entry = { saleId: customerId, branchId: 'a', approvedAt: '2026-01-01' };
+    fetch.mock.mockImplementation(() => Response.json({ data: { personId: id, guarantor: { participations: [entry] } } }));
+    assert.deepEqual(await getParticipations(id), [{ saleId: customerId, approvedAt: entry.approvedAt }]);
+    entry.branchId = 'b';
+    await assert.rejects(getParticipations(id));
+    entry.branchId = 'a';
+    const pending = getParticipations(id);
+    setPermissions(sessionSnapshot(), relationshipAccess.filter(code => code !== 'guarantor:history'));
+    await assert.rejects(pending);
 });

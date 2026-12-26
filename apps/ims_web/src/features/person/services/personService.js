@@ -55,11 +55,38 @@ export function canReadRelationships() {
     return hasAllPermissions(['person:view', 'person:view_relationships', 'customer:view']);
 }
 
-export async function getRelationships(id) {
+async function readRelationships(id) {
     requireAccess(canReadRelationships());
     const { data } = await apiRequest(path(id) + '/relationships');
     if (data?.personId !== id.toLowerCase()) throw new Error('Invalid relationship response.');
     return data;
+}
+
+export async function getRelationships(id) {
+    const { personId, customer, guarantor } = await readRelationships(id);
+    const result = { personId, customer };
+    if (hasPermission('guarantor:view') && guarantor !== undefined) {
+        result.guarantor = guarantor && { id: guarantor.id, establishedAt: guarantor.establishedAt };
+    }
+    return result;
+}
+
+export function canReadHistory() {
+    const user = getSession()?.user;
+    return user?.accountType === 'tenant_manager' && !!user.branchId && canReadRelationships()
+        && hasAllPermissions(['guarantor:view', 'guarantor:history']);
+}
+
+export async function getParticipations(id) {
+    requireAccess(canReadHistory());
+    const { guarantor } = await readRelationships(id);
+    requireAccess(canReadHistory());
+    const rows = guarantor?.participations;
+    if (!Array.isArray(rows) || rows.some(row => row.branchId !== getSession().user.branchId
+        || !validReference(row.saleId) || !Number.isFinite(Date.parse(row.approvedAt)))) {
+        throw new Error('Branch participation history unavailable.');
+    }
+    return rows.map(({ saleId, approvedAt }) => ({ saleId, approvedAt }));
 }
 
 export function canReveal() {

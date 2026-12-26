@@ -1,3 +1,4 @@
+import CustomerDetailsPage from '../features/customer/pages/CustomerDetailsPage.jsx';
 import { UnknownRoute } from '../shared/components/RecordLink.jsx';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 
@@ -48,6 +49,9 @@ function protectPage(route) {
 function moduleRoutes(base) {
     return [
         { path: `${base}/person-corrections`, element: <CorrectionsPage /> },
+        { path: `${base}/customers`, element: <PersonsPage relationship="customer" /> },
+        { path: `${base}/customers/:id`, element: <CustomerDetailsPage /> },
+        { path: `${base}/guarantors`, element: <PersonsPage relationship="guarantor" /> },
         { path: `${base}/persons`, element: <PersonsPage /> },
         { path: `${base}/persons/:id`, element: <PersonDetailsPage /> },
         { path: `${base}/vendors`, element: <VendorsPage /> },

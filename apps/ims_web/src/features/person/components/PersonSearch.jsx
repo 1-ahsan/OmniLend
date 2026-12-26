@@ -4,7 +4,7 @@ import { validName } from '../services/personService.js';
 
 const field = 'min-w-0 rounded-md border border-gray-300 bg-white px-3 py-2';
 
-export default function PersonSearch({ filters, onSearch, onLookup, lookup }) {
+export default function PersonSearch({ relationship, filters, onSearch, onLookup, lookup }) {
     const [error, setError] = useState('');
     const search = hasPermission('person:search');
     function submit(event) {
@@ -15,15 +15,15 @@ export default function PersonSearch({ filters, onSearch, onLookup, lookup }) {
             input.value = '';
             onLookup(value);
         } else if (!validName(value)) {
-            setError('Check the name. Use exact lookup for CNIC.');
+            setError('Check the name. Use Persons for exact CNIC lookup.');
         } else {
             setError('');
-            onSearch({ name: value, relationship: event.currentTarget.elements.relationship.value, page: 1 });
+            onSearch({ name: value, relationship: relationship || event.currentTarget.elements.relationship.value, page: 1 });
         }
     }
     return (
         <div className="space-y-3">
-            {search && hasPermission('person:lookup') && <div className="flex gap-4">
+            {!relationship && search && hasPermission('person:lookup') && <div className="flex gap-4">
                 <button aria-pressed={!lookup} className="aria-pressed:font-semibold" onClick={() => onLookup(null)}>Directory</button>
                 <button aria-pressed={lookup} className="aria-pressed:font-semibold" onClick={() => onLookup(undefined)}>Exact CNIC lookup</button>
             </div>}
@@ -31,7 +31,7 @@ export default function PersonSearch({ filters, onSearch, onLookup, lookup }) {
                 <input className={field + ' flex-1'} name="query" autoComplete="off" required={lookup}
                     aria-label={lookup ? 'CNIC' : 'Name prefix'} defaultValue={lookup ? '' : filters.name}
                     placeholder={lookup ? 'XXXXX-XXXXXXX-X' : 'Name starts with'} />
-                {!lookup && <select className={field} aria-label="Relationship" name="relationship" defaultValue={filters.relationship}>
+                {!relationship && !lookup && <select className={field} aria-label="Relationship" name="relationship" defaultValue={filters.relationship}>
                     <option value="">All relationships</option>
                     {hasPermission('customer:view') && <option value="customer">Customer</option>}
                     {hasPermission('guarantor:view') && <option value="guarantor">Guarantor</option>}

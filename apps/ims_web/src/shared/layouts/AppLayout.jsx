@@ -25,6 +25,7 @@ import {
 
 function moduleNavigation(base) {
     return [
+        { label: 'Guarantors', path: `${base}/guarantors`, icon: Users },
         { label: 'Persons', path: `${base}/persons`, icon: Users },
         {
             label: 'Procurement',
