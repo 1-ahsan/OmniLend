@@ -22,6 +22,16 @@ Check vendor obligations, record payments and allocate advances. Vendor routes t
 | [Allocate advance](#allocate-advance)                     | `POST /api/vendor-payments/:id/allocations`  | `vendor_payment:allocate` + `vendor:view`   | MANAGER                       |
 | [Correct payment](#correct-payment)                       | `POST /api/vendor-payments/:id/corrections`  | `vendor_payment:correct` + `vendor:view`    | OWNER, MANAGER                |
 
+## Scenario-to-endpoint mapping
+
+| Scenario | Call order | Decision and recovery |
+| --- | --- | --- |
+| BE-V3-01 | `GET /api/vendors/:id/balance` → `GET /api/vendors/:id/ledger` → `GET /api/vendors/:id/advances` → `GET /api/vendors/:id/outstanding-purchases` | These are independent reads. Of these four, operators can request only outstanding purchases. Missing authority gives 403. |
+| BE-V3-02 | `GET /api/vendors/:id/outstanding-purchases` → `POST /api/vendor-payments` | The lookup is optional for an unallocated payment. Excess allocations give 409. Operator splits await approval. Manager creation applies valid splits immediately. |
+| BE-V3-03 | `GET /api/vendor-payments/:id` → `PATCH /api/vendor-payments/:id` → `POST /api/vendor-payments/:id/approve` or `POST /api/vendor-payments/:id/reject` | A manager may edit before deciding. On approval conflict (409), recheck outstanding amounts. After rejection with a reason, the originating operator uses `GET /api/vendor-payments/:id`, optionally `PATCH /api/vendor-payments/:id` with a reason, then `POST /api/vendor-payments/:id/submit`. |
+| BE-V3-04 | `GET /api/vendor-payments/:id` → `GET /api/vendors/:id/outstanding-purchases` → `POST /api/vendor-payments/:id/allocations` → `GET /api/vendor-payments/:id/allocations` | On 409 refresh both the payment and purchase limits before retrying. Check allocation history after success. |
+| BE-V3-05 | `GET /api/vendor-payments/:id` → `POST /api/vendor-payments/:id/corrections` → `GET /api/vendor-payments/:id/corrections` | No effective change gives 400. Invalid replacement amounts can give 409. Inspect the before and after values on success. |
+
 ## Request conventions
 
 - Send `Authorization: Bearer <access-token>` on every request. The session supplies the tenant and actor. Both role and permission are required.
@@ -31,7 +41,7 @@ Check vendor obligations, record payments and allocate advances. Vendor routes t
 - **Examples** Each request stands alone. Send JSON bodies with `Content-Type: application/json`. Responses show the actual envelope with selected record fields. Nested fields are required only when their parent is supplied. Lists return `data[]` and `pagination` even when empty.
 - **Common errors** 400 for malformed fields or IDs, 401 for an invalid session, 403 for denied access and 404 for an unavailable record. Application errors use `{"message":"Payment changed"}`. Authentication errors may also include `success: false`.
 
-[Frontend integration](../technical/frontend-integration.md) · [Business rules](../technical/business-rules.md) · [Module integration](../technical/module-integration.md) · [Use cases](../use-cases/vendor-ledger.md)
+[Frontend integration](../technical/frontend-integration.md) · [Business rules](../technical/business-rules.md) · [Module integration](../technical/module-integration.md) · [Conceptual use cases](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/procurement-inventory/use-cases/vendor-ledger.md)
 
 ## Read ledger
 

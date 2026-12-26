@@ -22,3 +22,17 @@ Transfer approval reserves source stock. Cancellation releases reservations. Dis
 - A return reduces the obligation. If allocations exceed the new obligation, release the excess newest first, reversing each affected allocation in full. Insert a replacement only for a positive retained amount. Increment each affected payment version once per return, even if several rows change. Unaffected payments keep their version.
 
 For example, a purchase of 100.00 with 80.00 allocated has 20.00 outstanding. A return of 30.00 leaves 70.00 owed against that purchase, fully allocated. Outstanding becomes 0.00 and 10.00 becomes available advance. The original 80.00 allocation is reversed and a 70.00 replacement is recorded, assuming a single allocation. No additional cash payment occurred.
+
+## Payment status and allocation coverage
+
+For BE-V3-02 through BE-V3-05, distinguish the payment decision from the use of its funds. A pending split is a request. Rejection leaves the ledger unchanged. For an approved payment of amount **P**, sum only effective allocations **A**.
+
+| Condition | Coverage | Available advance |
+| --- | --- | --- |
+| A = 0 | Unallocated | P |
+| 0 < A < P | Partially allocated | P − A |
+| A = P | Fully allocated | 0 |
+
+Allocation and correction leave the payment approved. Adding splits consumes advance without another cash posting. A correction checks replacement amounts against each purchase’s outstanding amount plus the payment’s own prior allocation there. Changed splits reverse the previous allocations and apply replacements. A changed amount or payment date also reverses the ledger posting and posts a replacement. Other detail changes alone leave postings intact.
+
+For BE-V4-04, reconcile only the excess of allocated funds over the reduced obligation. The newest-first rule above uses descending allocation creation time, then descending allocation ID. Reuse the same new payment version across every reversal and retained replacement for that payment within the return. No excess means no allocation changes or payment version increases. A released amount becomes advance without a cash refund.

@@ -9,6 +9,17 @@ Base path `/api/auth`. Send JSON. Use [session handling](../technical/frontend-i
 | POST /change-password | access | currentPassword, newPassword | Password changed |
 | GET /me | access | None | Profile retrieved successfully |
 
+## Scenario-to-endpoint mapping
+
+Sign-in and protected requests recheck account, role and applicable tenant and staff eligibility. A pending transfer blocks staff access from its effective time. A temporary password grants only replacement access. After replacement or change, use the returned ordinary credentials. Earlier sessions fail revalidation.
+
+| Scenario | Endpoint | Decision and recovery |
+| --- | --- | --- |
+| BE-SF1-01 | `POST /api/auth/login` | Public. Invalid input gives 400. Failed credentials or eligibility give 401. Replacement required means restricted access and empty permissions. |
+| BE-SF1-02 | `POST /api/auth/replace-password` | Use only the restricted session before both expiries. Weak or reused passwords give 400. An expired or stale session gives 401 and a valid ordinary session gives 403. |
+| BE-SF1-03 | `POST /api/auth/change-password` | An ordinary session and current password are required. A restricted session gives 403. A failed comparison or eligibility recheck gives 401. Weak or reused passwords give 400. Use the new session on success. |
+| BE-SF1-04 | `GET /api/auth/me` | An ordinary session returns the role-specific profile and current permissions. A failed employee recheck gives 401. A valid restricted session gives 403. |
+
 ## POST /api/auth/login
 
 | Field | Required | Validation |
@@ -99,4 +110,4 @@ Branch can be null for an unassigned manager. Money is projected as text. Employ
 | 401 / 403 | Employee profile recheck or unsupported identity | Invalid session / Employee access required |
 | 500 | Unclassified error | `{"message":"An unexpected server error occurred."}` |
 
-The login validator runs before controller cache headers. Credential and session errors should not be used to identify registered emails. See [BE-SF1 scenarios](../use-cases/authentication.md).
+The login validator runs before controller cache headers. Credential and session errors should not be used to identify registered emails. See [BE-SF1 scenarios (design)](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/system-foundations/use-cases/authentication.md).

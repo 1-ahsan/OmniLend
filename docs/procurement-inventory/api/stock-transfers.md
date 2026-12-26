@@ -20,6 +20,16 @@ Request stock from another branch, reserve units, inspect deliveries and resolve
 | [Inspect delivery](#inspect-delivery)           | `POST /api/stock-transfers/:id/receive`         | `stock_transfer:receive`  | MANAGER (destination branch) |
 | [Resolve discrepancy](#resolve-discrepancy)     | `POST /api/stock-transfers/:id/resolve`         | `stock_transfer:resolve`  | OWNER                        |
 
+## Scenario-to-endpoint mapping
+
+| Scenario | Call order | Decision and recovery |
+| --- | --- | --- |
+| BE-I2-01 | `GET /api/stock-transfers/source-branches` → `POST /api/stock-transfers` | The destination can then use `POST /api/stock-transfers/:id/cancel` with a reason. Same branch or invalid quantity gives 400. An inactive branch gives 409. |
+| BE-I2-02 | `GET /api/stock-transfers/:id` → `GET /api/stock-transfers/:id/eligible-units` → `POST /api/stock-transfers/:id/approve` | The source can instead use `POST /api/stock-transfers/:id/reject` with a reason. Self-approval gives 403. Partial line coverage gives 409. |
+| BE-I2-03 | `GET /api/stock-transfers/:id` → `POST /api/stock-transfers/:id/dispatch` or `POST /api/stock-transfers/:id/cancel` | Only the source dispatches. Either side may cancel an approved shipment before dispatch. A lost cancellation race gives 409. |
+| BE-I2-04 | `GET /api/stock-transfers/:id` → `POST /api/stock-transfers/:id/receive` | Duplicate or malformed scans give 400. Both a match and a discrepancy return 200 with an attempt ID. For a new inspection use the latest version and a fresh key. |
+| BE-I2-05 | `GET /api/stock-transfers/:id` → `GET /api/stock-transfers/:id/history` → `GET /api/stock-transfers/:id/receipt-attempts` → `POST /api/stock-transfers/:id/resolve` | The owner verifies the latest attempt. Stale evidence, unmatched scans or contradictory dispositions give 409. Reinspect unexpected or mismatched units before resolution. |
+
 ## Request conventions
 
 - Send `Authorization: Bearer <access-token>` on every request. The session supplies the tenant and actor. Both role and permission are required.
@@ -28,7 +38,7 @@ Request stock from another branch, reserve units, inspect deliveries and resolve
 - **Examples** Each request stands alone. Send JSON bodies with `Content-Type: application/json`. Responses show the actual envelope with selected record fields. Nested fields are required only when their parent is supplied. Lists return `data[]` and `pagination` even when empty.
 - **Common errors** 400 for malformed fields or IDs, 401 for an invalid session, 403 for denied access and 404 for an unavailable record. Application errors use `{"message":"Stale transfer version"}`. Authentication errors may also include `success: false`.
 
-[Frontend integration](../technical/frontend-integration.md) · [Business rules](../technical/business-rules.md) · [Module integration](../technical/module-integration.md) · [Use cases](../use-cases/stock-transfers.md)
+[Frontend integration](../technical/frontend-integration.md) · [Business rules](../technical/business-rules.md) · [Module integration](../technical/module-integration.md) · [Conceptual use cases](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/procurement-inventory/use-cases/stock-transfers.md)
 
 ## List transfers
 

@@ -10,10 +10,10 @@ System Foundations owns authentication, authorization and user account operation
 
 ## Guide index
 
-| Module | HTTP reference | Scenarios | Operations | Use cases |
+| Module | HTTP reference | Design scenarios | Operations | Use cases |
 | --- | --- | --- | ---: | ---: |
-| BE-SF1 | [Authentication](api/authentication.md) | [Sign-in and self-service](use-cases/authentication.md) | 4 | 4 |
-| BE-SF2 | [Account lifecycle](api/account-lifecycle.md) | [Provision and manage credentials](use-cases/account-lifecycle.md) | 9 | 6 |
+| BE-SF1 | [Authentication](api/authentication.md) | [Sign-in and self-service](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/system-foundations/use-cases/authentication.md) | 4 | 4 |
+| BE-SF2 | [Account lifecycle](api/account-lifecycle.md) | [Provision and manage credentials](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/system-foundations/use-cases/account-lifecycle.md) | 9 | 6 |
 
 Manager and operator mutations share three scenarios with different paths and grants. The ten numbered use cases each have a corresponding system sequence page. User provisioning, role lookup and revocation are internal services. There is no generic user or role administration interface.
 
@@ -26,13 +26,13 @@ Manager and operator mutations share three scenarios with different paths and gr
 
 ## System design
 
-Open the ten uncompressed Draw.io sources in Draw.io Desktop. Use page tabs to browse all 22 pages. External sequences show actor exchanges. Internal sequences show the implementation behind the HTTP boundary.
+Actors, system sequences, states and activities describe the conceptual design on `documentation`. The ERD and internal sequences describe the implementation on `development-v2`. Use the page tabs in Draw.io to browse multi-page diagrams.
 
 | Area | SD-1 Use cases | SD-2 System sequences | SD-3 ERD | SD-4 States | SD-5 Activities |
 | --- | --- | --- | --- | --- | --- |
-| Authentication | [Actors](diagrams/use-case/authentication.drawio) | [4 pages](diagrams/system-sequence/authentication.drawio) | [Accounts and grants](diagrams/entity-relationship/accounts-rbac.drawio) | — | [Login](diagrams/activity/authentication.drawio) |
-| Account lifecycle | [Issuers](diagrams/use-case/account-lifecycle.drawio) | [6 pages](diagrams/system-sequence/account-lifecycle.drawio) | Shared | [3 pages](diagrams/state-machine/account-lifecycle.drawio) | [Reset](diagrams/activity/account-lifecycle.drawio) |
-| Authorization | — | — | Shared | — | [Protected request](diagrams/activity/authorization.drawio) |
+| Authentication | [Actors](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/system-foundations/diagrams/use-case/authentication.drawio) | [4 pages](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/system-foundations/diagrams/system-sequence/authentication.drawio) | [Accounts and grants](diagrams/entity-relationship/accounts-rbac.drawio) | — | [Login](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/system-foundations/diagrams/activity/authentication.drawio) |
+| Account lifecycle | [Issuers](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/system-foundations/diagrams/use-case/account-lifecycle.drawio) | [6 pages](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/system-foundations/diagrams/system-sequence/account-lifecycle.drawio) | Shared | [3 pages](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/system-foundations/diagrams/state-machine/account-lifecycle.drawio) | [Reset](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/system-foundations/diagrams/activity/account-lifecycle.drawio) |
+| Authorization | — | — | Shared | — | [Protected request](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/system-foundations/diagrams/activity/authorization.drawio) |
 
 [Technical sequences](diagrams/sequence/session-authorization.drawio) cover persisted sessions, endpoint permissions and password transactions.
 

@@ -10,9 +10,9 @@ Shared Services provides audit logging and notifications. The API exposes the pe
 
 ## Guide index
 
-| Area | Interface | Use cases | HTTP operations | Migrations |
+| Area | Interface | Design scenarios | HTTP operations | Migrations |
 | --- | --- | --- | ---: | --- |
-| BE-SS1 · Personal inbox | [Notification API](api/notifications.md) | [Four scenarios](use-cases/notifications.md) | 4 | 017 |
+| BE-SS1 · Personal inbox | [Notification API](api/notifications.md) | [Four scenarios](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/shared-services/use-cases/notifications.md) | 4 | 017 |
 | Central audit | [Internal service](technical/audit-logging.md) | Business callers | 0 | 013, 024, 040 |
 | Transaction coordination | [Internal unit of work](technical/transactions.md) | Business callers | 0 | No dedicated table |
 
@@ -25,12 +25,12 @@ Shared Services provides audit logging and notifications. The API exposes the pe
 
 ## System design
 
-Six editable, uncompressed Draw.io files contain twelve pages. Each external scenario has one numbered system sequence page. Technical sequences follow internal services and the transaction client.
+The recipient use cases and inbox exchanges describe the conceptual design on `documentation`. The ERD, audit and transaction activities, and internal sequences describe the implementation on `development-v2`. Use the page tabs in Draw.io to browse multi-page diagrams.
 
 | View | Source | Pages |
 | --- | --- | ---: |
-| SD-1 | [Recipient use cases](diagrams/use-case/notifications.drawio) | 1 |
-| SD-2 | [Inbox exchanges](diagrams/system-sequence/notifications.drawio) | 4 |
+| SD-1 | [Recipient use cases](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/shared-services/diagrams/use-case/notifications.drawio) | 1 |
+| SD-2 | [Inbox exchanges](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/shared-services/diagrams/system-sequence/notifications.drawio) | 4 |
 | SD-3 | [Audit and notification relationships](diagrams/entity-relationship/audit-notifications.drawio) | 2 |
 | SD-5 | [Policy publication and atomic audit](diagrams/activity/atomic-audit.drawio) | 1 |
 | SD-5 | [Transaction ownership and independent statements](diagrams/activity/transaction-boundary.drawio) | 2 |

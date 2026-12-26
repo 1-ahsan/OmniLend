@@ -9,6 +9,15 @@ Use the ordinary Bearer token from [System Foundations](../../system-foundations
 | PATCH | /api/notifications/:id/read | Notification UUID | id, read_at |
 | PATCH | /api/notifications/read-all | None | updated |
 
+## Scenario-to-endpoint mapping
+
+| Scenario | Endpoint | Decision and recovery |
+| --- | --- | --- |
+| BE-SS1-01 | `GET /api/notifications` | Use `unread=true` for unread items or omit it for both states. Invalid filters give 400. Empty results succeed without marking items read. |
+| BE-SS1-02 | `GET /api/notifications/unread-count` | Zero is a valid count. Missing inbox authority gives 403. Counting changes no read times. |
+| BE-SS1-03 | `PATCH /api/notifications/:id/read` | Malformed IDs give 400. Missing and inaccessible notices both give 404. Repeating the action returns the first read time. |
+| BE-SS1-04 | `PATCH /api/notifications/read-all` | An expired session gives 401. The count covers newly read items across the inbox, including zero. Later deliveries can remain unread. |
+
 ## GET /api/notifications
 
 | Query field | Default | Accepted values |
@@ -89,4 +98,4 @@ A repeat can return zero. A later notification can make the next result positive
 | 404 | Valid ID absent or outside recipient scope | `{"message":"Notification not found"}` |
 | 500 | Unexpected server failure | `{"message":"An unexpected server error occurred."}` |
 
-There is no public send, delete, mark-unread or audit route. See [client recovery](../technical/frontend-integration.md) and [scenarios](../use-cases/notifications.md).
+There is no public send, delete, mark-unread or audit route. See [client recovery](../technical/frontend-integration.md) and [inbox scenarios (design)](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/shared-services/use-cases/notifications.md).
