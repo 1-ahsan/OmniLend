@@ -25,6 +25,7 @@ import {
 
 function moduleNavigation(base) {
     return [
+        { label: 'Persons', path: `${base}/persons`, icon: Users },
         {
             label: 'Procurement',
             icon: ShoppingCart,

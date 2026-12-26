@@ -14,6 +14,8 @@ import AddProductPage from '../features/product/pages/AddProductPage.jsx';
 import EditProductPage from '../features/product/pages/EditProductPage.jsx';
 import ViewProductPage from '../features/product/pages/ViewProductPage.jsx';
 
+import PersonsPage from '../features/person/pages/PersonsPage.jsx';
+import PersonDetailsPage from '../features/person/pages/PersonDetailsPage.jsx';
 import VendorFormPage from '../features/vendor/pages/VendorFormPage.jsx';
 import VendorDetailsPage from '../features/vendor/pages/VendorDetailsPage.jsx';
 import VendorsPage from '../features/vendor/pages/VendorsPage.jsx';
@@ -44,6 +46,8 @@ function protectPage(route) {
 
 function moduleRoutes(base) {
     return [
+        { path: `${base}/persons`, element: <PersonsPage /> },
+        { path: `${base}/persons/:id`, element: <PersonDetailsPage /> },
         { path: `${base}/vendors`, element: <VendorsPage /> },
         { path: `${base}/vendors/register`, element: base === '/manager' ? <VendorFormPage /> : <Navigate to={`${base}/vendors`} replace /> },
         { path: `${base}/vendors/:id`, element: <VendorDetailsPage /> },
