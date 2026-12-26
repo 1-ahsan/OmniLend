@@ -1,3 +1,5 @@
+import { canViewTransfers } from '../services/transferService'
+import { snapshot } from '../../auth/session'
 import { useCallback, useRef, useState } from 'react'
 import { RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -53,6 +55,8 @@ export default function InventoryList({ kind }) {
       }} />}>
       {overview && <View className="flex-row flex-wrap gap-2">
         <Button title="Stock units" onPress={() => router.push('/inventory/units')} />
+        {canViewTransfers(snapshot().session) &&
+          <Button title="Transfers" onPress={() => router.push('/inventory/transfers')} />}
         <Button title="Stock movements" onPress={() => router.push('/inventory/movements')} />
       </View>}
       {!!unitId && <Text selectable className="font-semibold text-slate-700">Unit history · {unitId}</Text>}

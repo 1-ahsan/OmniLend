@@ -1,3 +1,4 @@
+import { canViewTransfers } from '../src/modules/inventory/services/transferService'
 import '../global.css'
 import { canViewInventory } from '../src/modules/inventory/services/inventoryService'
 import { useEffect, useSyncExternalStore } from 'react'
@@ -72,6 +73,10 @@ export default function RootLayout() {
           <Stack.Screen name="organization-policies/salary/index" options={{ headerShown: true, title: "Salary Policies", headerTintColor: "#0f766e" }} />
           <Stack.Screen name="organization-policies/salary/create" options={{ headerShown: true, title: "Configure salary policy", headerTintColor: "#0f766e" }} />
           <Stack.Screen name="organization-policies/salary/[id]" options={{ headerShown: true, title: "Salary policy details", headerTintColor: "#0f766e" }} />
+          <Stack.Protected guard={canViewTransfers(session)}>
+            <Stack.Screen name="inventory/transfers/index" options={{ headerShown: true, title: 'Stock transfers', headerTintColor: '#0f766e' }} />
+            <Stack.Screen name="inventory/transfers/[id]" options={{ headerShown: true, title: 'Transfer details', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
           <Stack.Protected guard={canViewInventory(session)}>
             <Stack.Screen name="inventory/index" options={{ headerShown: true, title: 'Inventory', headerTintColor: '#0f766e' }} />
             <Stack.Screen name="inventory/units/index" options={{ headerShown: true, title: 'Stock units', headerTintColor: '#0f766e' }} />

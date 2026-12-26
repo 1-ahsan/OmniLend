@@ -1,3 +1,5 @@
+import { canViewTransfers } from '../../src/modules/inventory/services/transferService'
+import { ArrowLeftRight } from 'lucide-react-native'
 import { canViewInventory } from '../../src/modules/inventory/services/inventoryService'
 import { snapshot } from '../../src/modules/auth/session'
 import { Pressable, Text, View } from 'react-native'
@@ -7,10 +9,15 @@ import Screen from '../../src/components/Screen'
 import { modules } from '../../src/config/modules'
 
 export default function More() {
+  const session = snapshot().session
+  const available = modules.filter(([, , route]) => route !== '/inventory' || canViewInventory(session))
+  if (!canViewInventory(session) && canViewTransfers(session)) {
+    available.push(['Stock transfers', ArrowLeftRight, '/inventory/transfers'])
+  }
   return (
     <Screen title="More">
       <View className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        {modules.filter(([, , route]) => route !== '/inventory' || canViewInventory(snapshot().session)).map(([title, Icon, route]) => (
+        {available.map(([title, Icon, route]) => (
           <Pressable key={title} accessibilityRole="button" className="flex-row items-center gap-3 border-b border-slate-100 p-4 active:bg-teal-50"
             onPress={() => router.push(route ?? { pathname: '/module', params: { title } })}>
             <Icon size={21} color="#0f766e" />
