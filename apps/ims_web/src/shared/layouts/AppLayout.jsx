@@ -51,7 +51,7 @@ function moduleNavigation(base) {
     ];
 }
 
-const managerNavigation = [
+const managerNavigation = () => [
     { label: 'Dashboard', path: '/manager', icon: LayoutDashboard },
     { label: 'Customers', path: '/manager/customers', icon: Users },
     {
@@ -74,7 +74,7 @@ const managerNavigation = [
     { label: 'Audit Logs', path: '/manager/audit-logs', icon: FileText },
 ];
 
-const operatorNavigation = [
+const operatorNavigation = () => [
     { label: 'Dashboard', path: '/data-operator', icon: LayoutDashboard },
     { label: 'Customers', path: '/data-operator/customers', icon: Users },
     { label: 'Products & Plans', path: '/data-operator/products', icon: Package },
@@ -112,7 +112,7 @@ export default function AppLayout({ title, children }) {
             previous = current;
         });
     }, []);
-    const navigation = (manager ? managerNavigation : operatorNavigation).map(item =>
+    const navigation = (manager ? managerNavigation() : operatorNavigation()).map(item =>
         item.links ? { ...item, links: item.links.filter(([, to]) => canVisit(to)) } : item
     ).filter(item => item.links ? item.links.length : canVisit(item.path));
     const activeGroup = navigation.find(item =>
