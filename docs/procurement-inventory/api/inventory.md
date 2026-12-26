@@ -12,6 +12,14 @@ Read stock counts, serialized units and movement history across the tenant. Use 
 | [Trace one unit](#trace-one-unit)     | `GET /api/inventory/units/:id/movements` | `inventory:view` | OWNER, MANAGER, DATA_OPERATOR |
 | [Search movements](#search-movements) | `GET /api/inventory/movements`           | `inventory:view` | OWNER, MANAGER, DATA_OPERATOR |
 
+## Scenario-to-endpoint mapping
+
+| Scenario | Call order | Decision and recovery |
+| --- | --- | --- |
+| BE-I1-01 | `GET /api/inventory` | Repeat with branch and product filters. An empty result is valid. Correct invalid filters after 400. |
+| BE-I1-02 | `GET /api/inventory/units` → `GET /api/inventory/units/:id` | If an available-only search misses a claimed unit, remove the status filter and inspect `pendingReturn`. Missing or inaccessible units give 404. |
+| BE-I1-03 | `GET /api/inventory/movements` → `GET /api/inventory/units/:id/movements` | Correct invalid dates after 400. A missing or out-of-scope unit gives 404 even when the movement search succeeds. |
+
 ## Request conventions
 
 - Send `Authorization: Bearer <access-token>` on every request. The session supplies the tenant and actor. Both role and permission are required.
@@ -19,7 +27,7 @@ Read stock counts, serialized units and movement history across the tenant. Use 
 - **Visibility** A branch, product or unit ID must exist in the authenticated tenant or the request returns 404. Valid filters with no matches yield an empty list. Unit detail and movement history remain readable regardless of sellability.
 - **Common errors** 400 for malformed fields or IDs, 401 for an invalid session, 403 for denied access and 404 for a missing or out-of-scope record. Application errors use `{"message":"Inventory resource unavailable"}`. Authentication errors may also include `success: false`.
 
-[Frontend integration](../technical/frontend-integration.md) · [Business rules](../technical/business-rules.md) · [Module integration](../technical/module-integration.md) · [Use cases](../use-cases/inventory.md)
+[Frontend integration](../technical/frontend-integration.md) · [Business rules](../technical/business-rules.md) · [Module integration](../technical/module-integration.md) · [Conceptual use cases](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/procurement-inventory/use-cases/inventory.md)
 
 ## Summarize stock
 

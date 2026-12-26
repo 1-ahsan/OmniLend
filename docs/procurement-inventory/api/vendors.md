@@ -13,13 +13,22 @@ Maintain the tenant’s shared supplier directory. Use [vendor ledger](vendor-le
 | [Deactivate vendor](#deactivate-vendor) | `PATCH /api/vendors/:id/deactivate` | `vendor:deactivate` | OWNER, MANAGER                |
 | [Reactivate vendor](#reactivate-vendor) | `PATCH /api/vendors/:id/reactivate` | `vendor:reactivate` | OWNER, MANAGER                |
 
+## Scenario-to-endpoint mapping
+
+| Scenario | Call order | Decision and recovery |
+| --- | --- | --- |
+| BE-V1-01 | `GET /api/vendors` → `GET /api/vendors/:id` | Refine the search if empty. Invalid filters give 400. An unavailable selection gives 404. |
+| BE-V1-02 | `GET /api/vendors` → `POST /api/vendors` | Check possible matches first. Correct invalid contact or tax details after 400. |
+| BE-V1-03 | `GET /api/vendors/:id` → `PUT /api/vendors/:id` | Send only editable changes. Protected fields, including the assigned code, or an empty edit give 400. |
+| BE-V1-04 | `GET /api/vendors/:id` → `PATCH /api/vendors/:id/deactivate` or `PATCH /api/vendors/:id/reactivate` | Choose the action from the current status. Repeating that status gives 409. |
+
 ## Request conventions
 
 - Send `Authorization: Bearer <access-token>` on every request. The session supplies the tenant and actor. Both role and permission are required.
 - **Examples** Each request stands alone. Send JSON bodies with `Content-Type: application/json`. Responses show the actual envelope with selected record fields. Nested fields are required only when their parent is supplied. Lists return `data[]` and `pagination` even when empty.
 - **Common errors** 400 for malformed fields or IDs, 401 for an invalid session, 403 for denied access and 404 for an unavailable record. Application errors use `{"message":"Vendor not found"}`. Authentication errors may also include `success: false`.
 
-[Frontend integration](../technical/frontend-integration.md) · [Business rules](../technical/business-rules.md) · [Module integration](../technical/module-integration.md) · [Use cases](../use-cases/vendors.md)
+[Frontend integration](../technical/frontend-integration.md) · [Business rules](../technical/business-rules.md) · [Module integration](../technical/module-integration.md) · [Conceptual use cases](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/procurement-inventory/use-cases/vendors.md)
 
 ## Search vendors
 

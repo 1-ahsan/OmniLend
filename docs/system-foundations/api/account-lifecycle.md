@@ -1,6 +1,19 @@
 # BE-SF2 — Account lifecycle through organization routes
 
-These nine operations are owned by Tenant, Manager and Employee. All require a normal Bearer session. IDs below identify employees, including manager IDs. There is no public account administration router. See [scenario IDs](../use-cases/account-lifecycle.md) and [authorization](../technical/authorization-rbac.md).
+These nine operations are owned by Tenant, Manager and Employee. All require a normal Bearer session. IDs below identify employees, including manager IDs. There is no public account administration router. See [account lifecycle scenarios (design)](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/system-foundations/use-cases/account-lifecycle.md) and [authorization](../technical/authorization-rbac.md).
+
+## Scenario-to-endpoint mapping
+
+Use the manager path for a manager and the employee path for an operator. Only tenant owners administer managers. An authorized manager can act on operators in the same active branch.
+
+| Scenario | Endpoint | Decision and recovery |
+| --- | --- | --- |
+| BE-SF2-01 | `POST /api/tenant` | Platform authority is required (403). Failed provisioning leaves no new tenant. Untyped registration errors can surface as 500. |
+| BE-SF2-02 | `POST /api/manager` | Only the owner may create the manager and linked login. Duplicate or capacity conflicts can give 409. Deliver the temporary credential once. |
+| BE-SF2-03 | `POST /api/employees` | Use an eligible operator designation and active permitted branch. Scope denial gives 403. A non-login job does not issue credentials. |
+| BE-SF2-04 | `PATCH /api/manager/:id/reset-password` or `PATCH /api/employees/:id/reset-password` | Reset requires active employment and login. Missing authority gives 403. A locked login gives 409. Deliver the new credential and expiry once. |
+| BE-SF2-05 | `PATCH /api/manager/:id/deactivate` or `PATCH /api/employees/:id/deactivate` | Scope denial gives 403. Check employment and login separately after a transition conflict. Prior sessions fail after deactivation. |
+| BE-SF2-06 | `PATCH /api/manager/:id/reactivate` or `PATCH /api/employees/:id/reactivate` | A locked login or capacity conflict can give 409. Reactivation does not renew an expired temporary password. A newly provisioned login requires password replacement. |
 
 ## Provisioning
 

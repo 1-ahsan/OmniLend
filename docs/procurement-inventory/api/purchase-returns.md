@@ -17,6 +17,15 @@ Select serialized units from a received purchase, submit returns and review thei
 | [Approve return](#approve-return)             | `POST /api/purchase-returns/:id/approve`       | `purchase_return:approve` | MANAGER                       |
 | [Reject return](#reject-return)               | `POST /api/purchase-returns/:id/reject`        | `purchase_return:reject`  | MANAGER                       |
 
+## Scenario-to-endpoint mapping
+
+| Scenario | Call order | Decision and recovery |
+| --- | --- | --- |
+| BE-V4-01 | `GET /api/purchase-returns/eligible-units` → `POST /api/purchase-returns` | Select units at origin. Two identifiers resolving to one unit or an unavailable unit give 409. Operator submissions claim stock. Manager creation completes approval. |
+| BE-V4-02 | `GET /api/purchase-returns/:id` → `POST /api/purchase-returns/:id/approve` or `POST /api/purchase-returns/:id/reject` | Changed cost or lost eligibility blocks approval with 409. Rejection requires a reason and releases claims. |
+| BE-V4-03 | `GET /api/purchase-returns/:id` → `PATCH /api/purchase-returns/:id` → `POST /api/purchase-returns/:id/submit` | The originating operator may resubmit unchanged or edit the rejection first. Submit the latest version. On a selection conflict (409), repeat the eligibility lookup. Resubmission rechecks costs and reclaims units. |
+| BE-V4-04 | `GET /api/purchase-returns/:id/history` → `GET /api/purchase-returns/:id/reconciliation` | Operators stop after their own history. Reconciliation requires owner or manager access and gives 409 for an unapproved return or missing reconciliation. |
+
 ## Request conventions
 
 - Send `Authorization: Bearer <access-token>` on every request. The session supplies the tenant and actor. Both role and permission are required.
@@ -25,7 +34,7 @@ Select serialized units from a received purchase, submit returns and review thei
 - **Examples** Each request stands alone. Send JSON bodies with `Content-Type: application/json`. Responses show the actual envelope with selected record fields. Nested fields are required only when their parent is supplied. Lists return `data[]` and `pagination` even when empty.
 - **Common errors** 400 for malformed fields or IDs, 401 for an invalid session, 403 for denied access and 404 for an unavailable record. Application errors use `{"message":"Return changed"}`. Authentication errors may also include `success: false`.
 
-[Frontend integration](../technical/frontend-integration.md) · [Business rules](../technical/business-rules.md) · [Module integration](../technical/module-integration.md) · [Use cases](../use-cases/purchase-returns.md)
+[Frontend integration](../technical/frontend-integration.md) · [Business rules](../technical/business-rules.md) · [Module integration](../technical/module-integration.md) · [Conceptual use cases](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/procurement-inventory/use-cases/purchase-returns.md)
 
 ## List returns
 

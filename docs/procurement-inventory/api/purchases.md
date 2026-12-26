@@ -16,6 +16,15 @@ Record purchases, review operator submissions and correct received invoices. App
 | [Reject purchase](#reject-purchase)                     | `POST /api/purchases/:id/reject`      | `purchase:reject`                  | MANAGER                       |
 | [Correct purchase](#correct-purchase)                   | `POST /api/purchases/:id/corrections` | `purchase:correct`                 | OWNER, MANAGER                |
 
+## Scenario-to-endpoint mapping
+
+| Scenario | Call order | Decision and recovery |
+| --- | --- | --- |
+| BE-V2-01 | `GET /api/vendors/:id` → `POST /api/purchases` | Skip the lookup for authorized inline creation. Duplicate identifiers or an inactive supplier give 409. Operator entries reserve identifiers and await review. Manager entries complete receipt automatically. |
+| BE-V2-02 | `GET /api/purchases/:id` → `POST /api/purchases/:id/approve` or `POST /api/purchases/:id/reject` | Approve the reviewed version or reject with a reason. Stale data or ineligible stock blocks receipt with 409. Rejection releases reservations. |
+| BE-V2-03 | `GET /api/purchases/:id` → `PATCH /api/purchases/:id` → `POST /api/purchases/:id/submit` | Editing is optional. Pending edits refresh reservations without submission. Only the originating operator resubmits a rejection, using the latest version. Reload after 409. |
+| BE-V2-04 | `GET /api/purchases/:id` → `POST /api/purchases/:id/corrections` → `GET /api/purchases/:id/corrections` | Compare totals and history. No effective change gives 400. Dependent activity can block cost or date changes with 409. |
+
 ## Request conventions
 
 - Send `Authorization: Bearer <access-token>` on every request. The session supplies the tenant and actor. Both role and permission are required.
@@ -24,7 +33,7 @@ Record purchases, review operator submissions and correct received invoices. App
 - **Examples** Each request stands alone. Send JSON bodies with `Content-Type: application/json`. Responses show the actual envelope with selected record fields. Nested fields are required only when their parent is supplied. Lists return `data[]` and `pagination` even when empty.
 - **Common errors** 400 for malformed fields or IDs, 401 for an invalid session, 403 for denied access and 404 for an unavailable record. Application errors use `{"message":"Purchase has changed"}`. Authentication errors may also include `success: false`.
 
-[Frontend integration](../technical/frontend-integration.md) · [Business rules](../technical/business-rules.md) · [Module integration](../technical/module-integration.md) · [Use cases](../use-cases/purchases.md)
+[Frontend integration](../technical/frontend-integration.md) · [Business rules](../technical/business-rules.md) · [Module integration](../technical/module-integration.md) · [Conceptual use cases](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/procurement-inventory/use-cases/purchases.md)
 
 ## List purchases
 

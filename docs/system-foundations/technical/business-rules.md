@@ -23,7 +23,7 @@ A live tenant is active or trial with no deletion timestamp. The query does not 
 | Session | Signature, purpose, time, live eligibility and version must agree. | Revoking sessions alone does not deactivate the account. |
 | Authorization | Role grants and target scope are checked for the operation. | An authenticated unassigned manager cannot perform same-branch operator actions. |
 
-See the [state views](../diagrams/state-machine/account-lifecycle.drawio) and [version triggers](database-design.md).
+See the [conceptual lifecycle diagrams](https://github.com/1-ahsan/OmniLend/blob/documentation/docs/system-foundations/diagrams/state-machine/account-lifecycle.drawio) and [version triggers](database-design.md).
 
 ## Temporary credentials
 
