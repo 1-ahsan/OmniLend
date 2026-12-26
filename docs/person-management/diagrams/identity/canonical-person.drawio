@@ -1,0 +1,55 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="identity-map" name="Canonical identity    /    One tenant">
+    <mxGraphModel pageWidth="1200" pageHeight="960" page="1" grid="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" value="Canonical identity    /    One tenant" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontSize=20;fontStyle=1;fillColor=#ffffff;strokeColor=#000000;">
+          <mxGeometry x="40" y="20" width="1120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" value="BE-PM1-01 to BE-PM1-05    ·    BE-PM2-01 and BE-PM2-02" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;strokeColor=none;fillColor=none;">
+          <mxGeometry x="60" y="90" width="1080" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" value="Permanent Person&#10;One per normalized CNIC within a tenant" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;fontStyle=1;">
+          <mxGeometry x="413" y="190" width="374" height="97" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" value="Customer&#10;First established sale" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="65" y="446" width="303" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" value="Guarantor&#10;First approved guarantee" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="832" y="446" width="303" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" value="Draft participant&#10;Provisional or existing" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="447" y="446" width="306" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" value="Approved sale&#10;One buyer" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="65" y="715" width="303" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" value="Guarantee participation&#10;One guarantor on one sale" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="832" y="715" width="303" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" edge="1" value="1 Person · 0 or 1 Customer" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=none;" source="4" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" edge="1" value="1 Person · 0 or 1 Guarantor" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=none;" source="4" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" edge="1" value="Optional match · many drafts" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=none;dashed=1;" source="7" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" edge="1" value="1 Customer · 1 or more sales" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=none;" source="5" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" edge="1" value="1 Guarantor · 1 or more participations" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=none;" source="6" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="15" parent="1" edge="1" value="1 sale · 0 or more participations" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=none;" source="8" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="16" parent="1" vertex="1" value="A permanent Person has at least one role. The same Person cannot buy and guarantee the same sale. Draft participation alone establishes neither role. No verification evidence is implied." style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;strokeColor=none;fillColor=none;">
+          <mxGeometry x="70" y="844" width="1060" height="80" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,55 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="person-identity-states" name="Person identity    /    Participant in a draft">
+    <mxGraphModel pageWidth="1200" pageHeight="920" page="1" grid="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" value="Person identity    /    Participant in a draft" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontSize=20;fontStyle=1;fillColor=#ffffff;strokeColor=#000000;">
+          <mxGeometry x="40" y="20" width="1120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" value="Related reads    BE-PM1-01    ·    BE-PM1-02    ·    BE-PM1-03    ·    BE-PM1-04    ·    BE-PM1-05" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;strokeColor=none;fillColor=none;">
+          <mxGeometry x="40" y="78" width="1120" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;fillColor=#000000;">
+          <mxGeometry x="586" y="147" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" value="Permanent match?" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rhombus;">
+          <mxGeometry x="465" y="224" width="270" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" edge="1" value="Select participant" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="4" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" value="Provisional profile in draft" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="130" y="425" width="310" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" value="Existing Person shown masked" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;rounded=1;arcSize=25;">
+          <mxGeometry x="760" y="425" width="310" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" edge="1" value="No · save complete profile" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="5" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" edge="1" value="Yes · use Person" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="5" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" edge="1" value="Permanent match on recheck" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="7" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;">
+          <mxGeometry x="581" y="697" width="38" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" vertex="1" value="" style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;ellipse;fillColor=#000000;">
+          <mxGeometry x="589" y="705" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" edge="1" value="Remove or discard" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="7" target="12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="15" parent="1" edge="1" value="Remove or discard" style="fontSize=13;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" source="8" target="12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="16" parent="1" vertex="1" value="This lifecycle follows the draft position. Discard never deletes a permanent Person. Matching on read changes the display only. A new permanent identity requires approved relationship evidence." style="fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#000000;whiteSpace=wrap;html=0;fontSize=14;spacing=6;strokeColor=none;fillColor=none;">
+          <mxGeometry x="95" y="777" width="1010" height="95" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
