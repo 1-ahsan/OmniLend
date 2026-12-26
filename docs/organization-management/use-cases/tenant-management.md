@@ -161,3 +161,15 @@ The [common conditions](../README.md#business-boundary) apply throughout. Sequen
 **Postcondition** One payment and the corresponding due date change are recorded together.
 
 **Business rule** A positive amount may have at most two decimal places. Retry references are permanent within a tenant. Recording neither collects funds nor activates the tenant.
+
+## Layer 1 crosswalk
+
+Compare the [original scenarios](../../saas-admin/saas-admin-discriptedUsecases.docx) and [requirements](../../requirements/User%20Level%20Requirements%20Layer-1.pdf) with the December reconstruction. These are scope correspondences, not acceptance decisions.
+
+| Original | December scenario and scope |
+| --- | --- |
+| FR1 · L1-001 | BE-OM1-02 registration and owner provisioning. BE-OM1-03 separates later profile edits. |
+| FR2 · L1-002.1 | BE-OM1-04 and BE-OM1-05 separate suspension and activation. |
+| FR2 · L1-002.2 | BE-OM1-06 requires prior suspension and performs soft deletion. FR2 specifies permanent deletion. Retaining records is an implementation divergence, with no implied academic revision. |
+| FR3 · L1-003 | BE-OM1-01 covers portfolio visibility only. Dashboard analytics extend beyond this scenario. |
+| FR4 · L1-006 | BE-OM1-07 records payments. This does not establish automatic overdue restriction under FR5 or revenue reporting. |

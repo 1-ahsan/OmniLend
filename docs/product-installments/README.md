@@ -1,6 +1,6 @@
 # Products and Installment Plans
 
-Independent reconstruction of OmniLend business behavior from development-v2 revision `a193615` and its [technical reference](https://github.com/1-ahsan/OmniLend/blob/development-v2/docs/product-installments/README.md). This guide describes the service capability. It preserves the existing academic designs and makes no claim that every actor has a complete portal journey.
+Independent reconstruction of OmniLend business behavior from development-v2 revision `b02ca17` and its [technical reference](https://github.com/1-ahsan/OmniLend/blob/development-v2/docs/product-installments/README.md). This guide describes the service capability. It preserves the existing academic designs and makes no claim that every actor has a complete portal journey.
 
 ## Business boundary
 

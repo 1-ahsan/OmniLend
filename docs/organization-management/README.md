@@ -1,6 +1,16 @@
 # Organization Management design
 
-This is an independent reconstruction of OmniLend business behavior at `development-v2` revision `2f81073`, using the accompanying technical guides through migration 056. It describes the implemented service capability. Some actions have no complete portal workflow. It does not revise the original Layer 1 academic designs or authorize proposed changes.
+This is an independent reconstruction of OmniLend business behavior at `development-v2` revision `b02ca17`, using the accompanying technical guides through migration 056. It describes the implemented service capability. Some actions have no complete portal workflow. It does not revise the original Layer 1 academic designs or authorize proposed changes.
+
+## Historical traceability
+
+| Date | Git author | Evidence |
+| --- | --- | --- |
+| 2026-09-05 | Ahsan Abbas | `6e8d6f2` established the repository structure. |
+| 2026-10-03 | Ahsan Abbas | `a1dc0b0` added the [Layer 1 diagram](../saas-admin/saas-admin-usecase-drawio.drawio) and `302a7e8` added the [descriptive use cases](../saas-admin/saas-admin-discriptedUsecases.docx). |
+| 2026-10-07 | Ahsan Abbas | `88e3407` published the revised [Layer 1 requirements](../requirements/User%20Level%20Requirements%20Layer-1.pdf). |
+| 2026-10-28 | 1-ahsan | `002a8bf` added the [context, container and component diagrams](../architecture/). |
+| 2026-12-26 | 1-ahsan | `fe9cbb7` reconstructed organization scenarios from implementation. The [tenant crosswalk](use-cases/tenant-management.md#layer-1-crosswalk) distinguishes refinements from original scope. |
 
 ## Business boundary
 

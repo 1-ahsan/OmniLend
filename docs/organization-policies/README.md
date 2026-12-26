@@ -1,6 +1,6 @@
 # Organization Policies design
 
-Independent reconstruction of OmniLend behavior from development-v2 revision `18d774b` and the accompanying [technical guides](https://github.com/1-ahsan/OmniLend/blob/development-v2/docs/organization-policies/README.md). These designs leave the original academic material intact. They describe service capabilities, including actions without a dedicated portal screen.
+Independent reconstruction of OmniLend behavior from development-v2 revision `b02ca17` and the accompanying [technical guides](https://github.com/1-ahsan/OmniLend/blob/development-v2/docs/organization-policies/README.md). These designs leave the original academic material intact. They describe service capabilities, including actions without a dedicated portal screen.
 
 ## Business boundary
 

@@ -1,6 +1,6 @@
 # Person, Customer and Guarantor Management
 
-Independent reconstruction of OmniLend business behavior from development-v2 revision `91b01c1` and the accompanying [technical reference](https://github.com/1-ahsan/OmniLend/blob/development-v2/docs/person-management/README.md). This module covers identity discovery and disclosure. It leaves earlier academic designs intact.
+Independent reconstruction of OmniLend business behavior from development-v2 revision `b02ca17` and the accompanying [technical reference](https://github.com/1-ahsan/OmniLend/blob/development-v2/docs/person-management/README.md). This module covers identity discovery and disclosure. It leaves earlier academic designs intact.
 
 ## Business boundary
 
