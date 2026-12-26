@@ -22,6 +22,10 @@ export default class IUserRepository {
     async linkedAccount(employee, client) { throw new Error("Implement linkedAccount"); }
     async setTemporary(tenantId, userId, hash, hours, client) { throw new Error("Implement setTemporary"); }
     async setStatus(tenantId, userId, status, client) { throw new Error("Implement setStatus"); }
+    async invalidateTenantSessions(tenantId, client) {
+        throw new Error("Implement invalidateTenantSessions");
+    }
+
     async invalidateSessions(tenantId, employeeId, client) { throw new Error("Implement invalidateSessions"); }
     async ownerIds(tenantId, client) { throw new Error("Implement ownerIds"); }
 }

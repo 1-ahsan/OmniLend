@@ -39,10 +39,10 @@ export async function participationTests(t, fixture) {
         const snapshot = async () => (await pool.query("SELECT * FROM sale_draft_participants ORDER BY position")).rows;
         const before = await snapshot();
         assert.equal(before.length,2);
-        await runner({...migration,ignorePattern:"016_.*",direction:"down",count:1});
+        await runner({...migration,ignorePattern:"(016|055|056)_.*",direction:"down",count:1});
         assert.equal((await row("SELECT name FROM test_migrations ORDER BY id DESC LIMIT 1")).name,"053_product_permissions");
         assert.equal((await row("SELECT to_regclass('participation_limit_policies') AS name")).name,null);
-        await runner({...migration,ignorePattern:"016_.*",direction:"up"});
+        await runner({...migration,ignorePattern:"(016|055|056)_.*",direction:"up"});
         assert.deepEqual(await snapshot(),before);
         await discard(manager,draft);
     });

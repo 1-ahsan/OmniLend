@@ -34,9 +34,13 @@ export default class OrganizationPolicyService {
         return row;
     }
 
-    async lockTenant(tenant, client) {
+    async lockEligibleTenant(tenant, client) {
         check(client, 500, "Policy changes require a transaction");
-        await this.policies.lock(id(tenant), client);
+        return this.policies.lock(id(tenant), client);
+    }
+
+    async lockTenant(tenant, client) {
+        check(await this.lockEligibleTenant(tenant, client), 403, "Tenant unavailable");
     }
 
     async authorizeManagerWrite(user, action, client) {

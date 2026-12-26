@@ -1,28 +1,29 @@
+import { check } from "../../../../../shared/validation/references.js";
+import { tenantId } from "../validators/TenantValidator.js";
+
 export default class SuspendTenant {
-    constructor(tenantRepository) {
+    constructor(tenantRepository, unitOfWork, tenantAudit) {
+        this.unitOfWork = unitOfWork;
+        this.tenantAudit = tenantAudit;
         this.tenantRepository = tenantRepository;
     }
 
-    async execute(id, reason) {
+    async execute(id, reason, actor) {
+        tenantId(id);
 
-        if (!reason || reason.trim().length < 3) {
-            throw new Error("A valid suspension reason is required");
-        }
+        check(typeof reason === "string" && !reason.includes("\0") && reason.trim().length >= 3, 400, "A valid suspension reason is required");
 
-        const tenant = await this.tenantRepository.findById(id);
+        return this.unitOfWork.execute(async client => {
+            const tenant = await this.tenantRepository.lockForMutation(id, client);
 
-        if (!tenant) {
-            throw new Error("Tenant not found");
-        }
+            check(tenant, 404, "Tenant not found");
 
-        if (tenant.status !== "active") {
-            throw new Error("Only active tenants can be suspended");
-        }
+            check(tenant.status === "active", 409, "Only active tenants can be suspended");
 
-        return await this.tenantRepository.suspend(
-            id,
-            reason.trim()
-        );
+            const updated = await this.tenantRepository.suspend(id, reason.trim(), client);
+            check(updated, 409, "Tenant changed during the operation");
+            await this.tenantAudit.record("tenant.suspended", actor, tenant, updated, client);
+            return updated;
+        });
     }
 }
-

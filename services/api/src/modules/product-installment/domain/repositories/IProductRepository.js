@@ -1,6 +1,10 @@
 
 export default class IProductRepository {
 
+    async lockEligibleTenant(tenantId, client) {
+        throw new Error("Method 'lockEligibleTenant()' must be implemented.");
+    }
+
     async create(product, client) {
         throw new Error("Method 'create()' must be implemented.");
     }

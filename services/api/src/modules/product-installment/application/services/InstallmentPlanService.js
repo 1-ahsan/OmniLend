@@ -37,6 +37,8 @@ export default class InstallmentPlanService {
                 return this.operations.pending.execute({ filters, repository: this.repository, actor, client });
             }
             const readOnly = action === "list" || action === "view";
+            // Lock the tenant before actor, product and plan rows, as deletion also locks users.
+            if (!readOnly) await this.productRepository.lockEligibleTenant(tenantId, client);
             const permission = readOnly ? "view" : action;
             const actor = await this.getActor(tenantId, userId, permission, client);
             const { product, plan } = await this.loadRecords(action, id, tenantId, readOnly, client);

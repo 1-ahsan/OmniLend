@@ -17,6 +17,7 @@ export default class UpdateProduct {
         validateId(productId);
         const changes = productFields(productData);
         return this.unitOfWork.execute(async client => {
+            await this.productRepository.lockEligibleTenant(tenantId, client);
             const previous = await this.productRepository.findByIdForUpdate(productId, tenantId, client);
             if (!previous) fail(404, "Product not found.");
             const updated = await this.productRepository.update(

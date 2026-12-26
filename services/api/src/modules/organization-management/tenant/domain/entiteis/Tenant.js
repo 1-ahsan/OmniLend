@@ -10,6 +10,8 @@ export default class Tenant {
         headOfficeAddress,
         packageType,
         status = "active",
+        suspensionReason = null,
+        suspendedAt = null,
         subscriptionDue,
         addonModules = [],
         createdAt = new Date(),
@@ -24,6 +26,8 @@ export default class Tenant {
         this.headOfficeAddress = headOfficeAddress;
         this.packageType = packageType;
         this.status = status;
+        this.suspensionReason = suspensionReason;
+        this.suspendedAt = suspendedAt;
         this.subscriptionDue = subscriptionDue;
         this.addonModules = addonModules;
         this.createdAt = createdAt;

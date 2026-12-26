@@ -67,6 +67,16 @@ export class UserService {
             { branchId: previous.branch_id }, { branchId: employee.branch_id, employeeId: employee.id }, client, true);
     }
 
+    async invalidateTenantSessions(actor, tenantId, client) {
+        if (actor?.accountType !== "platform_admin" || !actor.id || !tenantId) {
+            throw Object.assign(new Error("Platform access required"), { statusCode: 403 });
+        }
+        if (client?.getTransactionStatus?.() !== "T") {
+            throw new Error("Tenant session revocation requires an active transaction");
+        }
+        return this.repository.invalidateTenantSessions(tenantId, client);
+    }
+
     async invalidateSessions(actor, employeeId, client) {
         return this.lifecycle.execute(actor, employeeId, "invalidate-sessions", null, client);
     }

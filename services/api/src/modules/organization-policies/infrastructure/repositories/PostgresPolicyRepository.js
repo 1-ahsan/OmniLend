@@ -11,8 +11,10 @@ export default class PostgresPolicyRepository extends IPolicyRepository {
     }
 
     async lock(tenant, client) {
-        const result = await client.query("SELECT id FROM tenants WHERE id=$1 FOR UPDATE", [tenant]);
-        check(result.rowCount, 403, "Unknown tenant");
+        const result = await client.query(`
+            SELECT id FROM tenants WHERE id=$1 AND deleted_at IS NULL
+              AND status IN ('active','trial') FOR UPDATE`, [tenant]);
+        return result.rowCount === 1;
     }
 
     async now(client) {

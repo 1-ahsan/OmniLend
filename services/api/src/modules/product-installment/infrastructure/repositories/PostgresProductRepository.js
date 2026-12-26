@@ -29,6 +29,16 @@ export default class PostgresProductRepository extends IProductRepository {
     }
 
 
+    // Hold eligibility through commit while allowing concurrent product transactions.
+    async lockEligibleTenant(tenantId, client) {
+        const result = await client.query(`
+            SELECT id FROM tenants WHERE id = $1 AND deleted_at IS NULL
+              AND status IN ('active','trial') FOR SHARE`, [tenantId]);
+        if (!result.rowCount) {
+            throw Object.assign(new Error("Tenant unavailable"), { statusCode: 403 });
+        }
+    }
+
     // Create a new product
     async create(product, client = this.pool) {
 
@@ -195,9 +205,6 @@ export default class PostgresProductRepository extends IProductRepository {
 
     // Find and lock a product row for concurrent operations
     async findByIdForUpdate(productId, tenantId, client) {
-        // Audit inserts need this FK lock. Take it before the product, in purchase lock order.
-        await client.query("SELECT id FROM tenants WHERE id = $1 FOR KEY SHARE", [tenantId]);
-
         const query = `
             SELECT *
             FROM products

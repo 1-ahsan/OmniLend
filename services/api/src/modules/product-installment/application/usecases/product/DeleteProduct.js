@@ -12,6 +12,7 @@ export default class DeleteProduct {
         if (!tenantId || !userId) fail(403, "Tenant account required.");
 
         return await this.unitOfWork.execute(async (client) => {
+            await this.productRepository.lockEligibleTenant(tenantId, client);
 
             // Lock product row
             const existingProduct =
