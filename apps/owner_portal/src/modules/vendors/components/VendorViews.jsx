@@ -1,3 +1,4 @@
+import { displayDay } from '../../../components/dateOnly'
 import RecordLink from '../../procurement/RecordLink'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -49,7 +50,7 @@ export function VendorCard({ vendor, details, children }) {
 function Amounts({ row, fields }) {
   return fields.map(key => <View key={key} className="flex-row flex-wrap justify-between gap-2">
     <Text className="text-slate-600">{label(key.replace(/([A-Z])/g, ' $1'))}</Text>
-    <Text selectable className="font-semibold text-slate-900">{amount(row[key])}</Text>
+    <Text selectable className="shrink font-semibold text-slate-900">{amount(row[key])}</Text>
   </View>)
 }
 
@@ -76,7 +77,7 @@ export function FinancialRecord({ row, section, branch }) {
   const advance = section === 'advances'
   return <Panel title={ledger ? label(row.entryType) : row.referenceNumber}>
     <Text selectable>{branch(row.branchId)}</Text>
-    <Text>{ledger ? row.transactionDate : advance ? row.paymentDate : row.purchaseDate}</Text>
+    <Text>{displayDay(ledger ? row.transactionDate : advance ? row.paymentDate : row.purchaseDate)}</Text>
     {ledger ? <>
       {!!row.description && <Text>{row.description}</Text>}
       <Amounts row={row} fields={['debit', 'credit', 'runningBalance']} />

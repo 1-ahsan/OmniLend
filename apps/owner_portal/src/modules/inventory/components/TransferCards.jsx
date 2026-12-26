@@ -1,7 +1,8 @@
 import { Text, View } from 'react-native'
+import { displayTime as when } from '../../../components/dateOnly'
 import { Button, label } from './StockCards'
 
-export const when = value => value ? new Date(value).toLocaleString() : '—'
+export { when }
 
 export function Pages({ data, change }) {
   if (!data || data.totalPages < 2) return null
