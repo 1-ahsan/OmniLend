@@ -5,6 +5,8 @@ import { ArrowLeftRight, Banknote, Boxes, Building2, ChevronRight, IdCard, Scrol
   ShieldCheck, ShoppingCart, Store, Undo2, UserCog, Users } from 'lucide-react-native'
 import Screen from '../../src/components/Screen'
 import { snapshot } from '../../src/modules/auth/session'
+import { canReadNotifications } from '../../src/modules/notifications/services/notificationService'
+import NotificationBell from '../../src/modules/notifications/components/NotificationBell'
 import { createDashboard } from '../../src/modules/dashboard/dashboard'
 
 const icons = {
@@ -39,6 +41,7 @@ function Shortcut({ item }) {
 export default function Dashboard() {
   const session = snapshot().session
   const [counts, setCounts] = useState({})
+  const [badgeRefresh, setBadgeRefresh] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
   const generation = useRef(0)
   const board = useMemo(() => createDashboard(session, (key, value) =>
@@ -56,6 +59,7 @@ export default function Dashboard() {
   async function refresh() {
     const current = ++generation.current
     setRefreshing(true)
+    setBadgeRefresh(value => value + 1)
     await board.refresh()
     if (current === generation.current) setRefreshing(false)
   }
@@ -73,6 +77,7 @@ export default function Dashboard() {
         <Text className="text-lg font-semibold text-white">Tenant owner</Text>
         <Text className="text-sm text-slate-200">{session?.user.email}</Text>
       </View>
+      {canReadNotifications(session) && <NotificationBell refreshKey={badgeRefresh} />}
     </View>
 
     {!!organization.length && <View className="gap-3">
