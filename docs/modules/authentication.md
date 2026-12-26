@@ -1,5 +1,11 @@
 # OmniLend – Authentication Module
 
+> **Historical document — superseded by [System Foundations](../system-foundations/README.md)**
+>
+> This original login design is preserved for project history. Its examples, proposed enhancements and implementation status describe an earlier stage. Profile access and authorization are now available. Sign-in also checks account eligibility, and a temporary password allows only password replacement. Refresh and logout remain proposals.
+>
+> For current behavior, see the [authentication scenarios](../system-foundations/use-cases/authentication.md) and [account lifecycle scenarios](../system-foundations/use-cases/account-lifecycle.md). For technical contracts on `development-v2`, see the [authentication API](https://github.com/1-ahsan/OmniLend/blob/development-v2/docs/system-foundations/api/authentication.md) and [account lifecycle API](https://github.com/1-ahsan/OmniLend/blob/development-v2/docs/system-foundations/api/account-lifecycle.md).
+
 ## 1. Overview
 
 The Authentication Module is responsible for verifying the identity of users accessing the OmniLend system.
