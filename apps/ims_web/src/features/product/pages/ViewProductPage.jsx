@@ -1,16 +1,21 @@
+import { BackLink, RecordLink } from '../../../shared/components/RecordLink.jsx';
+import { useOrigin } from '../../../shared/hooks/useDirectoryState.js';
 
 import usePurchaseData from '../../purchase/hooks/usePurchaseData.js';
 import { canChangeProduct } from '../utils/productAccess.js';
-import { Link, useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Pencil } from 'lucide-react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Pencil } from 'lucide-react';
 import AppLayout from '../../../shared/layouts/AppLayout';
 import productService from '../services/productService.js';
+import { canOpen } from '../../auth/utils/portalAccess.js';
+import { directoryPath } from '../../../shared/utils/navigation.js';
 import { inventoryPath } from '../../inventory/utils/inventoryScope.js';
 import InstallmentPlans from '../components/InstallmentPlans.jsx';
 
 export default function ViewProductPage() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const origin = useOrigin();
 
     const { data, error, loading, retry } = usePurchaseData(productService.getProductById, id);
     const product = data?.data;
@@ -19,13 +24,7 @@ export default function ViewProductPage() {
         <AppLayout title="Product Details">
             <div className="space-y-5">
 
-                <button
-                    onClick={() => navigate('..', { relative: 'path', replace: true })}
-                    className="flex items-center gap-2 text-sm text-gray-600 hover:text-blue-600"
-                >
-                    <ArrowLeft size={18} />
-                    Back to Products
-                </button>
+                <BackLink fallback={directoryPath('products')} />
 
                 <div className="flex items-center justify-between">
                     <h1 className="text-xl font-semibold text-gray-800">
@@ -33,7 +32,7 @@ export default function ViewProductPage() {
                     </h1>
                     {!loading && !error && product && canChangeProduct('update') && (
                         <button
-                            onClick={() => navigate('edit')}
+                            onClick={() => navigate('edit', { state: { origin: origin() } })}
                             className="flex items-center gap-2 px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700"
                         >
                             <Pencil size={16} />
@@ -53,7 +52,7 @@ export default function ViewProductPage() {
                 ) : product ? (
                     <div className="bg-white border border-gray-200 rounded-lg p-6 space-y-6">
 
-                        <Link className="text-sm text-blue-700" to={inventoryPath() + '/' + id}>View inventory</Link>
+                        {canOpen('stock-overview') && <RecordLink className="text-sm text-blue-700" to={inventoryPath() + '/' + id}>View inventory</RecordLink>}
 
                         {/* Basic Information */}
                         <div>

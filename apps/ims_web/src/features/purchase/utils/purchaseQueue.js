@@ -1,3 +1,4 @@
+import { canDecideRecord } from '../../auth/utils/portalAccess.js';
 import { createContext } from 'react';
 import { getSession } from '../../auth/utils/authSession.js';
 import { listApprovals, getReview, decidePurchase, approvalStates } from '../services/approvalService.js';
@@ -18,8 +19,7 @@ function checkScope(row, user) {
     }
 }
 
-export async function loadQueue(scope) {
-    if (!scope) return null;
+export async function loadQueue() {
     manager();
     return listApprovals();
 }
@@ -33,7 +33,7 @@ export async function loadReview(id) {
 }
 
 export function canDecide(row, action) {
-    return row.status === approvalStates.pending && ['approve', 'reject'].includes(action);
+    return row.status === approvalStates.pending && canDecideRecord('purchase', action);
 }
 
 export async function decide(row, action, reason) {

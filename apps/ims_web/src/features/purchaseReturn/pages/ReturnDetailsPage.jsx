@@ -1,11 +1,15 @@
+import { useDirectoryState, useRestoreScroll } from '../../../shared/hooks/useDirectoryState.js';
+import { directoryPath, validReference } from '../../../shared/utils/navigation.js';
+import { BackLink, RecordLink, TransactionLink } from '../../../shared/components/RecordLink.jsx';
+import { canDecideRecord, canOpen, canResubmit } from '../../auth/utils/portalAccess.js';
 import { useContext, useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import AppLayout from '../../../shared/layouts/AppLayout.jsx';
 import DecisionDialog from '../../../shared/components/DecisionDialog.jsx';
 import ReturnInfo from '../components/ReturnInfo.jsx';
 import ReturnState from '../components/ReturnState.jsx';
 import { ReturnQueue, useReturns } from '../hooks/useReturns.js';
-import { getSession } from '../../auth/utils/authSession.js';
+import { hasPermission, getSession } from '../../auth/utils/authSession.js';
 import { Pages } from '../../purchase/components/PurchaseList.jsx';
 import PlanDialog from '../../product/components/PlanDialog.jsx';
 import FinancialFields from '../../vendorPayment/components/FinancialFields.jsx';
@@ -25,6 +29,7 @@ function Details({ id, approvals }) {
     const queue = useContext(ReturnQueue);
     const result = useReturns(approvals ? 'review' : 'detail', id);
     const record = result.data?.record;
+    useRestoreScroll(!result.loading);
     const [action, setAction] = useState('');
     const { state } = useLocation();
     const [notice, setNotice] = useState(state?.notice ? { message: state.notice } : null);
@@ -32,7 +37,7 @@ function Details({ id, approvals }) {
     const submitting = useRef(false);
     const manager = getSession().user.accountType === 'tenant_manager';
     const base = manager ? '/manager' : '/data-operator';
-    const actions = manager && record?.status === 'pending_approval' ? (queue.status === 403 ? ['reject'] : ['reject', 'approve']) : [];
+    const actions = manager && record?.status === 'pending_approval' ? ['reject', 'approve'].filter(action => canDecideRecord('purchase_return', action)) : [];
 
     async function resubmit() {
         if (submitting.current) return;
@@ -57,18 +62,19 @@ function Details({ id, approvals }) {
 
     return (
         <section className="space-y-4 text-sm wrap-anywhere">
-            <Link to=".." relative="path" className="text-blue-700">Back to {approvals ? 'Purchase Return Approvals' : 'Purchase Returns'}</Link>
+            <BackLink fallback={approvals ? directoryPath('purchase-return-approvals') : directoryPath('purchase-returns')} />
             {notice?.message && <p role={notice.conflict ? 'alert' : 'status'}>{notice.message}</p>}
             {!record ? <ReturnState result={result} /> : <>
                 <h1 className="text-xl font-semibold">Return {record.referenceNumber || id}</h1>
                 <ReturnInfo record={record} />
                 {!!actions.length && <p>Approval returns these units to the vendor and credits the purchase. Excess paid amounts become available advances.</p>}
                 <div className="flex flex-wrap items-center justify-end gap-3">
-                    <Link className="text-blue-700" to={base + '/vendors/' + record.vendorId}>View vendor</Link>
-                    <Link className="text-blue-700" to={base + '/purchases/' + record.purchaseId}>View purchase</Link>
+                     {canOpen('vendors') && record.vendor.unavailable &&
+                        <p role="status">Vendor unavailable. <button type="button" className="underline" onClick={result.retry}>Retry</button></p>}
+                    {canOpen('vendors') && validReference(record.vendorId) && !record.vendor.unavailable && <RecordLink className="text-blue-700" to={base + '/vendors/' + record.vendorId}>View vendor</RecordLink>}
                     {!manager && record.status === 'rejected' && <>
-                        <Link className="text-blue-700" to="edit">Edit return</Link>
-                        <button type="button" onClick={() => setAction('submit')}>Resubmit</button>
+                        {canOpen('purchase-returns/:id/edit') && <RecordLink className="text-blue-700" to="edit">Edit return</RecordLink>}
+                        {canResubmit('purchase_return') && <button type="button" onClick={() => setAction('submit')}>Resubmit</button>}
                     </>}
                     {actions.map(value => (
                         <button type="button" key={value} onClick={() => setAction(value)}
@@ -77,9 +83,9 @@ function Details({ id, approvals }) {
                         </button>
                     ))}
                 </div>
-                {manager && record.status === 'approved' && <Reconciliation id={id} />}
-                <Events key={record.version} id={id} />
-                {action === 'submit' && <PlanDialog title="Resubmit return?" onCancel={() => !saving && setAction('')}>
+                {manager && hasPermission('purchase_return:history') && record.status === 'approved' && <Reconciliation id={id} branchId={record.branchId} />}
+                {hasPermission('purchase_return:history') && <Events key={record.version} id={id} />}
+                {action === 'submit' && canResubmit('purchase_return') && <PlanDialog title="Resubmit return?" onCancel={() => !saving && setAction('')}>
                     <p>{record.referenceNumber} · {record.vendor.name} · {displayAmount(record.totalAmount)}</p>
                     <div className="mt-4 flex justify-end gap-4">
                         <button disabled={saving} onClick={() => setAction('')}>Cancel</button>
@@ -95,7 +101,7 @@ function Details({ id, approvals }) {
     );
 }
 
-function Reconciliation({ id }) {
+function Reconciliation({ id, branchId }) {
     const result = useReturns('reconciliation', id);
     const row = result.data;
     if (!row) return <ReturnState result={result} />;
@@ -112,7 +118,7 @@ function Reconciliation({ id }) {
             }} />
             {row.changes.map(item => (
                 <p key={item.allocationId}>
-                    <Link className="text-blue-700" to={'/manager/vendor-payments/' + item.paymentId}>Payment {item.paymentId}</Link>
+                    <TransactionLink type="VENDOR_PAYMENT" id={item.paymentId} branchId={branchId} />
                     {' · '}{displayAmount(item.previousAmount)} → {displayAmount(item.newAmount)}
                 </p>
             ))}
@@ -121,7 +127,7 @@ function Reconciliation({ id }) {
 }
 
 function Events({ id }) {
-    const [page, setPage] = useState(1);
+    const [page, setPage] = useDirectoryState('eventsPage', 1);
     const result = useReturns('history', id, { page });
     if (!result.data) return <ReturnState result={result} />;
     return (

@@ -1,4 +1,4 @@
-import { getSession } from '../../auth/utils/authSession.js';
+import { hasPermission, getSession } from '../../auth/utils/authSession.js';
 import { useVendorFinance } from '../hooks/usePayments.js';
 import FinancialFields from './FinancialFields.jsx';
 import VendorLedger, { FinanceList } from './VendorLedger.jsx';
@@ -26,12 +26,14 @@ function FinancialOverview({ vendorId }) {
 export default function VendorFinances({ vendorId }) {
     const user = getSession()?.user;
     if (!user?.branchId) return <p role="status">A branch assignment is required to view vendor finances.</p>;
-    const manager = user.accountType === 'tenant_manager';
+    const manager = user.accountType === 'tenant_manager' && hasPermission('vendor_ledger:view');
+    const outstanding = hasPermission('vendor_ledger:outstanding');
+    if (!manager && !outstanding) return null;
     return (
         <>
             <p className="text-gray-500">Financial information is limited to your assigned branch.</p>
             {manager && <FinancialOverview vendorId={vendorId} />}
-            <FinanceList vendorId={vendorId} resource="outstanding-purchases" title="Outstanding purchases" />
+            {outstanding && <FinanceList vendorId={vendorId} resource="outstanding-purchases" title="Outstanding purchases" />}
             {manager && <FinanceList vendorId={vendorId} resource="advances" title="Available advances" />}
             {manager && <VendorLedger vendorId={vendorId} />}
         </>

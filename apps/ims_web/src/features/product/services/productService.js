@@ -1,8 +1,11 @@
 
+import { requireAccess, canOpen } from '../../auth/utils/portalAccess.js';
+import { hasPermission } from '../../auth/utils/authSession.js';
 import apiRequest from '../../../services/api/apiClient.js';
 
 const productService = {
     async createProduct(productData) {
+        requireAccess(canOpen('products/add'));
         return await apiRequest('/product', {
             method: 'POST',
             body: JSON.stringify(productData),
@@ -26,11 +29,13 @@ const productService = {
         });
     },
     async updateProduct(id, changes) {
+        requireAccess(canOpen('products/:id/edit'));
         return apiRequest('/product/' + encodeURIComponent(id), {
             method: 'PUT', body: JSON.stringify(changes),
         });
     },
     async deleteProduct(id) {
+        requireAccess(canOpen('products') && hasPermission('product:delete'));
         return await apiRequest(`/product/${encodeURIComponent(id)}`, {
             method: 'DELETE',
         });

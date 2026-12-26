@@ -1,3 +1,4 @@
+import { requireAccess, canDecideRecord, canOpen, canResubmit } from '../../auth/utils/portalAccess.js';
 import apiRequest from '../../../services/api/apiClient.js';
 import { getPurchase, listPurchases } from '../../purchase/services/purchaseService.js';
 import { readVendorFinance } from '../../vendorPayment/services/paymentService.js';
@@ -39,6 +40,7 @@ export async function readReturns(kind, id, filters) {
 }
 
 export async function submitReturn(id, body, key) {
+    requireAccess(canOpen(id ? 'purchase-returns/:id/edit' : 'purchase-returns/new'));
     const { data } = await apiRequest(id ? endpoint(id) : root, {
         method: id ? 'PATCH' : 'POST',
         headers: id ? {} : { 'Idempotency-Key': key },
@@ -49,6 +51,7 @@ export async function submitReturn(id, body, key) {
 }
 
 export async function decideReturn(id, action, reason, version) {
+    requireAccess(action === 'submit' ? canResubmit('purchase_return') : canDecideRecord('purchase_return', action));
     const { data } = await apiRequest(endpoint(id) + '/' + action, {
         method: 'POST',
         body: JSON.stringify(action === 'reject' ? { version, reason } : { version }),

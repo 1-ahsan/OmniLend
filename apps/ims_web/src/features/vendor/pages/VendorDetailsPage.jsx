@@ -1,25 +1,28 @@
+import { directoryPath, validReference } from '../../../shared/utils/navigation.js';
+import { BackLink, RecordLink } from '../../../shared/components/RecordLink.jsx';
+import { canOpen } from '../../auth/utils/portalAccess.js';
 import ReturnHistory from '../../purchaseReturn/components/ReturnHistory.jsx';
 import { useRef, useState } from 'react';
-import { getSession } from '../../auth/utils/authSession.js';
+import { hasPermission, getSession } from '../../auth/utils/authSession.js';
 import PlanDialog from '../../product/components/PlanDialog.jsx';
 import { changeVendorStatus } from '../services/vendorService.js';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import AppLayout from '../../../shared/layouts/AppLayout.jsx';
 import VendorFinances from '../../vendorPayment/components/VendorFinances.jsx';
 import VendorRecord from '../components/VendorRecord.jsx';
 
 export default function VendorDetailsPage() {
     const { state } = useLocation();
+    const canToggle = vendor => hasPermission(vendor.isActive ? 'vendor:deactivate' : 'vendor:reactivate');
     const manager = getSession()?.user.accountType === 'tenant_manager';
     const [confirm, setConfirm] = useState(false);
     const [saving, setSaving] = useState(false);
     const [failure, setFailure] = useState('');
     const [notice, setNotice] = useState(state?.notice || '');
     const submitting = useRef(false);
-    const directory = { query: state?.query, status: state?.status, page: state?.page };
 
     async function changeStatus(vendor, refresh) {
-        if (!manager || submitting.current) return;
+        if (!manager || !canToggle(vendor) || submitting.current) return;
         submitting.current = true;
         setSaving(true);
         setFailure('');
@@ -44,8 +47,8 @@ export default function VendorDetailsPage() {
                     <div className="space-y-5 text-sm wrap-anywhere">
                         {notice && <p role="status" className="text-green-700">{notice}</p>}
                         <div className="flex flex-wrap justify-between gap-3 text-blue-700">
-                            <Link to=".." relative="path" state={directory}>Back to Vendors</Link>
-                            {manager && <Link to="edit" state={directory}>Edit Vendor</Link>}
+                            <BackLink fallback={directoryPath('vendors')} />
+                            {manager && hasPermission('vendor:update') && <RecordLink to="edit">Edit Vendor</RecordLink>}
                         </div>
                         <h1 className="text-xl font-semibold text-gray-800">{vendor.name}</h1>
                         <div className="grid gap-4 md:grid-cols-2">
@@ -63,15 +66,19 @@ export default function VendorDetailsPage() {
                                 </section>
                             ))}
                         </div>
-                        {manager && (
+                        {manager && canToggle(vendor) && (
                             <button className="rounded-md border border-gray-300 px-4 py-2"
                                 onClick={() => { setFailure(''); setConfirm(true); }}>
                                 {vendor.isActive ? 'Deactivate Vendor' : 'Reactivate Vendor'}
                             </button>
                         )}
-                        <ReturnHistory key={'returns-' + vendor.id} kind="vendor" id={vendor.id} />
+                        {canOpen('purchases') && validReference(vendor.id) &&
+                            <RecordLink className="text-blue-700" to={directoryPath('purchases')} state={{ vendorId: vendor.id }}>
+                                View vendor purchases
+                            </RecordLink>}
+                        {canOpen('purchase-returns') && <ReturnHistory key={'returns-' + vendor.id} kind="vendor" id={vendor.id} />}
                         <VendorFinances key={vendor.id} vendorId={vendor.id} />
-                        {manager && confirm && (
+                        {manager && canToggle(vendor) && confirm && (
                             <PlanDialog title={vendor.isActive ? 'Deactivate Vendor' : 'Reactivate Vendor'}
                                 onCancel={() => { if (!saving) setConfirm(false); }}>
                                 <div className="space-y-4 text-sm">

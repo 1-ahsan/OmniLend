@@ -61,7 +61,7 @@ const apiRequest = async (endpoint, options = {}) => {
 
         let result;
         try {
-            result = await response.json();
+            result = response.status === 204 ? null : await response.json();
         } catch {
             const error = new Error('Unexpected server response. Please try again.');
             error.status = response.status;
@@ -80,6 +80,9 @@ const apiRequest = async (endpoint, options = {}) => {
                 result?.message || 'Something went wrong.'
             );
             error.status = response.status;
+            if (typeof result?.code === 'string') error.code = result.code;
+            if (Number.isInteger(result?.position)) error.position = result.position;
+            if (typeof result?.category === 'string') error.category = result.category;
             throw error;
         }
 

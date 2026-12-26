@@ -1,3 +1,4 @@
+import { hasPermission } from '../../auth/utils/authSession.js';
 import { fields } from '../../vendor/validation/vendor.js';
 import { blankUnit } from '../validation/purchase.js';
 import { productLabel } from '../utils/productLabel.js';
@@ -23,19 +24,19 @@ export default function PurchaseFields({ draft, change, add, errors, manager }) 
         <>
             <section className="grid gap-4 rounded-lg border border-gray-200 bg-white p-5 sm:grid-cols-2">
                 {correction ? <p>Vendor · {draft.vendor.name}</p> : <>
-                    {manager && !draft.id && <label className="sm:col-span-2">
+                    {manager && hasPermission('vendor:create') && !draft.id && <label className="sm:col-span-2">
                         <input type="checkbox" checked={!!draft.inline} onChange={event => {
                             const inline = event.target.checked;
                             change({ inline, vendor: inline ? Object.fromEntries(fields.map(f => [f.key, ''])) : null });
                         }} /> Register a new vendor with this purchase
                     </label>}
-                    {draft.inline ? fields.map(({ key, label, type, required }) => (
+                    {draft.inline && hasPermission('vendor:create') ? fields.map(({ key, label, type, required }) => (
                         <label key={key}>{label}{required ? ' *' : ' (optional)'}
                             <input type={type} className={field} value={draft.vendor[key]}
                                 onChange={event => change({ vendor: { ...draft.vendor, [key]: event.target.value } })} />
                             {errors[key] && <span className="text-red-700">{errors[key]}</span>}
                         </label>
-                    )) : <VendorPicker value={draft.vendor} change={vendor => change({ vendor })} />}
+                    )) : <VendorPicker value={draft.inline ? null : draft.vendor} change={vendor => change({ vendor, inline: false })} />}
                 </>}
                 <div>Receiving branch<p className="mt-2 font-medium">{draft.branch || 'No branch assigned'}</p></div>
                 <label>Purchase date<input type="date" required className={field} value={draft.date}

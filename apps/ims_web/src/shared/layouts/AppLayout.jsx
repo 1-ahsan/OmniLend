@@ -1,12 +1,9 @@
-import { TransferQueue, useTransfers } from '../../features/stockTransfer/hooks/useTransfers.js';
-import { ReturnQueue, useReturns } from '../../features/purchaseReturn/hooks/useReturns.js';
-import { PaymentQueue, usePayments } from '../../features/vendorPayment/hooks/usePayments.js';
+import { canVisit } from '../../features/auth/utils/portalAccess.js';
+import { useApprovalFocus } from '../../features/approvals/hooks/useApprovalCount.js';
+import { categories } from '../../features/approvals/utils/approvalCounts.js';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { clearSession, getSession, hasPermission, permissionState, sessionRevision, subscribeSession } from '../../features/auth/utils/authSession.js';
-import { PurchaseQueue, loadQueue } from '../../features/purchase/utils/purchaseQueue.js';
-import usePurchaseData from '../../features/purchase/hooks/usePurchaseData.js';
-import { ApprovalQueueProvider } from '../../features/product/components/ApprovalQueue.jsx';
-import useApprovalCounts, { categories } from '../../features/approvals/hooks/useApprovalCounts.js';
+import { clearSession, getSession, permissionState, subscribeSession } from '../../features/auth/utils/authSession.js';
+import useApprovalCounts from '../../features/approvals/hooks/useApprovalCounts.js';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
     ClipboardCheck,
@@ -79,49 +76,38 @@ const operatorNavigation = [
     { label: 'Payments', path: '/data-operator/payments', icon: CreditCard },
 ];
 
-export default function AppLayout(props) {
-    const revision = useSyncExternalStore(subscribeSession, sessionRevision);
-    return <SessionLayout key={revision} {...props} />;
-}
-
-function SessionLayout(props) {
-    const user = getSession()?.user;
-    const scope = user?.accountType === 'tenant_manager' && user.branchId
-        ? JSON.stringify([user.tenantId, user.id, user.branchId]) : null;
-    const transfers = useTransfers(scope ? 'badge' : null);
-    const returns = useReturns(scope ? 'queue' : null);
-    const payments = usePayments(scope ? 'queue' : null);
-    const purchases = usePurchaseData(loadQueue, scope);
-    return (
-        <ApprovalQueueProvider>
-            <PurchaseQueue.Provider value={purchases}>
-                <PaymentQueue.Provider value={payments}>
-                    <ReturnQueue.Provider value={returns}>
-                        <TransferQueue.Provider value={transfers}>
-                            <LayoutContent {...props} />
-                        </TransferQueue.Provider>
-                    </ReturnQueue.Provider>
-                </PaymentQueue.Provider>
-            </PurchaseQueue.Provider>
-        </ApprovalQueueProvider>
-    );
-}
-
-function LayoutContent({ title, children }) {
+export default function AppLayout({ title, children }) {
     const { pathname } = useLocation();
-    const { items, total, refreshBadges } = useApprovalCounts();
-    const counts = Object.fromEntries(items.map(item => [item.path, item.pending]));
-    counts['/manager/approvals'] = total;
-    useEffect(() => {
-        if (getSession()?.user.accountType !== 'tenant_manager') return;
-        window.addEventListener('focus', refreshBadges);
-        return () => window.removeEventListener('focus', refreshBadges);
-    }, [refreshBadges]);
+    const { items, total, incomplete, loading, refresh: refreshBadges } = useApprovalCounts();
+    const counts = Object.fromEntries(items.map(item => [
+        item.path, item.reviewOnly ? null : item.loading ? '…' : item.error ? '?' : item.pending,
+    ]));
+    counts['/manager/approvals'] = incomplete
+        ? total === null ? (loading ? '…' : '?') : total + '+'
+        : total;
+    function badgeLabel(path) {
+        const count = counts[path];
+        if (count === '?') return 'Approval count unavailable';
+        if (count === '…') return 'Loading approval count';
+        if (path === '/manager/approvals' && incomplete) return 'Incomplete total. ' + total + ' confirmed actionable approvals.';
+        return count + ' actionable approvals';
+    }
+    useApprovalFocus(items.some(item => !item.reviewOnly), refreshBadges);
     const user = getSession()?.user;
     const manager = user?.accountType === 'tenant_manager';
     useSyncExternalStore(subscribeSession, permissionState);
-    const navigation = (manager ? managerNavigation : operatorNavigation).filter(item =>
-        !item.path?.endsWith('/products') || hasPermission('product:view'));
+    const [revoked, setRevoked] = useState(false);
+    useEffect(() => {
+        let previous = permissionState().permissions;
+        return subscribeSession(() => {
+            const current = permissionState().permissions;
+            if (previous?.some(code => !current?.includes(code))) setRevoked(true);
+            previous = current;
+        });
+    }, []);
+    const navigation = (manager ? managerNavigation : operatorNavigation).map(item =>
+        item.links ? { ...item, links: item.links.filter(([, to]) => canVisit(to)) } : item
+    ).filter(item => item.links ? item.links.length : canVisit(item.path));
     const activeGroup = navigation.find(item =>
         item.links?.some(([, to]) => pathname === to || pathname.startsWith(`${to}/`))
     )?.label;
@@ -198,8 +184,12 @@ function LayoutContent({ title, children }) {
                                             className={`${itemStyle} aria-[current=page]:bg-gray-100 aria-[current=page]:font-medium aria-[current=page]:text-gray-900`}
                                         >
                                             {name}
-                                            {counts[to] > 0 && (
-                                                <span className="ml-auto rounded-full bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">{counts[to]}</span>
+                                            {counts[to] != null && (
+                                                <span title={badgeLabel(to)}
+                                                    className="ml-auto rounded-full bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">
+                                                    <span aria-hidden="true">{counts[to]}</span>
+                                                    <span className="sr-only">{badgeLabel(to)}</span>
+                                                </span>
                                             )}
                                         </NavLink>
                                     ))}
@@ -280,6 +270,10 @@ function LayoutContent({ title, children }) {
                     </NavLink>
                 </header>
                 <main className="p-4 sm:p-6 lg:p-8">
+                    {revoked && <p role="alert" className="mb-3 text-sm text-red-700">
+                        Your access changed. Actions you no longer have permission for are disabled.
+                        <button className="ml-2 underline" onClick={() => setRevoked(false)}>Dismiss</button>
+                    </p>}
                     {children}
                 </main>
             </div>
