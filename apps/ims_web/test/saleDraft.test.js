@@ -15,6 +15,7 @@ const hooks = registerHooks({
 const { listDrafts, getDraft, discardDraft, loadEditor, saveDraft } = await import('../src/features/saleDraft/services/saleDraftService.js');
 const { assign, profileValues, draftBody, mustReload, saveError } = await import('../src/features/saleDraft/utils/participants.js');
 const { pendingCreate, reconcileCreate, recoveryTime } = await import('../src/features/saleDraft/utils/createRecovery.js');
+const { correctionStatus } = await import('../src/features/person/services/correctionService.js');
 hooks.deregister();
 
 const id = '11111111-2222-3333-4444-555555555555';
@@ -336,4 +337,31 @@ test('missing or denied Web Locks fail closed for creation and reconciliation', 
         assert.equal(localStorage.getItem(record.key), record.time);
     }
     assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('draft participants use canonical correction status independent of draft actions', async t => {
+    const grants = ['sale_draft:view', 'sale_draft:update', 'sale_draft:discard', 'person:lookup', 'person:view'];
+    const fetch = session(t, grants, false);
+    assert.equal(canVisit('/data-operator/persons/:id'), true);
+    await assert.rejects(correctionStatus(id));
+    assert.equal(fetch.mock.callCount(), 0);
+    assert.equal(canVisit('/data-operator/sale-drafts/:id/edit'), true);
+    setPermissions(sessionSnapshot(), [...grants, 'person_correction:status']);
+    for (const pending of [true, false]) {
+        fetch.mock.mockImplementation(() => Response.json({ data: { personId: id, hasPendingCorrection: pending } }));
+        assert.equal((await correctionStatus(id)).hasPendingCorrection, pending);
+        assert.equal(fetch.mock.calls.at(-1).arguments[0], '/persons/' + id + '/correction-status');
+    }
+    setPermissions(sessionSnapshot(), ['person_correction:status']);
+    assert.equal(canVisit('/data-operator/persons/:id'), false);
+    await assert.rejects(correctionStatus(id));
+    assert.equal(fetch.mock.callCount(), 2);
+});
+
+test('invalid participant status cannot be interpreted as clearance', async t => {
+    const fetch = session(t, ['person:view', 'person_correction:status']);
+    for (const data of [{ personId: id }, { personId: 'other', hasPendingCorrection: false }]) {
+        fetch.mock.mockImplementation(() => Response.json({ data }));
+        await assert.rejects(correctionStatus(id), /Invalid correction status/);
+    }
 });
