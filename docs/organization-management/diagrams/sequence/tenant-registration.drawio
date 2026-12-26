@@ -1,0 +1,118 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="tenant-registration-1" name="SEQ OM-01    /    Tenant registration and owner provisioning">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1750" pageHeight="992" background="#ffffff" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" vertex="1" value="SEQ OM-01    /    Tenant registration and owner provisioning" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=24;text;strokeColor=none;fontStyle=1;">
+          <mxGeometry x="20" y="10" width="1710" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="actor0" parent="1" vertex="1" value="Platform admin" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="31" y="70" width="288" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="life0" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;shape=line;direction=south;dashed=1;strokeWidth=1.3;">
+          <mxGeometry x="174" y="118" width="2" height="770" as="geometry" />
+        </mxCell>
+        <mxCell id="actor1" parent="1" vertex="1" value="Tenant API" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="381" y="70" width="288" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="life1" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;shape=line;direction=south;dashed=1;strokeWidth=1.3;">
+          <mxGeometry x="524" y="118" width="2" height="770" as="geometry" />
+        </mxCell>
+        <mxCell id="actor2" parent="1" vertex="1" value="CreateTenant / unit of work" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="731" y="70" width="288" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="life2" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;shape=line;direction=south;dashed=1;strokeWidth=1.3;">
+          <mxGeometry x="874" y="118" width="2" height="770" as="geometry" />
+        </mxCell>
+        <mxCell id="actor3" parent="1" vertex="1" value="UserService / lifecycle" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="1081" y="70" width="288" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="life3" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;shape=line;direction=south;dashed=1;strokeWidth=1.3;">
+          <mxGeometry x="1224" y="118" width="2" height="770" as="geometry" />
+        </mxCell>
+        <mxCell id="actor4" parent="1" vertex="1" value="PostgreSQL + audit" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="1431" y="70" width="288" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="life4" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;shape=line;direction=south;dashed=1;strokeWidth=1.3;">
+          <mxGeometry x="1574" y="118" width="2" height="770" as="geometry" />
+        </mxCell>
+        <mxCell id="msg1" parent="1" edge="1" value="1. POST /api/tenant" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="175" y="166" as="sourcePoint" />
+            <mxPoint x="525" y="166" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg2" parent="1" edge="1" value="2. Check admin, grant and input" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="525" y="227" as="sourcePoint" />
+            <mxPoint x="875" y="227" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg3" parent="1" edge="1" value="3. BEGIN • check reserved email and CNIC" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="288" as="sourcePoint" />
+            <mxPoint x="1575" y="288" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg4" parent="1" edge="1" value="4. Insert active tenant and record tenant.created" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="349" as="sourcePoint" />
+            <mxPoint x="1575" y="349" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg5" parent="1" edge="1" value="5. Create OWNER with same client" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="410" as="sourcePoint" />
+            <mxPoint x="1225" y="410" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg6" parent="1" edge="1" value="6. Insert login with password hash" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1225" y="471" as="sourcePoint" />
+            <mxPoint x="1575" y="471" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg7" parent="1" edge="1" value="7. Set temporary expiry and change flag" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1225" y="532" as="sourcePoint" />
+            <mxPoint x="1575" y="532" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg8" parent="1" edge="1" value="8. Record account.created" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1225" y="593" as="sourcePoint" />
+            <mxPoint x="1575" y="593" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg9" parent="1" edge="1" value="9. Credential and expiry" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1225" y="654" as="sourcePoint" />
+            <mxPoint x="875" y="654" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg10" parent="1" edge="1" value="10. COMMIT both records and both audits" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="715" as="sourcePoint" />
+            <mxPoint x="1575" y="715" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg11" parent="1" edge="1" value="11. Tenant plus credential fields" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="776" as="sourcePoint" />
+            <mxPoint x="525" y="776" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg12" parent="1" edge="1" value="12. 201 • no-store" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="525" y="837" as="sourcePoint" />
+            <mxPoint x="175" y="837" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="note" parent="1" vertex="1" value="A reservation collision rejects registration. A failed account or audit write rolls back the tenant. Deliver the temporary credential once." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=15;fillColor=#F5F5F5;">
+          <mxGeometry x="32" y="907" width="1686" height="57" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

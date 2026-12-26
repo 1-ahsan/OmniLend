@@ -1,5 +1,7 @@
 # Customer relationships
 
+[Customer reads and internal establishment](../../../../../../docs/person-management/api/customers.md)
+
 After migration 052, customers contains only id, tenant_id, person_id, created_at, established_at, established_by, established_branch_id and established_sale_id. The tenant and Person pair is unique. A deferred database check requires the establishing sale, Customer, branch and approving Manager to agree. The link and establishment metadata are immutable.
 
 GET /api/customers/:id continues to require authenticated Customer and Person access. The response is {"data":{"id":"…","establishedAt":"…","person":{"id":"…","name":"Example","phone":"***4567","cnic":"*****-*******-*","version":2}}}. Resolve current profiles from Person for both Customer and Guarantor views. Keep transaction history and identifiers unchanged.

@@ -1,0 +1,133 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="branch-lifecycle-1" name="SEQ OM-02    /    Branch creation, status changes and deletion">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1750" pageHeight="1236" background="#ffffff" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" vertex="1" value="SEQ OM-02    /    Branch creation, status changes and deletion" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=24;text;strokeColor=none;fontStyle=1;">
+          <mxGeometry x="20" y="10" width="1710" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="actor0" parent="1" vertex="1" value="Tenant owner" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="31" y="70" width="288" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="life0" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;shape=line;direction=south;dashed=1;strokeWidth=1.3;">
+          <mxGeometry x="174" y="118" width="2" height="1014" as="geometry" />
+        </mxCell>
+        <mxCell id="actor1" parent="1" vertex="1" value="Branch API" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="381" y="70" width="288" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="life1" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;shape=line;direction=south;dashed=1;strokeWidth=1.3;">
+          <mxGeometry x="524" y="118" width="2" height="1014" as="geometry" />
+        </mxCell>
+        <mxCell id="actor2" parent="1" vertex="1" value="BranchMutation" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="731" y="70" width="288" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="life2" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;shape=line;direction=south;dashed=1;strokeWidth=1.3;">
+          <mxGeometry x="874" y="118" width="2" height="1014" as="geometry" />
+        </mxCell>
+        <mxCell id="actor3" parent="1" vertex="1" value="Corrections / Sales" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="1081" y="70" width="288" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="life3" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;shape=line;direction=south;dashed=1;strokeWidth=1.3;">
+          <mxGeometry x="1224" y="118" width="2" height="1014" as="geometry" />
+        </mxCell>
+        <mxCell id="actor4" parent="1" vertex="1" value="PostgreSQL + audit" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=17;fontStyle=1;fillColor=#F2F2F2;">
+          <mxGeometry x="1431" y="70" width="288" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="life4" parent="1" vertex="1" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=14;shape=line;direction=south;dashed=1;strokeWidth=1.3;">
+          <mxGeometry x="1574" y="118" width="2" height="1014" as="geometry" />
+        </mxCell>
+        <mxCell id="msg1" parent="1" edge="1" value="1. POST, PATCH or DELETE" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="175" y="166" as="sourcePoint" />
+            <mxPoint x="525" y="166" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg2" parent="1" edge="1" value="2. Owner and operation grant" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="525" y="227" as="sourcePoint" />
+            <mxPoint x="875" y="227" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg3" parent="1" edge="1" value="3. BEGIN • lock eligible tenant FOR UPDATE" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="288" as="sourcePoint" />
+            <mxPoint x="1575" y="288" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="group3" parent="1" vertex="1" value="Create or change an existing branch" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fillColor=#F2F2F2;fontStyle=1;">
+          <mxGeometry x="32" y="317" width="1686" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="msg4" parent="1" edge="1" value="4. Create only • check code and capacity, then insert active branch" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="410" as="sourcePoint" />
+            <mxPoint x="1575" y="410" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg5" parent="1" edge="1" value="5. Existing only • lock live tenant branch FOR UPDATE" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="471" as="sourcePoint" />
+            <mxPoint x="1575" y="471" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="group6" parent="1" vertex="1" value="Deactivation or deletion only • activation skips closure checks" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fillColor=#F2F2F2;fontStyle=1;">
+          <mxGeometry x="32" y="500" width="1686" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="msg6" parent="1" edge="1" value="6. Check obligations and transfers, plus physical stock for deletion" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="593" as="sourcePoint" />
+            <mxPoint x="1575" y="593" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg7" parent="1" edge="1" value="7. Withdraw pending corrections" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="654" as="sourcePoint" />
+            <mxPoint x="1225" y="654" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg8" parent="1" edge="1" value="8. Remove payloads and audit withdrawals" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1225" y="715" as="sourcePoint" />
+            <mxPoint x="1575" y="715" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg9" parent="1" edge="1" value="9. Delete only • discard saved drafts" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="776" as="sourcePoint" />
+            <mxPoint x="1225" y="776" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg10" parent="1" edge="1" value="10. Return discarded count" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1225" y="837" as="sourcePoint" />
+            <mxPoint x="875" y="837" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="group12" parent="1" vertex="1" value="Existing changes write status or deleted_at • creation already inserted the branch" style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=16;fillColor=#F2F2F2;fontStyle=1;">
+          <mxGeometry x="32" y="866" width="1686" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="msg11" parent="1" edge="1" value="11. Existing only • apply update and database guards" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="959" as="sourcePoint" />
+            <mxPoint x="1575" y="959" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg12" parent="1" edge="1" value="12. Audit change and notify eligible owners, then COMMIT" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="1020" as="sourcePoint" />
+            <mxPoint x="1575" y="1020" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg13" parent="1" edge="1" value="13. 201 created or 200 changed" style="edgeStyle=none;rounded=0;strokeColor=#000000;strokeWidth=1.6;fontSize=15;fontFamily=Helvetica;fontColor=#000000;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=6;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="875" y="1081" as="sourcePoint" />
+            <mxPoint x="175" y="1081" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="note" parent="1" vertex="1" value="Same-status PATCH returns the locked row without an event. Any closure, audit or notification failure rolls back all changes including cleanup." style="rounded=0;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Helvetica;fontColor=#000000;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;fontSize=15;fillColor=#F5F5F5;">
+          <mxGeometry x="32" y="1151" width="1686" height="57" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -4,6 +4,8 @@ Use JSON and an Authorization header with a Bearer access token. The server gets
 
 ## Manager routes
 
+See the [manager contract](../../../../../../docs/organization-management/api/managers.md) and [cumulative grants](../../../../../../docs/organization-management/technical/authorization-rbac.md#delegation-and-account-effects).
+
 | Method and path | Required permissions | Input | Success data |
 | --- | --- | --- | --- |
 | GET /api/manager | manager:view | None | Summary array |
@@ -85,9 +87,9 @@ POST /api/auth/login accepts email and password. When data.mustChangePassword is
 
 ## Employee workflows for managers
 
-Use /api/employees/:id as the prefix below. Owner access and the listed employee permission are required for these manager records. Account changes additionally require the corresponding manager account permission. See [employee operations](../employee/README.md) for worker setup and full employee contracts.
+Use /api/employees/:id as the prefix below. Owner access and the listed employee permission are required for these manager records. Account changes additionally require the corresponding manager account permission. See [employee operations](../../../../../../docs/organization-management/api/employees.md) and [worker setup](../../../../../../docs/organization-management/technical/employee-transfers.md#worker-and-concurrency).
 
-Success uses `{"success":true,"data":...}`. Employee mutations return employee records or operation-specific results, which can include private fields. Do not reuse them as manager summary objects. Refetch manager data after a change.
+Successful employee responses contain `success: true` and `data`. Employee mutations return employee records or operation-specific results, which can include private fields. Do not reuse them as manager summary objects. Refetch manager data after a change.
 
 | Method and suffix | Permission | Request or result |
 | --- | --- | --- |
@@ -100,7 +102,7 @@ Success uses `{"success":true,"data":...}`. Employee mutations return employee r
 | GET /transfers | employee:transfer | Transfer history |
 | PATCH /transfers/:transferId/cancel | employee:transfer | Empty object, pending transfer only |
 | PATCH /terminate | employee:terminate, manager:deactivate | `{"reason":"Resigned"}` from active or inactive employment |
-| PATCH /rehire | employee:rehire, manager:create for provisioning | branchId, designationId, salary, reason and optional email. Returns new temporary credentials for restored manager login |
+| PATCH /rehire | employee:rehire, manager:create for provisioning | branchId, designationId and salary. Supply a reason for changed pay and an email if needed. Returns new temporary credentials for restored manager login |
 | PATCH /designation | employee:designation | designationId, optional salary with reason. Changing login role requires confirmAccountChange and applicable account permissions |
 | PATCH /resolve-designation | employee:resolve-designation | designationId for unresolved records, confirmAccountChange and email when required |
 
@@ -127,5 +129,5 @@ Handle HTTP status and message. Some middleware also includes success set to fal
 | 403 | Owner, permission or token-purpose restriction |
 | 404 | Missing or cross-tenant manager, unavailable branch or resource |
 | 409 | Duplicate account, capacity conflict, invalid transition or unavailable account |
-| 422 | Missing or violated salary policy |
+| 422 | Salary outside the applicable range. The system fallback has a zero minimum and no maximum |
 | 500 | Unexpected server failure. Show a generic error and avoid retrying credential issuance blindly |

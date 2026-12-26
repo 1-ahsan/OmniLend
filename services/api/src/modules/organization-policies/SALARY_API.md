@@ -1,4 +1,6 @@
-# Salary policies — Phase 1
+# Salary policies
+
+[Policy index](../../../../../docs/organization-policies/README.md) · [Route reference](../../../../../docs/organization-policies/api/salary-policies.md)
 
 Base path `/api/organization-policies/salary-policies`. Authenticate with a Bearer token. Tenant and actor come from the session. Reads require `salary-policy:view`. Owners and permitted managers can read within their designation scope. Only owners with `salary-policy:manage` can write. Owners alone may request history or explicit evaluation times.
 
@@ -6,7 +8,7 @@ Base path `/api/organization-policies/salary-policies`. Authenticate with a Bear
 
 `GET /effective?designationId=<uuid>&at=2026-12-20`
 
-Both parameters are optional. Omit designationId to resolve the tenant default. Omit at for the database clock. A calendar date means midnight in the tenant business timezone. An ISO timestamp requires Z or a numeric offset. Effective intervals include the start and exclude the end.
+Both parameters are optional. Omit designationId to resolve the tenant default. Omit at for the database clock. A calendar date means midnight in the tenant timezone effective on that date. An ISO timestamp requires Z or a numeric offset. Effective intervals include the start and exclude the end.
 
 Example HTTP 200 with no applicable configuration
 
@@ -30,7 +32,7 @@ Example HTTP 200 with no applicable configuration
 
 An applicable designation version wins over the tenant version for both system and custom designations. Otherwise use the immutable system default. Configured results have source designation or tenant, configured true, and the persisted version fields including its UUID. A tenant result may be inherited. Branch is reserved for other policies. A missing or inaccessible scope is an error.
 
-For compatibility `GET /applicable/:designationId` accepts the same optional at parameter and returns the resolved policy directly in data. The previously null result is now a system object. Never send its null ID to write routes. A null maximum removes the organizational ceiling. Monetary values still require 0 through 9999999999.99 with at most two decimal places.
+For compatibility `GET /applicable/:scope` takes a designation UUID and accepts the same optional owner at parameter and returns the resolved policy directly in data. The previously null result is now a system object. Never send its null ID to write routes. A null maximum removes the organizational ceiling. Monetary values still require 0 through 9999999999.99 with at most two decimal places.
 
 ## Configured versions
 

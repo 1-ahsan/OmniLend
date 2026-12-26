@@ -1,5 +1,7 @@
 # Permanent Person corrections (BE-C4)
 
+[Shared status and preparation reads](../../../../../../docs/person-management/api/persons.md#correction-boundary)
+
 Apply 048 through 052 after 047 before enabling the UI. Follow the [Customer migration prerequisites](../customer/README.md). The API reuses the existing Person lookup and versioned encryption configuration. Keep older encryption keys available while proposals exist. The immutable CNIC trigger also blocks ciphertext replacement, so future CNIC key rotation requires separately authorized maintenance.
 
 Use Bearer authentication and JSON. Responses wrap results in `data`. Treat all responses as private and do not persist review data in browser storage or logs. Tenant, requester and branch come from authentication. A correction is independent of any draft.

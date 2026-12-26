@@ -1,5 +1,7 @@
 # Manager capacity policies
 
+[Policy index](../../../../../docs/organization-policies/README.md) · [Route reference](../../../../../docs/organization-policies/api/manager-limits.md)
+
 Base path `/api/organization-policies/manager-limits`. Use a Bearer access token. The authenticated session supplies the tenant and actor. Reads require `manager-limit:view` and an owner or assigned branch manager. Writes require an owner with `manager-limit:manage`. Managers can read only their own active branch and cannot request history or an explicit evaluation time.
 
 ## Effective capacity
@@ -34,7 +36,7 @@ A null maximum means no additional organizational limit. Never convert it to zer
 | Route | Contract |
 | --- | --- |
 | GET / | data contains items, page and limit. Optional branchId, default=true for tenant versions, history=true for owner history, page and limit. No synthetic rows. |
-| GET /applicable/:branchId | data contains the effective policy directly, including source and configured. Previously absent limits now return the system object. |
+| GET /applicable/:scope | Supply the branch UUID. data contains the effective policy directly, including source and configured. Previously absent limits now return the system object. |
 | POST / | JSON `{"maxActiveManagers":3}` for tenant default. Add branchId for a branch. HTTP 201 with stored row in data. |
 | PUT /:id | JSON `{"maxActiveManagers":4}` replaces an open version in its existing scope. HTTP 200 with successor in data. |
 | DELETE /:id/override | Legacy branch removal. Preserves future versions and returns the inherited row or null. Prefer PATCH reset for retries. |

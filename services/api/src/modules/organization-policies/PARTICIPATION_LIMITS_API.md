@@ -1,5 +1,7 @@
 # Participation limits
 
+[Policy index](../../../../../docs/organization-policies/README.md) · [Route reference](../../../../../docs/organization-policies/api/participation-limits.md)
+
 Use Bearer authentication under `/api/organization-policies/participation-limits`. Only an active tenant Owner with the corresponding permission may access these routes. The authenticated session determines the tenant. Policy access is independent of draft permissions.
 
 | Method and relative path | Permission | Response data |
@@ -38,10 +40,13 @@ The sole current source is saved Sale Draft participation across every branch of
 Use the exported participationLimitService with the business transaction's client after locking the authenticated tenant FOR UPDATE and the scoped branch FOR SHARE. Check lifecycle status, permissions, ownership and expected source version. Pass only unique resolved participants with position and protected lookup, and only a verified source draft UUID or null. Never accept a lookup or an exclusion identifier directly from request data.
 
 - getEffectiveLimits(tenantId, client) returns the current policy or the unlimited default.
-- getParticipationCounts(tenantId, lookups, sourceDraftId, client) groups remaining draft rows by protected identity. Missing identities have zero counts. Combined equals customer plus guarantor. Keep the resulting map internal.
+
+[Sale Draft wiring](../sales/sale-draft/sale-draft.module.js#L19) supplies the effective-limit reader to [DraftParticipation](../sales/sale-draft/application/DraftParticipation.js). The following operations belong to Sale Draft.
+
+- The [draft repository](../sales/sale-draft/infrastructure/PostgresSaleDraftRepository.js#L36) method `counts(lookups, sourceDraftId)` groups remaining draft rows by protected identity. Missing identities have zero counts. Combined equals customer plus guarantor. Keep the resulting map internal.
 - assertDraftMutationAllowed(actor, previous, proposed, sourceDraftId, client) checks each increasing category. A role change checks the newly acquired role, even when combined exposure is unchanged.
 - assertApprovalAllowed(actor, participants, sourceDraftId, client) strictly checks every final role and combined limit. Excluding the verified source before adding the final set prevents counting the same obligation twice.
 
-Before financial workflows go live, add authoritative submitted applications and unresolved approved, overdue and defaulted obligations to counting. Transfer contributions atomically during lifecycle transitions and release them on rejection or financial resolution. Retain the correction and reviewed-version checks at approval. Strict submission rules and cancelled-contract resolution remain undecided. There is no submission, approval or settlement implementation here.
+Proposed future integration, pending policy approval. Before financial workflows go live, add authoritative submitted applications and unresolved approved, overdue and defaulted obligations to counting. Transfer contributions atomically during lifecycle transitions and release them on rejection or financial resolution. Retain the correction and reviewed-version checks at approval. Strict submission rules and cancelled-contract resolution remain undecided. There is no submission, approval or settlement implementation here.
 
 Deploy migration 054 before enabling these routes or draft writes. The migration leaves existing drafts intact. Check for saved drafts on previously deleted branches separately and obtain remediation approval before deleting any such records.

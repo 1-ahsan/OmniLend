@@ -1,0 +1,106 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="participation" name="04   Participation check within a saved draft mutation">
+    <mxGraphModel pageWidth="1200" pageHeight="920" page="1" grid="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" value="04   Participation check within a saved draft mutation" style="whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontSize=20;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;">
+          <mxGeometry x="40" y="20" width="1120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" value="Draft operation" style="whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontStyle=1;fillColor=#f5f5f5;">
+          <mxGeometry x="43" y="100" width="224" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;dashed=1;endArrow=none;strokeColor=#777777;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="155" y="148" as="sourcePoint" />
+            <mxPoint x="155" y="733" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" value="DraftParticipation" style="whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontStyle=1;fillColor=#f5f5f5;">
+          <mxGeometry x="338" y="100" width="224" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;dashed=1;endArrow=none;strokeColor=#777777;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="450" y="148" as="sourcePoint" />
+            <mxPoint x="450" y="733" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" value="Limit service" style="whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontStyle=1;fillColor=#f5f5f5;">
+          <mxGeometry x="633" y="100" width="224" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;dashed=1;endArrow=none;strokeColor=#777777;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="745" y="148" as="sourcePoint" />
+            <mxPoint x="745" y="733" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" value="PostgreSQL repositories" style="whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontStyle=1;fillColor=#f5f5f5;">
+          <mxGeometry x="928" y="100" width="224" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" edge="1" value="" style="fontSize=13;labelBackgroundColor=#ffffff;dashed=1;endArrow=none;strokeColor=#777777;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1040" y="148" as="sourcePoint" />
+            <mxPoint x="1040" y="733" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="11" parent="1" edge="1" value="1   Resolved identities and source ID" style="fontSize=13;labelBackgroundColor=#ffffff;verticalAlign=bottom;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="155" y="194" as="sourcePoint" />
+            <mxPoint x="450" y="194" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="12" parent="1" edge="1" value="2   Read tenant limits with client" style="fontSize=13;labelBackgroundColor=#ffffff;verticalAlign=bottom;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="450" y="256" as="sourcePoint" />
+            <mxPoint x="745" y="256" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="13" parent="1" edge="1" value="3   Select open version" style="fontSize=13;labelBackgroundColor=#ffffff;verticalAlign=bottom;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="745" y="318" as="sourcePoint" />
+            <mxPoint x="1040" y="318" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="14" parent="1" edge="1" value="4   Version or no row" style="fontSize=13;labelBackgroundColor=#ffffff;verticalAlign=bottom;endArrow=block;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1040" y="380" as="sourcePoint" />
+            <mxPoint x="745" y="380" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="15" parent="1" edge="1" value="5   Configured or unlimited" style="fontSize=13;labelBackgroundColor=#ffffff;verticalAlign=bottom;endArrow=block;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="745" y="442" as="sourcePoint" />
+            <mxPoint x="450" y="442" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="16" parent="1" edge="1" value="6   Count active saved drafts excluding verified source" style="fontSize=13;labelBackgroundColor=#ffffff;verticalAlign=bottom;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="450" y="504" as="sourcePoint" />
+            <mxPoint x="1040" y="504" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="17" parent="1" edge="1" value="7   Counts by identity and role" style="fontSize=13;labelBackgroundColor=#ffffff;verticalAlign=bottom;endArrow=block;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1040" y="566" as="sourcePoint" />
+            <mxPoint x="450" y="566" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="18" parent="1" edge="1" value="8   Capacity check passed" style="fontSize=13;labelBackgroundColor=#ffffff;verticalAlign=bottom;endArrow=block;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="450" y="628" as="sourcePoint" />
+            <mxPoint x="155" y="628" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="19" parent="1" edge="1" value="9   Continue draft mutation in transaction" style="fontSize=13;labelBackgroundColor=#ffffff;verticalAlign=bottom;endArrow=block;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="155" y="690" as="sourcePoint" />
+            <mxPoint x="1040" y="690" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="20" parent="1" vertex="1" value="Caller holds tenant lock. Unlimited skips counting. A violation stops the mutation with 409, position and category." style="whiteSpace=wrap;html=0;fontSize=14;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;">
+          <mxGeometry x="50" y="751" width="1100" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

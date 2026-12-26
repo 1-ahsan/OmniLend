@@ -1,5 +1,7 @@
 # Bonus policies
 
+[Policy index](../../../../../docs/organization-policies/README.md) · [Route reference](../../../../../docs/organization-policies/api/bonus-policies.md)
+
 Base path `/api/organization-policies/bonus-policies`. Authenticate with a bearer token.
 Successful responses use `{ "success": true, "data": ... }`. Dates are tenant-local YYYY-MM-DD,
 inclusive start and exclusive end. A null end is open.
@@ -26,7 +28,7 @@ assigned-branch designations only. Returned designation IDs respect that scope.
 ## Writes — owner with bonus-policy:manage
 
 POST / creates a family (201). PUT /:id publishes a later version (200) starting after
-today and the previous start. Both return a version and accept a full configuration:
+today and the previous start. A successor normally inherits an omitted end date. At the exact previous end the close step is skipped and the successor can be open-ended. Both return a version and accept a full configuration:
 
 ```json
 {"name":"Sale reward","bonusType":"SALES","calculationType":"FIXED_AMOUNT",

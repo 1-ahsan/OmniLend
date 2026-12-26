@@ -1,0 +1,58 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="calendar" name="02   Working calendar">
+    <mxGraphModel pageWidth="1200" pageHeight="1100" page="1" grid="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" value="02   Working calendar" style="whiteSpace=wrap;html=0;fontSize=14;spacing=6;fontSize=20;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;">
+          <mxGeometry x="40" y="20" width="1120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" value="attendance_policies&#10;&#10;PK id    FK tenant_id, created_by&#10;timezone · grace_minutes · office_start / office_end&#10;effective_from / effective_to   date" style="whiteSpace=wrap;html=0;fontSize=14;spacing=6;fillColor=#e1f5ee;strokeColor=#32846c;">
+          <mxGeometry x="690" y="100" width="460" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" value="tenants&#10;id" style="whiteSpace=wrap;html=0;fontSize=14;spacing=6;fillColor=#f5f5f5;">
+          <mxGeometry x="50" y="119" width="290" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" edge="1" value="tenant_id" style="fontSize=13;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;exitX=1;exitY=0.5;entryX=0;entryY=0.25;" source="4" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" value="users&#10;(tenant_id, id)" style="whiteSpace=wrap;html=0;fontSize=14;spacing=6;fillColor=#f5f5f5;">
+          <mxGeometry x="50" y="214" width="290" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" edge="1" value="tenant_id + created_by" style="fontSize=13;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;exitX=1;exitY=0.5;entryX=0;entryY=0.75;" source="6" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" value="attendance_policy_working_days&#10;&#10;PK (tenant_id, attendance_policy_id, day_of_week)&#10;ISO weekday 1–7" style="whiteSpace=wrap;html=0;fontSize=14;spacing=6;fillColor=#e1f5ee;strokeColor=#32846c;">
+          <mxGeometry x="690" y="314" width="460" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" value="attendance_policies&#10;(tenant_id, id)" style="whiteSpace=wrap;html=0;fontSize=14;spacing=6;fillColor=#f5f5f5;">
+          <mxGeometry x="50" y="381" width="290" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" edge="1" value="tenant_id + attendance_policy_id" style="fontSize=13;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERoneToMany;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" source="9" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" vertex="1" value="organization_holidays&#10;&#10;PK id    FK tenant_id, created_by&#10;holiday_date · name&#10;cancelled_by · cancelled_at · cancellation_reason" style="whiteSpace=wrap;html=0;fontSize=14;spacing=6;fillColor=#e1f5ee;strokeColor=#32846c;">
+          <mxGeometry x="690" y="528" width="460" height="222" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" value="tenants&#10;id" style="whiteSpace=wrap;html=0;fontSize=14;spacing=6;fillColor=#f5f5f5;">
+          <mxGeometry x="50" y="537" width="290" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" edge="1" value="tenant_id" style="fontSize=13;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;exitX=1;exitY=0.5;entryX=0;entryY=0.16666666666666666;" source="12" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" vertex="1" value="users&#10;(tenant_id, id)" style="whiteSpace=wrap;html=0;fontSize=14;spacing=6;fillColor=#f5f5f5;">
+          <mxGeometry x="50" y="611" width="290" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="15" parent="1" edge="1" value="tenant_id + created_by" style="fontSize=13;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" source="14" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="16" parent="1" vertex="1" value="users&#10;(tenant_id, id)" style="whiteSpace=wrap;html=0;fontSize=14;spacing=6;fillColor=#f5f5f5;">
+          <mxGeometry x="50" y="685" width="290" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="17" parent="1" edge="1" value="tenant_id + cancelled_by" style="fontSize=13;labelBackgroundColor=#ffffff;startArrow=ERzeroToOne;endArrow=ERzeroToMany;exitX=1;exitY=0.5;entryX=0;entryY=0.8333333333333334;" source="16" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
