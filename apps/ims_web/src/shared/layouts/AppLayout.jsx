@@ -25,6 +25,9 @@ import {
 
 function moduleNavigation(base) {
     return [
+        canVisit(base + '/sale-drafts')
+            ? { label: 'Sale Drafts', path: base + '/sale-drafts', icon: FileText }
+            : { label: 'New Sale Draft', path: base + '/sale-drafts/new', icon: FileText },
         { label: 'Guarantors', path: `${base}/guarantors`, icon: Users },
         { label: 'Persons', path: `${base}/persons`, icon: Users },
         {

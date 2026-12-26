@@ -55,6 +55,13 @@ export function canVisit(path) {
         case 'products/add': return hasPermission('product:create');
         case 'products/:id/edit': return all('product:view', 'product:update');
         case 'person-corrections': return !!user.branchId && !!user.employeeId && all('person:view', 'person_correction:view');
+        case 'sale-drafts/new':
+            return !!user.branchId && !!user.employeeId && all('sale_draft:create', 'person:lookup');
+        case 'sale-drafts/:id/edit':
+            return canVisit(base + '/sale-drafts/:id') && all('sale_draft:update', 'person:lookup');
+        case 'sale-drafts': case 'sale-drafts/:id':
+            return !!user.branchId && !!user.employeeId && hasPermission('sale_draft:view')
+                && (page === 'sale-drafts' || hasPermission('person:view'));
         case 'customers': return all('person:search', 'customer:view');
         case 'customers/:id': return all('person:view', 'customer:view');
         case 'guarantors': return all('person:search', 'guarantor:view');
