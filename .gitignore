@@ -29,3 +29,7 @@ AGENTS.md
 *.sql.bak
 *.dump
 *.backup
+
+
+# Frontend recovery artifacts
+/.frontend-recovery/
