@@ -25,6 +25,7 @@ import {
 
 function moduleNavigation(base) {
     return [
+        { label: 'Sale Drafts', path: `${base}/sale-drafts`, icon: FileText },
         { label: 'Guarantors', path: `${base}/guarantors`, icon: Users },
         { label: 'Persons', path: `${base}/persons`, icon: Users },
         {

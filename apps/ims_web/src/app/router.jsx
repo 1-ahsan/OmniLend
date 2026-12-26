@@ -1,3 +1,5 @@
+import SaleDraftsPage from '../features/saleDraft/pages/SaleDraftsPage.jsx';
+import SaleDraftDetailsPage from '../features/saleDraft/pages/SaleDraftDetailsPage.jsx';
 import CustomerDetailsPage from '../features/customer/pages/CustomerDetailsPage.jsx';
 import { UnknownRoute } from '../shared/components/RecordLink.jsx';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
@@ -49,6 +51,8 @@ function protectPage(route) {
 function moduleRoutes(base) {
     return [
         { path: `${base}/person-corrections`, element: <CorrectionsPage /> },
+        { path: `${base}/sale-drafts`, element: <SaleDraftsPage /> },
+        { path: `${base}/sale-drafts/:id`, element: <SaleDraftDetailsPage /> },
         { path: `${base}/customers`, element: <PersonsPage relationship="customer" /> },
         { path: `${base}/customers/:id`, element: <CustomerDetailsPage /> },
         { path: `${base}/guarantors`, element: <PersonsPage relationship="guarantor" /> },

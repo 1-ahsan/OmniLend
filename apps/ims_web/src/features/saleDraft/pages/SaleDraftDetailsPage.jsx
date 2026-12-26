@@ -1,0 +1,40 @@
+import { useParams } from 'react-router-dom';
+import { BackLink, RecordLink } from '../../../shared/components/RecordLink.jsx';
+import AppLayout from '../../../shared/layouts/AppLayout.jsx';
+import { directoryPath, homePath } from '../../../shared/utils/navigation.js';
+import { sessionRevision } from '../../auth/utils/authSession.js';
+import usePersons from '../../person/utils/usePersons.js';
+import { getDraft } from '../services/saleDraftService.js';
+
+function Participant({ label, person }) {
+    return <div className="space-y-1 border-b border-gray-200 py-3">
+        <h2 className="font-semibold">{label}</h2>
+        <RecordLink className="text-blue-700" to={person.id ? homePath() + '/persons/' + person.id : null}>
+            {person.name}
+        </RecordLink>
+        <p>{person.id ? 'Existing Person' : 'Provisional'} · {person.phone}</p>
+    </div>;
+}
+
+function Details({ id }) {
+    const { loading, data, error } = usePersons(getDraft, id);
+    if (loading) return <p role="status">Loading sale draft…</p>;
+    if (error) return <p role="alert">{error}</p>;
+    return <>
+        <h1 className="text-xl font-semibold">{data.number} · Version {data.version}</h1>
+        <p>Created {new Date(data.createdAt).toLocaleString()} · Updated {new Date(data.updatedAt).toLocaleString()}</p>
+        <Participant label="Buyer" person={data.buyer} />
+        {data.guarantors.length ? data.guarantors.map((person, index) =>
+            <Participant key={index} label={'Guarantor ' + (index + 1)} person={person} />) : <p>No guarantors.</p>}
+    </>;
+}
+
+export default function SaleDraftDetailsPage() {
+    const { id } = useParams();
+    return <AppLayout title="Sale draft">
+        <div className="space-y-4 text-sm">
+            <BackLink fallback={directoryPath('sale-drafts')} />
+            <Details key={sessionRevision() + ':' + id} id={id} />
+        </div>
+    </AppLayout>;
+}
