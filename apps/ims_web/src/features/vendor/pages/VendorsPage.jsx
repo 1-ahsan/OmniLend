@@ -1,21 +1,20 @@
-import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { RecordLink } from '../../../shared/components/RecordLink.jsx';
+import { useDirectoryState, useRestoreScroll } from '../../../shared/hooks/useDirectoryState.js';
 import { Plus } from 'lucide-react';
 import AppLayout from '../../../shared/layouts/AppLayout.jsx';
 import { VendorFeedback } from '../components/VendorRecord.jsx';
 import useVendors from '../utils/useVendors.js';
-import { getSession } from '../../auth/utils/authSession.js';
+import { hasPermission, getSession } from '../../auth/utils/authSession.js';
 
 export default function VendorsPage() {
-    const { state } = useLocation();
-    const [search, setSearch] = useState(state?.query || '');
-    const [status, setStatus] = useState(state?.status || 'all');
-    const [page, setPage] = useState(state?.page || 1);
+    const [search, setSearch] = useDirectoryState('search', '');
+    const [status, setStatus] = useDirectoryState('status', 'all');
+    const [page, setPage] = useDirectoryState('page', 1);
     const manager = getSession()?.user.accountType === 'tenant_manager';
     const query = search.trim();
     const result = useVendors({ query, status, page });
+    useRestoreScroll(!result.loading);
     const { rows, pagination } = result;
-    const directory = { query, status, page };
 
     return (
         <AppLayout title="Vendors">
@@ -36,9 +35,9 @@ export default function VendorsPage() {
                         <option value="active">Active</option>
                         <option value="inactive">Inactive</option>
                     </select>
-                    {manager && <Link to="register" state={directory} className="flex items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">
+                    {manager && hasPermission('vendor:create') && <RecordLink to="register" className="flex items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">
                         <Plus size={17} /> Register Vendor
-                    </Link>}
+                    </RecordLink>}
                 </div>
                 <div className="rounded-lg border border-gray-200 bg-white">
                     {!rows ? <div className="p-5"><VendorFeedback {...result} /></div>
@@ -53,7 +52,7 @@ export default function VendorsPage() {
                                     {rows.map(row => (
                                         <tr key={row.id} className="block p-4 wrap-anywhere md:table-row">
                                             <td className="block font-medium text-blue-700 md:table-cell md:p-4">
-                                                <Link to={String(row.id)} state={directory}>{row.name}</Link>
+                                                <RecordLink to={String(row.id)}>{row.name}</RecordLink>
                                                 <p className="text-xs text-gray-500">{row.vendorCode}</p>
                                             </td>
                                             <td className="block md:table-cell md:p-4">{row.phone || 'No phone'}</td>

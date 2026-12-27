@@ -1,4 +1,6 @@
 # OmniLend
+welcome 
+
 
 About OmniLend
 OmniLend is a multi-tenant B2B SaaS platform for retailers that sell goods for cash or in installments. It connects purchasing, branch inventory, sales, and collections so teams can follow a product from the vendor order through the customer's final payment.

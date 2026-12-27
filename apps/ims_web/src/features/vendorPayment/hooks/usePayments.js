@@ -1,7 +1,7 @@
 import { createContext } from 'react';
 import { getSession, sessionRevision } from '../../auth/utils/authSession.js';
 import usePurchaseData from '../../purchase/hooks/usePurchaseData.js';
-import { getVendor } from '../../vendor/services/vendorService.js';
+import { relatedVendor } from '../../vendor/services/vendorService.js';
 import { minorUnits } from '../../purchase/utils/amounts.js';
 import { readPayments, readVendorFinance } from '../services/paymentService.js';
 
@@ -32,7 +32,7 @@ async function load(key) {
     }
     if (kind === 'review' || kind === 'detail') {
         requireScope(authorized(data) && data.id === id && Array.isArray(data.allocations));
-        const vendor = await getVendor(data.vendorId);
+        const vendor = await relatedVendor(data.vendorId);
         requireScope(vendor.id === data.vendorId && sessionRevision() === revision);
         return { payment: { ...data, vendor } };
     }
@@ -45,10 +45,14 @@ async function load(key) {
     if (kind === 'queue') return { totalPending: pagination.total };
     const vendors = new Map();
     await Promise.all([...new Set(rows.map(row => row.vendorId))].map(async vendorId => {
-        vendors.set(vendorId, await getVendor(vendorId));
+        vendors.set(vendorId, await relatedVendor(vendorId));
     }));
     requireScope(revision === sessionRevision());
     return { rows: rows.map(row => ({ ...row, vendor: vendors.get(row.vendorId) })), pagination };
+}
+
+export function loadPaymentCount(revision) {
+    return load(JSON.stringify([revision, 'queue', null, {}]));
 }
 
 export function usePayments(kind, id, filters = {}) {

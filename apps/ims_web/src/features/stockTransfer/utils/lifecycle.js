@@ -4,7 +4,7 @@ export function inScope(row, user) {
 }
 
 export function allowed(row, user, action) {
-    if (!inScope(row, user)) return false;
+    if (!inScope(row, user) || !user.permissions?.includes('stock_transfer:view') || !user.permissions.includes('stock_transfer:' + action)) return false;
     const source = row.sourceBranchId === user.branchId;
     const pending = row.status === 'pending_approval';
     switch (action) {

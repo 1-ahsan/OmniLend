@@ -4,7 +4,7 @@ import usePurchaseData from '../../purchase/hooks/usePurchaseData.js';
 import { readReturns } from '../services/returnService.js';
 import { requireScope, validateEligibility } from '../validation/eligibility.js';
 
-import { getVendor } from '../../vendor/services/vendorService.js';
+import { relatedVendor } from '../../vendor/services/vendorService.js';
 
 export const ReturnQueue = createContext(null);
 
@@ -22,7 +22,7 @@ async function load(key) {
     const authorized = row => row?.branchId === user.branchId && (manager || row.createdBy === user.id);
     if (kind === 'detail' || kind === 'review') {
         requireScope(authorized(data) && data.id === id && Array.isArray(data.units));
-        const vendor = await getVendor(data.vendorId);
+        const vendor = await relatedVendor(data.vendorId);
         requireScope(vendor.id === data.vendorId && sessionRevision() === revision);
         return { record: { ...data, vendor } };
     }
@@ -36,10 +36,14 @@ async function load(key) {
     if (kind === 'queue') return { totalPending: pagination.total };
     const vendors = new Map();
     await Promise.all([...new Set(rows.map(row => row.vendorId))].map(async vendorId => {
-        vendors.set(vendorId, await getVendor(vendorId));
+        vendors.set(vendorId, await relatedVendor(vendorId));
     }));
     requireScope(sessionRevision() === revision);
     return { rows: rows.map(row => ({ ...row, vendor: vendors.get(row.vendorId) })), pagination };
+}
+
+export function loadReturnCount(revision) {
+    return load(JSON.stringify([revision, 'queue', null, {}]));
 }
 
 export function useReturns(kind, id, filters = {}) {

@@ -1,6 +1,10 @@
+import { useDirectoryState, useRestoreScroll } from '../../../shared/hooks/useDirectoryState.js';
+import { directoryPath } from '../../../shared/utils/navigation.js';
+import { BackLink, RecordLink } from '../../../shared/components/RecordLink.jsx';
+import { canEditRecord, canOpen, canResubmit } from '../../auth/utils/portalAccess.js';
 import ReturnHistory from '../../purchaseReturn/components/ReturnHistory.jsx';
 import { useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import AppLayout from '../../../shared/layouts/AppLayout.jsx';
 import { getSession } from '../../auth/utils/authSession.js';
 import PlanDialog from '../../product/components/PlanDialog.jsx';
@@ -11,7 +15,7 @@ import { getCorrections, getPurchase, savePurchase } from '../services/purchaseS
 import { displayAmount } from '../../vendorPayment/utils/allocations.js';
 
 function Corrections({ id }) {
-    const [page, setPage] = useState(1);
+    const [page, setPage] = useDirectoryState('correctionsPage', 1);
     const { data, loading, error, retry } = usePurchaseData(getCorrections, JSON.stringify([id, page]));
     return (
         <section className="space-y-3">
@@ -42,6 +46,7 @@ export default function PurchaseDetailsPage() {
 
 function Details({ id }) {
     const { data, error, loading, retry } = usePurchaseData(getPurchase, id);
+    useRestoreScroll(!loading);
     const { state } = useLocation();
     const manager = getSession().user.accountType === 'tenant_manager';
     const [confirm, setConfirm] = useState(false);
@@ -69,25 +74,25 @@ function Details({ id }) {
     }
     return (
         <div className="space-y-5 text-sm">
-            <Link to=".." relative="path" className="text-blue-700">Back to Purchases</Link>
+            <BackLink fallback={directoryPath('purchases')} />
             {notice && <p role="status">{notice}</p>}
             {failure && <p role="alert">{failure}</p>}
             {loading && <p role="status">Loading purchase…</p>}
             {error && <p role="alert">{error} <button onClick={retry}>Retry</button></p>}
             {data && <>
                 <h1 className="text-xl font-semibold">Purchase {data.reference}</h1>
-                <PurchaseInfo purchase={data} />
+                <PurchaseInfo purchase={data} retry={retry} />
                 <div className="flex flex-wrap gap-4 text-blue-700">
-                    {['pending_approval', 'rejected'].includes(data.status) && <Link to="edit">Edit purchase</Link>}
-                    {manager && data.status === 'received' && <Link to="edit">Correct purchase</Link>}
-                    {manager && data.status === 'pending_approval' &&
-                        <Link to={'/manager/purchase-approvals/' + id}>Review purchase</Link>}
-                    {!manager && data.status === 'rejected' &&
+                    {['pending_approval', 'rejected'].includes(data.status) && canEditRecord('purchase', false) && <RecordLink to="edit">Edit purchase</RecordLink>}
+                    {manager && canEditRecord('purchase', true) && data.status === 'received' && <RecordLink to="edit">Correct purchase</RecordLink>}
+                    {manager && canOpen('purchase-approvals/:id') && data.status === 'pending_approval' &&
+                        <RecordLink to={'/manager/purchase-approvals/' + id}>Review purchase</RecordLink>}
+                    {data.status === 'rejected' && canResubmit('purchase') &&
                         <button type="button" onClick={() => setConfirm(true)}>Resubmit</button>}
                 </div>
-                {data.status === 'received' && <ReturnHistory kind="purchase" id={id} />}
+                {data.status === 'received' && canOpen('purchase-returns') && <ReturnHistory kind="purchase" id={id} />}
                 {data.status === 'received' && <Corrections id={id} />}
-                {confirm && <PlanDialog title="Resubmit for approval?" onCancel={() => !saving && setConfirm(false)}>
+                {confirm && data.status === 'rejected' && canResubmit('purchase') && <PlanDialog title="Resubmit for approval?" onCancel={() => !saving && setConfirm(false)}>
                     <div className="flex justify-end gap-4">
                         <button disabled={saving} onClick={() => setConfirm(false)}>Cancel</button>
                         <button disabled={saving} onClick={resubmit}>{saving ? 'Submitting…' : 'Confirm'}</button>

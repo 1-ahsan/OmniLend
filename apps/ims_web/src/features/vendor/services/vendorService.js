@@ -1,3 +1,5 @@
+import { requireAccess, canOpen, optionalRead } from '../../auth/utils/portalAccess.js';
+import { getSession, hasPermission } from '../../auth/utils/authSession.js';
 import apiRequest from '../../../services/api/apiClient.js';
 
 export async function searchVendors({ q = '', status = 'all', page = 1, limit = 20 } = {}) {
@@ -17,26 +19,38 @@ async function vendorRequest(endpoint, options) {
     return data;
 }
 
+export function relatedVendor(id) {
+    const fallback = { id, name: id, unavailable: true };
+    return hasPermission('vendor:view') && id ? optionalRead(async () => {
+        const vendor = await getVendor(id);
+        return vendor.id === id ? vendor : fallback;
+    }, fallback, true) : fallback;
+}
+
 export function getVendor(id) {
     return vendorRequest(`/vendors/${encodeURIComponent(id)}`);
 }
 
-export function registerVendor(values) {
+export async function registerVendor(values) {
+    requireAccess(canOpen('vendors/register'));
     return vendorRequest('/vendors', {
         method: 'POST',
         body: JSON.stringify(values),
     });
 }
 
-export function updateVendor(id, values) {
+export async function updateVendor(id, values) {
+    requireAccess(canOpen('vendors/:id/edit'));
     return vendorRequest(`/vendors/${encodeURIComponent(id)}`, {
         method: 'PUT',
         body: JSON.stringify(values),
     });
 }
 
-export function changeVendorStatus(id, active) {
+export async function changeVendorStatus(id, active) {
     const action = active ? 'reactivate' : 'deactivate';
+    requireAccess(canOpen('vendors') && getSession().user.accountType === 'tenant_manager'
+        && hasPermission('vendor:' + action));
     return vendorRequest(`/vendors/${encodeURIComponent(id)}/${action}`, {
         method: 'PATCH',
     });

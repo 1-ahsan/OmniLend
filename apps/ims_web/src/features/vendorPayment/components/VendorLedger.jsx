@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { TransactionLink } from '../../../shared/components/RecordLink.jsx';
+import { useDirectoryState } from '../../../shared/hooks/useDirectoryState.js';
 import { useVendorFinance } from '../hooks/usePayments.js';
 import FinancialFields from './FinancialFields.jsx';
 import PaymentState from './PaymentState.jsx';
@@ -17,7 +18,10 @@ function fields(resource, row) {
     if (resource === 'ledger') return {
         Date: row.transactionDate?.slice(0, 10),
         Type: types[row.entryType] ?? row.entryType,
-        Reference: row.purchaseReturnId ?? row.paymentId ?? row.purchaseId ?? row.id,
+        ...(row.purchaseReturnId && { Return: <TransactionLink type="PURCHASE_RETURN" id={row.purchaseReturnId} branchId={row.branchId} /> }),
+        ...(row.paymentId && { Payment: <TransactionLink type="VENDOR_PAYMENT" id={row.paymentId} branchId={row.branchId} /> }),
+        ...(row.purchaseId && { Purchase: <TransactionLink type="PURCHASE" id={row.purchaseId} branchId={row.branchId} /> }),
+        Reference: row.id,
         Description: row.description,
         Debit: displayAmount(row.debit),
         Credit: displayAmount(row.credit),
@@ -25,14 +29,16 @@ function fields(resource, row) {
     };
     const advance = resource === 'advances';
     return {
-        Reference: row.referenceNumber,
+        Reference: <TransactionLink type={advance ? 'VENDOR_PAYMENT' : 'PURCHASE'} id={row.id} branchId={row.branchId}>
+            {row.referenceNumber ?? row.id}
+        </TransactionLink>,
         Date: advance ? row.paymentDate?.slice(0, 10) : row.purchaseDate,
         [advance ? 'Available advance' : 'Outstanding']: displayAmount(advance ? row.availableAdvance : row.outstanding),
     };
 }
 
 export function FinanceList({ vendorId, resource, title, filters, children }) {
-    const [page, setPage] = useState(1);
+    const [page, setPage] = useDirectoryState(resource + 'Page', 1);
     const result = useVendorFinance(vendorId, resource, page, filters);
     const { rows, pagination } = result.data ?? {};
     return (
@@ -62,7 +68,7 @@ export function FinanceList({ vendorId, resource, title, filters, children }) {
 const field = 'min-w-0 rounded-md border border-gray-300 bg-white px-3 py-2';
 
 export default function VendorLedger({ vendorId }) {
-    const [filters, setFilters] = useState({ from: '', to: '', entryType: '' });
+    const [filters, setFilters] = useDirectoryState('ledgerFilters', { from: '', to: '', entryType: '' });
     return (
         <FinanceList vendorId={vendorId} resource="ledger" title="Vendor ledger" filters={filters}>
             {resetPage => {

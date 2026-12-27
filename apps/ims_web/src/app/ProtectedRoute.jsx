@@ -1,3 +1,4 @@
+import ApprovalProviders from '../features/approvals/components/ApprovalProviders.jsx';
 import { useLayoutEffect, useSyncExternalStore } from 'react';
 import { refreshPermissions } from '../services/api/apiClient.js';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
@@ -74,5 +75,7 @@ export default function ProtectedRoute({
         return <Navigate to={session.destination} replace />;
     }
 
-    return <Outlet />;
+    const { id, tenantId, branchId } = session.user;
+    const scope = JSON.stringify([revision, tenantId, id, branchId]);
+    return <ApprovalProviders key={scope}><Outlet /></ApprovalProviders>;
 }

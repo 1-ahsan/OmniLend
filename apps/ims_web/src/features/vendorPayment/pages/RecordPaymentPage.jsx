@@ -1,5 +1,9 @@
+import { BackLink } from '../../../shared/components/RecordLink.jsx';
+import { useSavedRecord } from '../../../shared/hooks/useDirectoryState.js';
+import { directoryPath } from '../../../shared/utils/navigation.js';
+import { canEditRecord } from '../../auth/utils/portalAccess.js';
 import { useCallback, useContext, useRef, useState } from 'react';
-import { Link, useBeforeUnload, useBlocker, useParams, useNavigate } from 'react-router-dom';
+import { Link, useBeforeUnload, useBlocker, useParams } from 'react-router-dom';
 import AppLayout from '../../../shared/layouts/AppLayout.jsx';
 import PlanDialog from '../../product/components/PlanDialog.jsx';
 import { getSession } from '../../auth/utils/authSession.js';
@@ -31,7 +35,7 @@ function Existing({ id, allocate }) {
     const manager = getSession().user.accountType === 'tenant_manager';
     const allowed = allocate ? manager && approved && minorUnits(payment.availableAdvance) > 0n
         : (approved && manager) || ['pending_approval', 'rejected'].includes(payment.status);
-    if (!allowed) return <p role="alert">This action is unavailable. <Link to=".." relative="path">Back to payment</Link></p>;
+    if (!allowed || (!allocate && !canEditRecord('vendor_payment', approved))) return <p role="alert">Access denied or payment no longer editable. <Link to=".." relative="path">Back to payment</Link></p>;
     return <Editor original={payment} allocate={allocate} />;
 }
 
@@ -42,7 +46,7 @@ function Editor({ original, allocate = false }) {
     const title = allocate ? 'Allocate Advance' : correcting ? 'Correct Payment' : original ? 'Edit Payment' : 'Record Payment';
     const request = useRef(null);
     const [conflict, setConflict] = useState(false);
-    const navigate = useNavigate();
+    const savedRecord = useSavedRecord('vendor-payments');
     const [draft, setDraft] = useState(() => ({
         vendor: original?.vendor ?? null, branchId: user.branchId,
         date: original?.paymentDate.slice(0, 10) ?? '',
@@ -117,9 +121,7 @@ function Editor({ original, allocate = false }) {
             const payment = await savePayment(original?.id, action, body, request.current?.key);
             saved.current = true;
             queue?.retry();
-            navigate(original ? '..' : '../' + encodeURIComponent(payment.id), {
-                relative: 'path', replace: true, state: { notice: allocate ? 'Advance allocated.' : correcting ? 'Payment corrected.' : original ? 'Payment updated.' : 'Payment recorded.' },
-            });
+            savedRecord(payment.id, original, allocate ? 'Advance allocated.' : correcting ? 'Payment corrected.' : original ? 'Payment updated.' : 'Payment recorded.');
         } catch (error) {
             setFailure(!original && (!error.status || error.status >= 500)
                 ? error.message + ' Check the directory before changing this payment. An unchanged retry uses the same request key.'
@@ -182,7 +184,7 @@ function Editor({ original, allocate = false }) {
                 </>}
                 {failure && <p role="alert" className="text-red-700">{failure}</p>}
                 <div className="flex flex-wrap items-center justify-end gap-4">
-                    <Link to=".." relative="path">Cancel</Link>
+                    <BackLink fallback={original ? '..' : directoryPath('vendor-payments')}>Cancel</BackLink>
                     {review && <button type="button" disabled={saving} onClick={() => setReview(null)}>Edit payment</button>}
                     <button type="submit" disabled={saving || !ready}
                         className="rounded-md bg-blue-600 px-4 py-2 text-white disabled:opacity-50">

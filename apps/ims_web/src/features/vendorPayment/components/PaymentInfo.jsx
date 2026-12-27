@@ -1,3 +1,4 @@
+import { TransactionLink } from '../../../shared/components/RecordLink.jsx';
 import { minorUnits, money } from '../../purchase/utils/amounts.js';
 import FinancialFields from './FinancialFields.jsx';
 import { displayAmount } from '../utils/allocations.js';
@@ -25,7 +26,10 @@ export default function PaymentInfo({ payment, draft = false }) {
             {!payment.allocations ? <p>Allocation details unavailable.</p> : !payment.allocations.length
                 ? <p>No purchase allocations.</p> : payment.allocations.map(row => (
                     <div key={row.purchaseId} className="flex justify-between gap-4 border-t border-gray-200 pt-2">
-                        <span>{row.reference ?? row.purchaseId}</span><span>{displayAmount(row.amount)}</span>
+                        <span>{draft ? row.reference ?? row.purchaseId :
+                            <TransactionLink type="PURCHASE" id={row.purchaseId} branchId={payment.branchId}>
+                                {row.reference ?? row.purchaseId}
+                            </TransactionLink>}</span><span>{displayAmount(row.amount)}</span>
                     </div>
                 ))}
         </section>

@@ -1,5 +1,6 @@
+import { requireAccess, canOpen, optionalRead } from '../../auth/utils/portalAccess.js';
 import apiRequest from '../../../services/api/apiClient.js';
-import { getSession, sessionRevision } from '../../auth/utils/authSession.js';
+import { hasPermission, getSession, sessionRevision } from '../../auth/utils/authSession.js';
 import { inventoryOptions } from '../../inventory/services/inventoryService.js';
 import { allowed, inScope } from '../utils/lifecycle.js';
 
@@ -60,7 +61,9 @@ export async function readTransfers(key) {
         const { rows } = await list(root + '/source-branches', {}, revision, true);
         return new Map(rows.map(row => [row.id, row.name]));
     }
-    const { branches, products } = await inventoryOptions();
+    const empty = { branches: new Map(), products: new Map() };
+    const { branches, products } = kind === 'options' ? await inventoryOptions()
+        : hasPermission('inventory:view') ? await optionalRead(inventoryOptions, empty) : empty;
     manager(revision);
     const branch = id => ({ id, name: branches.get(id) || (id === user.branchId ? 'My branch' : id) });
     if (kind === 'options') {
@@ -75,8 +78,8 @@ export async function readTransfers(key) {
     }
     const { data: row } = await apiRequest(path);
     if (row.id !== id || !inScope(row, user)) throw new Error('Transfer outside branch scope.');
-    const [history, attempts] = await Promise.all(['history', 'receipt-attempts'].map(suffix =>
-        list(path + '/' + suffix, {}, revision, true)));
+    const [history, attempts] = hasPermission('stock_transfer:history') ? await Promise.all(['history', 'receipt-attempts'].map(suffix =>
+        optionalRead(() => list(path + '/' + suffix, {}, revision, true), null))) : [];
     return {
         ...row, source: branch(row.sourceBranchId), destination: branch(row.destinationBranchId),
         lines: row.items.map(item => ({
@@ -84,13 +87,13 @@ export async function readTransfers(key) {
                 name: products.get(item.productId)?.name || item.productId },
             units: row.units.filter(unit => unit.productId === item.productId),
         })),
-        events: history.rows, attempts: attempts.rows,
+        events: history?.rows, attempts: attempts?.rows ?? [],
     };
 }
 
 export async function saveTransfer(record, action, fields, retry, revision) {
     const user = manager(revision);
-    if (record && !allowed(record, user, action)) throw new Error('Action unavailable.');
+    requireAccess(record ? allowed(record, user, action) : canOpen('stock-transfers/new'));
     const path = record ? endpoint(record.id) + '/' + action : root;
     const body = JSON.stringify(record ? { version: record.version, ...fields } : fields);
     const signature = JSON.stringify([revision, path, body]);

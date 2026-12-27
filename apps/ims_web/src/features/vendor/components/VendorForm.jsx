@@ -1,12 +1,14 @@
+import { BackLink } from '../../../shared/components/RecordLink.jsx';
+import { useSavedRecord } from '../../../shared/hooks/useDirectoryState.js';
+import { directoryPath } from '../../../shared/utils/navigation.js';
 import { useCallback, useRef, useState } from 'react';
-import { Link, useBeforeUnload, useBlocker, useLocation, useNavigate } from 'react-router-dom';
+import { useBeforeUnload, useBlocker } from 'react-router-dom';
 import PlanDialog from '../../product/components/PlanDialog.jsx';
 import { fields, validateVendor } from '../validation/vendor.js';
 import { registerVendor, updateVendor } from '../services/vendorService.js';
 
 export default function VendorForm({ title, vendor }) {
-    const navigate = useNavigate();
-    const { state } = useLocation();
+    const savedRecord = useSavedRecord('vendors');
     const initial = Object.fromEntries(fields.map(({ key }) => [key, vendor?.[key] ?? '']));
     const [input, setInput] = useState(initial);
     const [errors, setErrors] = useState({});
@@ -41,11 +43,7 @@ export default function VendorForm({ title, vendor }) {
                 ? await updateVendor(vendor.id, values)
                 : await registerVendor(values);
             submitted.current = true;
-            navigate(vendor ? '..' : `../${saved.id}`, {
-                relative: 'path',
-                replace: true,
-                state: { ...state, notice: vendor ? 'Vendor updated successfully.' : 'Vendor registered successfully.' },
-            });
+            savedRecord(saved.id, vendor, vendor ? 'Vendor updated successfully.' : 'Vendor registered successfully.');
         } catch (error) {
             submitting.current = false;
             setFailure(error.message);
@@ -80,7 +78,7 @@ export default function VendorForm({ title, vendor }) {
             </div>
             {failure && <p role="alert" className="text-red-700">{failure}</p>}
             <div className="flex justify-end gap-3">
-                <Link className="rounded-md border border-gray-300 px-4 py-2" to=".." relative="path" state={state}>Cancel</Link>
+                <BackLink className="rounded-md border border-gray-300 px-4 py-2" fallback={vendor ? '..' : directoryPath('vendors')}>Cancel</BackLink>
                 <button type="submit" disabled={saving || (vendor && !dirty)}
                     className="rounded-md bg-blue-600 px-4 py-2 text-white disabled:opacity-50">
                     {saving ? 'Saving…' : vendor ? 'Save Changes' : title}

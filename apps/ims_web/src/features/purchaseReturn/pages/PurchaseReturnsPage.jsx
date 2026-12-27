@@ -1,9 +1,11 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { RecordLink } from '../../../shared/components/RecordLink.jsx';
+import { useDirectoryState, useRestoreScroll } from '../../../shared/hooks/useDirectoryState.js';
+import { useApprovalPage } from '../../approvals/hooks/useApprovalCount.js';
+import { canOpen, pendingReviewFilter } from '../../auth/utils/portalAccess.js';
 import AppLayout from '../../../shared/layouts/AppLayout.jsx';
 import VendorPicker from '../../vendor/components/VendorPicker.jsx';
 import { Pages } from '../../purchase/components/PurchaseList.jsx';
-import { useReturns } from '../hooks/useReturns.js';
+import { ReturnQueue, useReturns } from '../hooks/useReturns.js';
 import ReturnState from '../components/ReturnState.jsx';
 import ReturnList from '../components/ReturnList.jsx';
 
@@ -14,22 +16,26 @@ export default function PurchaseReturnsPage({ approvals = false }) {
             <section className="space-y-5 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h1 className="text-xl font-semibold text-gray-800">{title}</h1>
-                    {!approvals && <Link className="rounded-md bg-blue-600 px-4 py-2 text-white" to="new">Create Purchase Return</Link>}
+                    {!approvals && canOpen('purchase-returns/new') && <RecordLink className="rounded-md bg-blue-600 px-4 py-2 text-white" to="new">Create Purchase Return</RecordLink>}
                 </div>
-                <Directory approvals={approvals} />
+                <Directory key={approvals ? 'approvals' : 'directory'} approvals={approvals} />
             </section>
         </AppLayout>
     );
 }
 
 function Directory({ approvals }) {
-    const [page, setPage] = useState(1);
-    const [vendor, setVendor] = useState(null);
-    const [filters, setFilters] = useState(approvals ? { actionable: true } : { status: '' });
+    const [page, setPage] = useDirectoryState('page', 1);
+    const [selection, setVendor] = useDirectoryState('vendor', null);
+    const [filters, setFilters] = useDirectoryState('filters', approvals ? {} : { status: '' });
+    const vendor = canOpen('vendors') ? selection : null;
     const result = useReturns('directory', null, {
         page, ...(vendor && { vendorId: vendor.id }),
         ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)),
+        ...(approvals && pendingReviewFilter('purchase_return')),
     });
+    useRestoreScroll(!result.loading);
+    useApprovalPage(ReturnQueue, approvals, Boolean(vendor || filters.from || filters.to), result);
     const bind = key => ({
         value: filters[key] ?? '',
         onChange: event => {
@@ -41,7 +47,7 @@ function Directory({ approvals }) {
     return (
         <>
             <div className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <VendorPicker settlement value={vendor} change={value => { setVendor(value); setPage(1); }} />
+                {canOpen('vendors') && <VendorPicker settlement value={vendor} change={value => { setVendor(value && { id: value.id, name: value.name }); setPage(1); }} />}
                 {!approvals && <select aria-label="Return status" className={field} {...bind('status')}>
                     <option value="">All statuses</option>
                     <option value="pending_approval">Pending approval</option>

@@ -6,7 +6,7 @@ import { refreshPermissions } from '../../../services/api/apiClient.js';
 export default function ProductAccess({ required, page: Page }) {
     const { permissions, error } = useSyncExternalStore(subscribeSession, permissionState);
     if (hasAllPermissions(required)) {
-        return <Page key={permissions.filter(code => code.startsWith('product:')).join('|')} />;
+        return <Page />;
     }
 
     return (

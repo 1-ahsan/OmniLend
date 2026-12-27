@@ -1,3 +1,8 @@
+import SaleDraftEditorPage from '../features/saleDraft/pages/SaleDraftEditorPage.jsx';
+import SaleDraftsPage from '../features/saleDraft/pages/SaleDraftsPage.jsx';
+import SaleDraftDetailsPage from '../features/saleDraft/pages/SaleDraftDetailsPage.jsx';
+import CustomerDetailsPage from '../features/customer/pages/CustomerDetailsPage.jsx';
+import { UnknownRoute } from '../shared/components/RecordLink.jsx';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 
 import LoginPage from '../features/auth/pages/LoginPaje.jsx';
@@ -13,6 +18,9 @@ import AddProductPage from '../features/product/pages/AddProductPage.jsx';
 import EditProductPage from '../features/product/pages/EditProductPage.jsx';
 import ViewProductPage from '../features/product/pages/ViewProductPage.jsx';
 
+import CorrectionsPage from '../features/person/pages/CorrectionsPage.jsx';
+import PersonsPage from '../features/person/pages/PersonsPage.jsx';
+import PersonDetailsPage from '../features/person/pages/PersonDetailsPage.jsx';
 import VendorFormPage from '../features/vendor/pages/VendorFormPage.jsx';
 import VendorDetailsPage from '../features/vendor/pages/VendorDetailsPage.jsx';
 import VendorsPage from '../features/vendor/pages/VendorsPage.jsx';
@@ -33,10 +41,26 @@ import TransferRequestPage from '../features/stockTransfer/pages/TransferRequest
 import TransferDetailsPage from '../features/stockTransfer/pages/TransferDetailsPage.jsx';
 import StockTransfersPage from '../features/stockTransfer/pages/StockTransfersPage.jsx';
 
+import PermissionRoute from './PermissionRoute.jsx';
 import ProtectedRoute from './ProtectedRoute';
+
+function protectPage(route) {
+    if (['/manager', '/data-operator'].includes(route.path) || route.path.endsWith('/profile') || route.path.includes('/products')) return route;
+    return { ...route, element: <PermissionRoute path={route.path}>{route.element}</PermissionRoute> };
+}
 
 function moduleRoutes(base) {
     return [
+        { path: `${base}/person-corrections`, element: <CorrectionsPage /> },
+        { path: `${base}/sale-drafts`, element: <SaleDraftsPage /> },
+        { path: `${base}/sale-drafts/new`, element: <SaleDraftEditorPage /> },
+        { path: `${base}/sale-drafts/:id/edit`, element: <SaleDraftEditorPage /> },
+        { path: `${base}/sale-drafts/:id`, element: <SaleDraftDetailsPage /> },
+        { path: `${base}/customers`, element: <PersonsPage relationship="customer" /> },
+        { path: `${base}/customers/:id`, element: <CustomerDetailsPage /> },
+        { path: `${base}/guarantors`, element: <PersonsPage relationship="guarantor" /> },
+        { path: `${base}/persons`, element: <PersonsPage /> },
+        { path: `${base}/persons/:id`, element: <PersonDetailsPage /> },
         { path: `${base}/vendors`, element: <VendorsPage /> },
         { path: `${base}/vendors/register`, element: base === '/manager' ? <VendorFormPage /> : <Navigate to={`${base}/vendors`} replace /> },
         { path: `${base}/vendors/:id`, element: <VendorDetailsPage /> },
@@ -146,7 +170,7 @@ const router = createBrowserRouter([
                 path: '/manager/products/:id/edit',
                 element: <ProductAccess required={['product:view', 'product:update']} page={EditProductPage} />,
             },
-        ],
+        ].map(protectPage),
     },
     {
         element: (
@@ -180,11 +204,11 @@ const router = createBrowserRouter([
                 path: '/data-operator/products/:id/edit',
                 element: <ProductAccess required={['product:view', 'product:update']} page={EditProductPage} />,
             },
-        ],
+        ].map(protectPage),
     },
     {
         path: '*',
-        element: <Navigate to="/login" replace />,
+        element: <UnknownRoute />,
     },
 ]);
 

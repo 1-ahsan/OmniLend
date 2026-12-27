@@ -51,7 +51,6 @@ export default function TransferOperation({ record, refresh }) {
     const [review, setReview] = useState(null);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
-    const [stale, setStale] = useState(false);
     const retry = useRef(null);
     const saving = useRef(false);
     const can = action => allowed(record, getSession()?.user, action);
@@ -91,7 +90,7 @@ export default function TransferOperation({ record, refresh }) {
             refresh(next.status);
         } catch (err) {
             setError(err.message);
-            setStale(err.status === 409);
+            if (err.status === 409 || err.status === 404) refresh(null, true);
             setReview(null);
             setBusy(false);
             saving.current = false;
@@ -108,11 +107,10 @@ export default function TransferOperation({ record, refresh }) {
             <textarea className={field} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} />
         </label>
         {error && <p role="alert" className="text-red-700">{error}</p>}
-        {stale ? <button className={button} onClick={() => refresh()}>Reload transfer and stock</button> :
-            <div className="flex flex-wrap gap-3">{actions.map(action =>
+        <div className="flex flex-wrap gap-3">{actions.map(action =>
                 <button key={action} className={button + ' capitalize'} onClick={() => prepare(action)}>{action}</button>
-            )}</div>}
-        {review && <PlanDialog title={'Confirm ' + review.action} onCancel={() => !busy && setReview(null)}>
+            )}</div>
+        {review && can(review.action) && <PlanDialog title={'Confirm ' + review.action} onCancel={() => !busy && setReview(null)}>
             <p>{record.transferNumber} · {record.source.name} → {record.destination.name}</p>
             {review.action === 'receive' && <p>{review.fields.units.length} observed, {record.units.length} expected.
                 Any discrepancy keeps the entire shipment in transit.</p>}

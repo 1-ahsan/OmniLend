@@ -94,8 +94,9 @@ function PlanTable({ plans, onView, canEdit, onEdit, canDelete, onDelete, canRev
 export default function InstallmentPlans({ productId, productName, isActive }) {
     const user = getSession()?.user;
     const queue = useContext(ApprovalQueue);
-    const canView = user?.permissions?.includes('installment-plan:view');
-    const canCreate = user?.permissions?.includes('installment-plan:create') ?? true;
+    const canView = Boolean(user?.branchId && user.permissions?.includes('installment-plan:view'));
+    const canCreate = canView && user.permissions.includes('installment-plan:create')
+        && (user.accountType !== 'tenant_manager' || user.permissions.includes('installment-plan:approve'));
     const managerBranchId = user?.accountType === 'tenant_manager' ? user.branchId : null;
     const [review, setReview] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
@@ -136,7 +137,7 @@ export default function InstallmentPlans({ productId, productName, isActive }) {
     }
 
     function canReview(plan, action) {
-        return !(action === 'approve' && queue?.denied) && canReviewPlan(user, plan, managerBranchId, action);
+        return canReviewPlan(user, plan, managerBranchId, action);
     }
 
     function openReview(plan, action) {
@@ -202,7 +203,6 @@ export default function InstallmentPlans({ productId, productName, isActive }) {
         setRevision(value => value + 1);
     }
 
-    // Sessions without a permission list rely on the endpoint's view check.
     if (canView === false || error?.status === 403) return null;
 
     if (!plans && !error) {
@@ -242,7 +242,7 @@ export default function InstallmentPlans({ productId, productName, isActive }) {
                     onCancel={() => setDeleteTarget(null)}
                 />
             )}
-            {editingPlan && (
+            {editingPlan && canEdit(editingPlan) && (
                 <InstallmentPlanForm
                     title="Edit Installment Plan"
                     submitLabel="Save Changes"

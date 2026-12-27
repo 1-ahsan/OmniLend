@@ -1,7 +1,21 @@
+import { requireAccess } from '../../auth/utils/portalAccess.js';
+import { hasReviewPermission } from '../utils/planAccess.js';
+import { getSession, hasPermission } from '../../auth/utils/authSession.js';
 import apiRequest from '../../../services/api/apiClient.js';
 
 const collection = productId => `/product/${productId}/installment-plans`;
 const item = id => `/installment-plans/${id}`;
+
+function checkPlan(action) {
+    const user = getSession()?.user;
+    if (action === 'approve' || action === 'reject') {
+        requireAccess(hasReviewPermission(user, action));
+        return;
+    }
+    requireAccess(user?.branchId && hasPermission('product:view') && hasPermission('installment-plan:view')
+        && hasPermission('installment-plan:' + action)
+        && (action !== 'create' || user.accountType !== 'tenant_manager' || hasPermission('installment-plan:approve')));
+}
 
 const installmentPlanService = {
     async getPendingPlans({ actionable = true, page, limit = 20 }) {
@@ -16,7 +30,8 @@ const installmentPlanService = {
         }
         return data;
     },
-    createPlan(productId, payload) {
+    async createPlan(productId, payload) {
+        checkPlan('create');
         return apiRequest(collection(productId), {
             method: 'POST',
             body: JSON.stringify(payload),
@@ -28,19 +43,23 @@ const installmentPlanService = {
     getPlanById(id) {
         return apiRequest(item(id), { method: 'GET' });
     },
-    updatePlan(id, payload) {
+    async updatePlan(id, payload) {
+        checkPlan('update');
         return apiRequest(item(id), {
             method: 'PUT',
             body: JSON.stringify(payload),
         });
     },
-    deletePlan(id) {
+    async deletePlan(id) {
+        checkPlan('delete');
         return apiRequest(item(id), { method: 'DELETE' });
     },
-    approvePlan(id) {
+    async approvePlan(id) {
+        checkPlan('approve');
         return apiRequest(`${item(id)}/approve`, { method: 'PATCH' });
     },
-    rejectPlan(id, payload) {
+    async rejectPlan(id, payload) {
+        checkPlan('reject');
         return apiRequest(`${item(id)}/reject`, {
             method: 'PATCH',
             body: JSON.stringify(payload),
@@ -50,14 +69,10 @@ const installmentPlanService = {
 
 export default installmentPlanService;
 
-export async function loadPlanPage(page) {
-    try {
-        const data = await installmentPlanService.getPendingPlans({ page });
-        return { ...data, rejectOnly: false };
-    } catch (error) {
-        if (error.status !== 403) throw error;
-        // The pending review query also authorizes Managers with rejection rights only.
-        const data = await installmentPlanService.getPendingPlans({ page, actionable: false });
-        return { ...data, rejectOnly: true };
-    }
+export async function loadPlanPage(key) {
+    const [page, actionable] = JSON.parse(key);
+    const user = getSession()?.user;
+    requireAccess(hasPermission('installment-plan:view') && (hasReviewPermission(user, 'approve')
+        || (!actionable && hasReviewPermission(user, 'reject'))));
+    return installmentPlanService.getPendingPlans({ page, actionable });
 }

@@ -8,13 +8,6 @@ export function inventoryPath() {
     return portal() + '/stock-overview';
 }
 
-export function transactionPath(type, id, branchId) {
-    if (!id || !branchId || branchId !== getSession()?.user.branchId) return null;
-    if (type === 'PURCHASE') return portal() + '/purchases/' + encodeURIComponent(id);
-    if (type === 'PURCHASE_RETURN') return portal() + '/purchase-returns/' + encodeURIComponent(id);
-    return null;
-}
-
 export function label(value) {
     return value?.replaceAll('_', ' ').toLowerCase();
 }
