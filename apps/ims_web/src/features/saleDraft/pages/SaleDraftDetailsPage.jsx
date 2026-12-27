@@ -1,3 +1,4 @@
+import ParticipantCorrection from '../components/ParticipantCorrection.jsx';
 import { canOpen } from '../../auth/utils/portalAccess.js';
 import { useLocation, useParams } from 'react-router-dom';
 import { BackLink, RecordLink } from '../../../shared/components/RecordLink.jsx';
@@ -10,9 +11,7 @@ import { getDraft } from '../services/saleDraftService.js';
 function Participant({ label, person }) {
     return <div className="space-y-1 border-b border-gray-200 py-3">
         <h2 className="font-semibold">{label}</h2>
-        <RecordLink className="text-blue-700" to={person.id ? homePath() + '/persons/' + person.id : null}>
-            {person.name}
-        </RecordLink>
+        <ParticipantCorrection person={person} />
         <p>{person.id ? 'Existing Person' : 'Provisional'} · {person.phone}</p>
     </div>;
 }
