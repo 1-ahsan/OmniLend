@@ -1,3 +1,4 @@
+import { canViewVendor } from '../../src/modules/vendors/services/vendorService'
 import { canViewTransfers } from '../../src/modules/inventory/services/transferService'
 import { ArrowLeftRight } from 'lucide-react-native'
 import { canViewInventory } from '../../src/modules/inventory/services/inventoryService'
@@ -10,7 +11,9 @@ import { modules } from '../../src/config/modules'
 
 export default function More() {
   const session = snapshot().session
-  const available = modules.filter(([, , route]) => route !== '/inventory' || canViewInventory(session))
+  const available = modules.filter(([, , route]) =>
+    (route !== '/inventory' || canViewInventory(session)) &&
+    (route !== '/vendors' || canViewVendor(session)))
   if (!canViewInventory(session) && canViewTransfers(session)) {
     available.push(['Stock transfers', ArrowLeftRight, '/inventory/transfers'])
   }

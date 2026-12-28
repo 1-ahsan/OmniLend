@@ -1,3 +1,4 @@
+import { canViewVendor } from '../src/modules/vendors/services/vendorService'
 import { canViewTransfers } from '../src/modules/inventory/services/transferService'
 import '../global.css'
 import { canViewInventory } from '../src/modules/inventory/services/inventoryService'
@@ -73,6 +74,22 @@ export default function RootLayout() {
           <Stack.Screen name="organization-policies/salary/index" options={{ headerShown: true, title: "Salary Policies", headerTintColor: "#0f766e" }} />
           <Stack.Screen name="organization-policies/salary/create" options={{ headerShown: true, title: "Configure salary policy", headerTintColor: "#0f766e" }} />
           <Stack.Screen name="organization-policies/salary/[id]" options={{ headerShown: true, title: "Salary policy details", headerTintColor: "#0f766e" }} />
+          <Stack.Protected guard={canViewVendor(session)}>
+            <Stack.Screen name="vendors/index" options={{ headerShown: true, title: 'Vendors', headerTintColor: '#0f766e' }} />
+            <Stack.Screen name="vendors/[id]" options={{ headerShown: true, title: 'Vendor details', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={canViewVendor(session, 'balance')}>
+            <Stack.Screen name="vendors/balance" options={{ headerShown: true, title: 'Financial overview', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={canViewVendor(session, 'ledger')}>
+            <Stack.Screen name="vendors/ledger" options={{ headerShown: true, title: 'Vendor ledger', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={canViewVendor(session, 'advances')}>
+            <Stack.Screen name="vendors/advances" options={{ headerShown: true, title: 'Advances', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={canViewVendor(session, 'outstanding-purchases')}>
+            <Stack.Screen name="vendors/outstanding-purchases" options={{ headerShown: true, title: 'Outstanding purchases', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
           <Stack.Protected guard={canViewTransfers(session)}>
             <Stack.Screen name="inventory/transfers/index" options={{ headerShown: true, title: 'Stock transfers', headerTintColor: '#0f766e' }} />
             <Stack.Screen name="inventory/transfers/[id]" options={{ headerShown: true, title: 'Transfer details', headerTintColor: '#0f766e' }} />

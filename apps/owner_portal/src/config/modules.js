@@ -1,4 +1,4 @@
-import { Boxes, Building2, UserCog, IdCard, Users, Wallet, Package, ScrollText, Settings } from 'lucide-react-native'
+import { Store, Boxes, Building2, UserCog, IdCard, Users, Wallet, Package, ScrollText, Settings } from 'lucide-react-native'
 
 export const modules = [
   ['Branches', Building2, '/branches'],
@@ -7,6 +7,7 @@ export const modules = [
   ['Employees', Users, '/employees'],
   ['Organization Policies', ScrollText, '/organization-policies'],
   ['Inventory', Boxes, '/inventory'],
+  ['Vendors', Store, '/vendors'],
   ['Salary & Bonuses', Wallet],
   ['Products & Installment Plans', Package],
   ['Audit Logs', ScrollText],
