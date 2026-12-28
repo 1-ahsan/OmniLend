@@ -2,6 +2,7 @@ import { permitted } from '../src/modules/procurement/service'
 import { canViewVendor } from '../src/modules/vendors/services/vendorService'
 import { canViewTransfers } from '../src/modules/inventory/services/transferService'
 import '../global.css'
+import { canReadNotifications } from '../src/modules/notifications/services/notificationService'
 import { canViewInventory } from '../src/modules/inventory/services/inventoryService'
 import { useEffect, useSyncExternalStore } from 'react'
 import { ActivityIndicator, AppState, View } from 'react-native'
@@ -112,6 +113,9 @@ export default function RootLayout() {
             <Stack.Screen name="inventory/units/index" options={{ headerShown: true, title: 'Stock units', headerTintColor: '#0f766e' }} />
             <Stack.Screen name="inventory/units/[id]" options={{ headerShown: true, title: 'Unit details', headerTintColor: '#0f766e' }} />
             <Stack.Screen name="inventory/movements" options={{ headerShown: true, title: 'Stock movements', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={canReadNotifications(session)}>
+            <Stack.Screen name="notifications" options={{ headerShown: true, title: "Notifications", headerTintColor: "#0f766e" }} />
           </Stack.Protected>
           <Stack.Screen name="module" options={{ headerShown: true, title: 'Owner Portal', headerTintColor: '#0f766e' }} />
         </Stack.Protected>
