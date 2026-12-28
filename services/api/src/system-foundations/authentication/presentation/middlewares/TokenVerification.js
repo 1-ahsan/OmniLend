@@ -16,7 +16,7 @@ export function authenticateToken(tokenService, repository, replacementOnly = fa
         if (user.mustChangePassword !== replacementOnly) {
             return res.status(403).json({ success: false, message: "Invalid token purpose." });
         }
-        req.user = { ...user.identity(), token_version: user.tokenVersion };
+        req.user = { ...user.identity(), token_version: user.tokenVersion, exp: claims.exp };
         next();
     };
 }

@@ -1,3 +1,4 @@
+import { transactionalAuthorization } from "./transactional-authorization.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -98,13 +99,14 @@ test("employee accounts", async t => {
     const remote = await issue(second);
     const ordinary = await post("/employees",{branchId:branch,designationId:clerk.id,name:"Clerk",salary:20});
     const manager = await post("/manager",{branchId:branch,name:"Manager",email:randomUUID()+"@example.test",salary:30});
-    async function replace(row) {
+    async function replace(row, password = randomUUID()) {
         const restricted = await login(row.email,row.temporaryPassword);
         assert.ok(restricted.mustChangePassword);
-        const session = await request("/auth/replace-password",restricted.accessToken,"POST",{newPassword:randomUUID()});
+        const session = await request("/auth/replace-password",restricted.accessToken,"POST",{newPassword:password});
         return session.accessToken;
     }
-    const assigned = await replace(manager);
+    const managerPassword = randomUUID();
+    const assigned = await replace(manager, managerPassword);
     const path = "/employees/"+op.id;
     const reset = (token=owner,status=200) => request(path+"/reset-password",token,"PATCH",{},status);
     const state = async (account,eligible,replace,employment="active") => {
@@ -233,5 +235,62 @@ test("employee accounts", async t => {
             assert.ok(secrets.every(secret=>!serialized.includes(secret)));
             assert.ok(!serialized.includes((await current()).password_hash));
         }
+    });
+
+    const operatorPassword = randomUUID();
+    const remoteToken = await replace(remote, operatorPassword);
+    for (const [role, employee, route, password, oldToken, peer] of [
+        ["operator", remote, "/employees/", operatorPassword, remoteToken, assigned],
+        ["manager", manager, "/manager/", managerPassword, assigned, null]
+    ]) {
+        await t.test(role + " deactivation revokes business access permanently for prior sessions", async () => {
+            const target = route + employee.id;
+            const changeStatus = action => request(target + "/" + action, owner, "PATCH", {});
+            const activePeer = peer ?? (await login(remote.email, operatorPassword)).accessToken;
+            const status = async () => (await pool.query(
+                "SELECT id,status,token_version FROM users WHERE tenant_id=$1 AND employee_id=$2",
+                [tenant, employee.id])).rows[0];
+            const before = await status();
+            const product = { name: randomUUID(), company: "Test", model: "Lifecycle" };
+            const denied = async () => {
+                await request("/product", oldToken, "GET", undefined, 401);
+                await request("/product", oldToken, "POST", product, 401);
+                await request("/auth/me", oldToken, "GET", undefined, 401);
+                await request("/inventory", activePeer);
+            };
+            await request("/product", oldToken);
+            await request(target + "/deactivate", outsider, "PATCH", {}, 404);
+            await request("/product", oldToken);
+            await changeStatus("deactivate");
+            const inactive = await status();
+            assert.equal(inactive.status, "inactive");
+            assert.ok(inactive.token_version > before.token_version);
+            await login(employee.email, password, 401);
+            await denied();
+
+            await changeStatus("reactivate");
+            const restored = await status();
+            assert.equal(restored.id, before.id);
+            assert.equal(restored.status, "active");
+            assert.ok(restored.token_version > inactive.token_version);
+            await denied();
+            const fresh = (await login(employee.email, password)).accessToken;
+            await request("/product", fresh);
+            await request("/product", fresh, "POST", product, 201);
+            await request("/product", oldToken, "GET", undefined, 401);
+            assert.equal((await pool.query("SELECT id FROM products WHERE tenant_id=$1 AND name=$2",
+                [tenant, product.name])).rowCount, 1);
+            const { rows } = await pool.query(`SELECT action FROM audit_logs
+                WHERE tenant_id=$1 AND entity_id=$2 AND actor_user_id=$3
+                AND action IN ('account.deactivated','account.reactivated') ORDER BY action`,
+                [tenant, before.id, ownerId]);
+            assert.deepEqual(rows.map(row => row.action), ["account.deactivated", "account.reactivated"]);
+        });
+    }
+
+    await transactionalAuthorization(t, {
+        pool, owner, manager, other, second, branch,
+        login: () => login(manager.email, managerPassword),
+        operator: (await login(remote.email, operatorPassword)).accessToken
     });
 });
