@@ -21,7 +21,12 @@ export class InventoryService {
         return this.transfers.receive.execute(actor,doc,units,client);
     }
 
-    constructor(read, receive, returns, transfers) {
+    resolveUnitCosts(actor, selections, client) {
+        return this.costs.execute(actor, selections, client);
+    }
+
+    constructor(read, receive, returns, transfers, costs) {
+        this.costs = costs;
         this.transfers=transfers;
         this.returns = returns;
         this.read = read;

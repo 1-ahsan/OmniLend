@@ -88,3 +88,14 @@ test("reduced limits grandfather unchanged roles but reject role increases and s
         return true;
     });
 });
+
+test("guarantor-first saves use guarantor capacity and cannot pass approval without a buyer", async () => {
+    const participation = new DraftParticipation(async () => limits(1,1), () => ({
+        counts:async () => new Map([[guarantor.lookup.toString("hex"),{customer:1,guarantor:0}]])
+    }));
+    await participation.assertDraftMutationAllowed(actor,[],[guarantor],undefined,{});
+    for (const rows of [[],[guarantor]]) {
+        await assert.rejects(participation.assertApprovalAllowed(actor,rows,"saved",{}),
+            {statusCode:400,message:"Buyer required for approval"});
+    }
+});

@@ -78,10 +78,56 @@ export class PostgresSaleDraftRepository extends ISaleDraftRepository {
                 VALUES ($1,$2,$3,$4,$5,$6,$7)`,
                 [this.tenant,id,row.position,row.lookup,row.personId,row.encrypted,row.encryptionVersion]);
         }
+        return this.recordRequest(result.rows[0],key,fingerprint);
+    }
+
+    async recordRequest(saved,key,fingerprint) {
         await this.client.query(`INSERT INTO sale_draft_requests
             (tenant_id,draft_id,actor_id,request_key,fingerprint,version) VALUES ($1,$2,$3,$4,$5,$6)`,
-            [this.tenant,id,this.user,key,fingerprint,result.rows[0].version]);
-        return result.rows[0];
+            [this.tenant,saved.id,this.user,key,fingerprint,saved.version]);
+        return saved;
+    }
+
+    // The caller holds a scoped lock on this draft through commit.
+    async commercial(id) {
+        const params = [this.tenant,id];
+        const {rows:[terms]} = await this.client.query(`SELECT sale_mode AS mode, repayment_months AS months,
+            requested_down_payment::text AS "requestedDownPayment",minimum_down_payment::text AS "minimumDownPayment"
+            FROM sale_drafts WHERE tenant_id=$1 AND id=$2`,params);
+        const {rows:items} = await this.client.query(`SELECT product_id AS "productId",
+            inventory_unit_id AS "inventoryUnitId",selling_price::text AS "sellingPrice"
+            FROM sale_draft_items WHERE tenant_id=$1 AND draft_id=$2 ORDER BY position`,params);
+        return {...terms,items};
+    }
+
+    async activeProducts(items) {
+        const ids = [...new Set(items.map(item=>item.productId))];
+        const result = await this.client.query(`SELECT id FROM products
+            WHERE tenant_id=$1 AND id=ANY($2::uuid[]) AND is_active ORDER BY id FOR SHARE`,[this.tenant,ids]);
+        return result.rowCount===ids.length;
+    }
+
+    async saveCommercial(id,input,quote,profiles,key,fingerprint) {
+        const {rows:[saved]} = await this.client.query(`UPDATE sale_drafts SET sale_mode=$4,
+            repayment_months=$5,requested_down_payment=$6,minimum_down_payment=$7,
+            version=version+1,updated_at=clock_timestamp()
+            WHERE tenant_id=$1 AND id=$2 AND branch_id=$3 RETURNING id,number,version`,
+            [this.tenant,id,this.branch,input.mode,input.months,input.downPayment,quote?.minimumDownPayment]);
+        for (const row of profiles) {
+            await this.client.query(`UPDATE sale_draft_participants SET encrypted=$4,encryption_version=$5
+                WHERE tenant_id=$1 AND draft_id=$2 AND position=$3`,
+                [this.tenant,id,row.position,row.encrypted,row.encryptionVersion]);
+        }
+        await this.client.query("DELETE FROM sale_draft_items WHERE tenant_id=$1 AND draft_id=$2",[this.tenant,id]);
+        if (input.items.length) {
+            await this.client.query(`INSERT INTO sale_draft_items
+                (tenant_id,draft_id,position,product_id,inventory_unit_id,selling_price)
+                SELECT $1,$2,ord,product,unit,price FROM
+                unnest($3::uuid[],$4::uuid[],$5::numeric[]) WITH ORDINALITY AS i(product,unit,price,ord)`,
+                [this.tenant,id,input.items.map(i=>i.productId),input.items.map(i=>i.inventoryUnitId),
+                    input.items.map((_,index)=>quote?.items[index].sellingPrice ?? null)]);
+        }
+        return this.recordRequest(saved,key,fingerprint);
     }
 
     async discardBranchDrafts(branchId) {
@@ -94,8 +140,10 @@ export class PostgresSaleDraftRepository extends ISaleDraftRepository {
     }
 
     async discard(id) {
-        await this.client.query("DELETE FROM sale_drafts WHERE tenant_id=$1 AND branch_id=$2 AND id=$3",
+        const result = await this.client.query(`DELETE FROM sale_drafts d
+            WHERE tenant_id=$1 AND branch_id=$2 AND id=$3 RETURNING to_jsonb(d)->>'sale_mode' AS mode`,
             [this.tenant,this.branch,id]);
+        return result.rows[0]?.mode;
     }
 }
 

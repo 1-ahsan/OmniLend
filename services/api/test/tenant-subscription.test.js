@@ -38,19 +38,19 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
     ({ pool } = await import("../src/config/database.js"));
     const query = (sql, params) => pool.query(sql, params);
     const one = async (sql, params) => (await query(sql, params)).rows[0];
-    async function migrate(ignorePattern) {
+    async function migrate(ignorePattern, direction = "up", count) {
         const client = await pool.connect();
         try {
             const { rows: [settings] } = await client.query(`SELECT current_setting('data_directory') AS dir,
                 current_setting('unix_socket_directories') AS socket, current_setting('listen_addresses') AS listen`);
             assert.deepEqual(settings, { dir: cluster, socket: dir, listen: "" });
             await runner({ dbClient: client, dir: resolve("../database/migrations"), migrationsTable: "test_migrations",
-                direction: "up", ignorePattern, log: () => {} });
+                direction, count, ignorePattern, log: () => {} });
         } finally {
             client.release(true); // A failed migration may leave an aborted transaction and advisory lock.
         }
     }
-    await migrate("(016|055|056)_.*");
+    await migrate("(016|055|056|057|058|059|060)_.*");
     const latest = async () => (await one("SELECT name FROM test_migrations ORDER BY id DESC LIMIT 1")).name;
     assert.equal(await latest(), "054_participation_limit_policies");
     const a = randomUUID(), b = randomUUID(), admin = randomUUID();
@@ -69,7 +69,15 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
     });
     await query("UPDATE tenants SET owner_cnic='11111-1111111-1' WHERE id=$1", [b]);
     await migrate("016_.*");
-    assert.equal(await latest(), "056_subscription_payments");
+    assert.equal(await latest(), "060_commercial_draft_items");
+    await t.test("057–060 roll back to the subscription ledger and reapply in order", async () => {
+        await migrate("016_.*", "down", 4);
+        assert.equal(await latest(), "056_subscription_payments");
+        await migrate("016_.*");
+        const { rows } = await query("SELECT name FROM test_migrations ORDER BY id DESC LIMIT 4");
+        assert.deepEqual(rows.map(r => r.name), ["060_commercial_draft_items", "059_commercial_policy_boundaries",
+            "058_commercial_policies", "057_optional_sale_draft_buyer"]);
+    });
     await query(`INSERT INTO users(id,email,password_hash,account_type,role_id)
         SELECT $1,'admin@example.test','fixture','platform_admin',id FROM roles WHERE name='SUPER_ADMIN'`, [admin]);
     for (const code of ["tenant:payment", "tenant:update", "tenant:create", "tenant:view",

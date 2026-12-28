@@ -1,3 +1,4 @@
+import { check } from "../../../identity/person/domain/Person.js";
 import { assertCapacity } from "../domain/ParticipationCapacity.js";
 
 export class DraftParticipation {
@@ -13,6 +14,7 @@ export class DraftParticipation {
     }
 
     async assertApprovalAllowed(actor, participants, sourceDraftId, client) {
+        check(participants.some(row => row.position===0),400,"Buyer required for approval");
         return this.evaluate(actor, [], participants, sourceDraftId, client, true);
     }
 

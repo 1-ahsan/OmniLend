@@ -21,7 +21,8 @@ export default class PostgresDesignationRepository extends IDesignationRepositor
               AND ((u.account_type = 'tenant_owner' AND r.name = 'OWNER')
                 OR (u.account_type = 'tenant_manager' AND r.name = 'MANAGER')
                 OR (u.account_type = 'tenant_user' AND r.name = 'DATA_OPERATOR'
-                    AND p.code IN ('attendance-policy:view','holiday:view')))
+                    AND p.code IN ('attendance-policy:view','holiday:view',
+                        'commercial-pricing:view','installment-duration:view')))
             FOR SHARE OF u, rp, t`, [user.id, user.tenantId, resource + ":" + action]);
         const actor = rows[0];
         check(actor, 403, "Access denied");

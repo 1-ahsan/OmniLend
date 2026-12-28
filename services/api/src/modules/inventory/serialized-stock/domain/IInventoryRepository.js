@@ -1,4 +1,6 @@
 export class IInventoryRepository {
+    async lockCostScope(actor, client, purpose) { throw new Error("Not implemented"); }
+    async unitCosts(actor, ids, client) { throw new Error("Not implemented"); }
     async applyTransfer(actor,doc,units,status,client) { throw new Error("Not implemented"); }
     async returnUnits(actor, doc, client) { throw new Error("Not implemented"); }
     async allowed(actor, client) { throw new Error("Not implemented"); }

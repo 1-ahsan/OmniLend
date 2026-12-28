@@ -69,12 +69,12 @@ test("authentication eligibility is the original standalone SQL fragment", () =>
     assert.equal(source.trim(), "export const authenticationContext = `" + authenticationContext + "`;");
 });
 
-test("all sixteen eligibility sites import the dependency-free authentication component", () => {
+test("all seventeen eligibility sites import the dependency-free authentication component", () => {
     const sites = [
         ["../src/system-foundations/authentication/infrastructure/repositories/PostgresAuthRepository.js", 3],
         ["../src/modules/organization-management/manager/infrastructure/repositories/PostgresManagerRepository.js", 1],
         ["../src/modules/organization-management/employee/infrastructure/repositories/PostgresEmployeeRepository.js", 1],
-        ["../src/modules/inventory/serialized-stock/infrastructure/postgres-inventory-repository.js", 2],
+        ["../src/modules/inventory/serialized-stock/infrastructure/postgres-inventory-repository.js", 3],
         ["../src/modules/identity/person/infrastructure/PostgresPersonRepository.js", 1],
         ["../src/modules/procurement/purchase/infrastructure/postgres-purchase-repository.js", 2],
         ["../src/modules/procurement/purchase-return/infrastructure/postgres-purchase-return-repository.js", 1],

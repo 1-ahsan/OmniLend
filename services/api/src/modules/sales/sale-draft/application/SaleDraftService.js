@@ -14,6 +14,7 @@ export class SaleDraftService {
 
     async execute(actor,request) {
         check(["view", "create", "update", "discard"].includes(request.action), 400, "Invalid draft action");
+        if (request.commercial) check(["view","update"].includes(request.action),400,"Invalid commercial action");
         const writing = request.action!=="view";
         check(actor?.tenantId && ((!writing && actor.role==="OWNER") ||
             (["MANAGER","DATA_OPERATOR"].includes(actor.role) && actor.branchId && actor.employeeId)),
@@ -24,6 +25,7 @@ export class SaleDraftService {
             const mode = !writing && !request.id ? "list" : request.action;
             const identity = await this.identityForDraft(actor, client, mode);
             const context = {actor,client,repo,identity};
+            if (request.commercial && !writing) return this.commercial.read(context,request);
             if (writing || request.id) context.keys = this.keys();
             return (writing ? this.write : this.read).execute(context,request);
         });
