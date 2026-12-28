@@ -11,7 +11,8 @@ function validateId(id) {
 }
 
 export default class InstallmentPlanService {
-    constructor({ repository, productRepository, auditLogService, unitOfWork, operations }) {
+    constructor({ authorizationService, repository, productRepository, auditLogService, unitOfWork, operations }) {
+        this.authorizationService = authorizationService;
         this.repository = repository;
         this.productRepository = productRepository;
         this.auditLogService = auditLogService;
@@ -34,17 +35,14 @@ export default class InstallmentPlanService {
         }
 
         if (action === "pending") {
-            const actor = await this.getActor(tenantId, userId, "view", client);
+            const actor = await this.getActor(user, "view", client);
             if (actor.role !== "manager" || !(actor.canApprove || actor.canReject)) {
                 fail(403, "Access denied.");
             }
             return this.operations.pending.execute({ filters, repository: this.repository, actor, client });
         }
         const readOnly = action === "list" || action === "view";
-        // Lock the tenant before actor, product and plan rows, as deletion also locks users.
-        if (!readOnly) await this.productRepository.lockEligibleTenant(tenantId, client);
-        const permission = readOnly ? "view" : action;
-        const actor = await this.getActor(tenantId, userId, permission, client);
+        const actor = await this.getActor(user, readOnly ? "view" : action, client);
         const { product, plan } = await this.loadRecords(action, id, tenantId, readOnly, client);
 
         if (plan) {
@@ -74,8 +72,15 @@ export default class InstallmentPlanService {
         });
     }
 
-    async getActor(tenantId, userId, permission, client) {
-        const actor = await this.repository.actor(tenantId, userId, permission, client);
+    async getActor(user, permission, client) {
+        const { tenantId, id: userId, employeeId, branchId } = user;
+        let actor;
+        if (permission === "view") {
+            actor = await this.repository.actor(tenantId, userId, permission, client);
+        } else {
+            await this.authorizationService.authorizeWrite(user, "installment-plan:" + permission, client);
+            actor = { tenantId, userId, employeeId, branchId, role: user.role.toLowerCase() };
+        }
         if (!actor || !["owner", "manager", "data_operator"].includes(actor.role)) {
             fail(403, "Access denied.");
         }

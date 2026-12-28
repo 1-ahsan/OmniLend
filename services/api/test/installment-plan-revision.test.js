@@ -29,11 +29,15 @@ function fixture() {
         return { rows: [{ ...row }] };
     }};
     const repository = new Repository();
-    repository.actor = async () => ({ ...user, userId:user.id });
     repository.create = async (productId, actor, data) => ({ ...data, id: randomUUID(), productId, approvalStatus: "pending" });
     const service = new Service({
         repository, unitOfWork: { execute: fn => fn(client) },
-        productRepository: { lockEligibleTenant: async () => {}, findByIdForUpdate: async id => ({ id, isActive: true }) },
+        authorizationService: { async authorizeWrite(original, permission, tx) {
+            assert.equal(original, user);
+            assert.equal(tx, client);
+            assert.match(permission, /^installment-plan:/);
+        } },
+        productRepository: { findByIdForUpdate: async id => ({ id, isActive: true }) },
         auditLogService: { log(event, db) { assert.equal(db, client); audits.push(event); } },
         operations: { approve: new Approve(), reject: new Reject(), create: new Create(), update: new Update(), delete: new Delete() }
     });

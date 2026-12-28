@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { setTimeout as delay } from "node:timers/promises";
 import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
 import { runner } from "node-pg-migrate";
 test("branch pending installment plans", async t => {
@@ -209,6 +210,84 @@ test("branch pending installment plans", async t => {
             FROM installment_plans WHERE tenant_id=$1 AND id=$2`,[tenant,created.id]);
         assert.deepEqual(result.rows,[{base:"0.30",monthly:"0.10",reconciled:true}]);
         assert.equal((await request(token,200,collection)).length,2);
+    });
+
+    await t.test("product and plan writes serialize with changes after HTTP authorization", async t => {
+        const employee = await account("MANAGER", "tenant_manager");
+        const { product, id } = await seed(operator, branch, "Authorization");
+        const productPath = "/product/" + product;
+        const planPath = "/installment-plans/" + id;
+        const session = async () => {
+            const { rows } = await pool.query("SELECT token_version FROM users WHERE id=$1", [employee.id]);
+            return tokens.generateAccessToken({ ...employee, ...rows[0] });
+        };
+        const { revision } = await request(await session(), 200, planPath);
+        const update = (auth, status) => request(auth, status, productPath, "PUT", { name: "Updated" });
+        const approve = (auth, status) => request(auth, status, planPath + "/approve", "PATCH",
+            { expectedRevision: revision });
+        const invalidate = db => db.query("UPDATE users SET token_version=token_version+1 WHERE id=$1", [employee.id]);
+
+        async function waitForWaiter(pid) {
+            const deadline = Date.now() + 5000;
+            do {
+                const { rows } = await pool.query(
+                    "SELECT pid FROM pg_stat_activity WHERE $1::int = ANY(pg_blocking_pids(pid))", [pid]);
+                if (rows.length) return rows[0].pid;
+                await delay(10);
+            } while (Date.now() < deadline);
+            assert.fail("Expected transaction did not wait for the row lock");
+        }
+
+        // Stop before authorization on the tenant or after authorization on the product.
+        async function race(write, status, change) {
+            const auth = await session();
+            const barrier = await pool.connect();
+            let response, queued;
+            try {
+                await barrier.query("BEGIN");
+                if (change) await barrier.query("SELECT id FROM tenants WHERE id=$1 FOR UPDATE", [tenant]);
+                else await barrier.query("SELECT id FROM products WHERE id=$1 FOR UPDATE", [product]);
+                response = write(auth, status);
+                response.catch(() => {});
+                const writer = await waitForWaiter(barrier.processID);
+                if (change) await change(barrier);
+                else {
+                    queued = invalidate(pool);
+                    queued.catch(() => {});
+                    await waitForWaiter(writer);
+                }
+                await barrier.query("COMMIT");
+            } finally {
+                if (barrier.getTransactionStatus() !== "I") await barrier.query("ROLLBACK");
+                barrier.release();
+                await Promise.allSettled([response, queued]);
+            }
+            await queued;
+            if (!change) await write(auth, 401);
+            return response;
+        }
+
+        await t.test("revocation first denies product edit and stale branch denies plan decision", async () => {
+            const grant = await pool.query(`SELECT r.id AS role_id,p.id AS permission_id FROM roles r, permissions p
+                WHERE r.name='MANAGER' AND p.code='product:update'`);
+            const { role_id, permission_id } = grant.rows[0];
+            await race(update, 403, db => db.query(
+                "DELETE FROM role_permissions WHERE role_id=$1 AND permission_id=$2", [role_id,permission_id]));
+            await pool.query("INSERT INTO role_permissions(role_id,permission_id) VALUES ($1,$2)", [role_id,permission_id]);
+            const move = (db, destination) => db.query(
+                "UPDATE employees SET branch_id=$1 WHERE id=(SELECT employee_id FROM users WHERE id=$2)",
+                [destination,employee.id]);
+            await race(approve, 401, db => move(db, second));
+            await move(pool, branch);
+            assert.equal((await request(await session(), 200, productPath)).name, "Authorization");
+            assert.equal((await request(await session(), 200, planPath)).revision, revision);
+            assert.equal((await pool.query("SELECT id FROM audit_logs WHERE entity_id IN ($1,$2)", [product,id])).rowCount, 0);
+        });
+        await t.test("protected writes commit before queued session invalidation", async () => {
+            assert.equal((await race(update, 200)).name, "Updated");
+            assert.equal((await race(approve, 200)).approvalStatus, "approved");
+            assert.equal((await pool.query("SELECT id FROM audit_logs WHERE entity_id IN ($1,$2)", [product,id])).rowCount, 2);
+        });
     });
 
     async function permissions(...actions) {
