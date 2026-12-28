@@ -16,6 +16,12 @@ function fixture() {
     const client = { query:assert.fail, getTransactionStatus:() => "T" };
     const state = { client, events };
     state.service = new PersonService({
+        authorizationService: { async authorizeWrite(user, permission, tx) {
+            assert.equal(user, actor);
+            assert.equal(tx, client);
+            events.push(permission);
+            if (permission === state.denied) throw Object.assign(new Error("Denied"), {statusCode:403});
+        } },
         repository: {
             async allowed(user, permission, tx) {
                 assert.equal(tx, client);

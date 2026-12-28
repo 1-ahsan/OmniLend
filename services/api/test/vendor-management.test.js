@@ -118,7 +118,8 @@ test("vendor management", async t => {
 
     const created = await api(manager,"","POST",input,201);
     const id = created.data.id, url = "/" + id;
-    const actor = { ...owner, role:"OWNER", branchId:null };
+    const actor = { ...owner, role:"OWNER", branchId:null, employeeId:null,
+        mustChangePassword:false, exp:Math.floor(Date.now()/1000)+600 };
     await t.test("tenant-wide access, partial updates, lifecycle and audit", async () => {
         assert.equal(created.data.vendorCode,"VND-000002");
         assert.equal(created.data.createdBy,manager.id);

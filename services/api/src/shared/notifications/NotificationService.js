@@ -1,9 +1,21 @@
 import Notification from "./domain/Notification.js";
 
 export default class NotificationService {
-    constructor(repository, unitOfWork) {
+    constructor(repository, unitOfWork, authorizationService) {
+        this.authorizationService = authorizationService;
         this.repository = repository;
         this.unitOfWork = unitOfWork;
+    }
+
+    async updateReadState(user, change) {
+        return this.unitOfWork.execute(async client => {
+            if (user.accountType === "platform_admin") {
+                await this.authorizationService.authorizePlatformWrite(user, "notification:own", client);
+            } else {
+                await this.authorizationService.authorizeWrite(user, "notification:own", client);
+            }
+            return change(this.repository, client);
+        });
     }
 
     async notify(data, client) {

@@ -1,3 +1,4 @@
+import { authorizationService } from "../../../system-foundations/authorization/index.js";
 import {pool} from "../../../config/database.js";
 import {PostgresUnitOfWork} from "../../../config/PostgresUnitOfWork.js";
 import {auditLogService} from "../../../shared/audit-logging/index.js";
@@ -18,6 +19,7 @@ import {createPurchaseReturnRoutes} from "./presentation/purchase-return-routes.
 
 const approve=new ApprovePurchaseReturn(inventoryService,returnLedger,returnPayments);
 const service=new PurchaseReturnService({
+    authorizationService,
     work:new PostgresUnitOfWork(pool),audit:auditLogService,notifications:notificationService,
     repository:(client,actor)=>new PostgresPurchaseReturnRepository(client,actor),
     access:createProcurementAccess,

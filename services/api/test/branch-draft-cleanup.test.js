@@ -17,6 +17,12 @@ test("branch deletion delegates cleanup with the locked branch and the same tran
     const steps = [];
     const clear = async () => false;
     const operation = new SoftDeleteBranch({
+        authorizationService: { async authorizeWrite(actor, permission, tx) {
+            assert.equal(actor, owner);
+            assert.equal(permission, "branch:delete");
+            assert.equal(tx, client);
+            steps.push("authorize");
+        } },
         unitOfWork: { execute: callback => callback(client) },
         lockTenantForUpdate: async (tenantId, tx) => {
             assert.equal(tenantId, owner.tenantId);
@@ -45,12 +51,12 @@ test("branch deletion delegates cleanup with the locked branch and the same tran
         ownerRecipientIds: async (tenantId, tx) => {
             assert.equal(tenantId, owner.tenantId);
             assert.equal(tx, client);
-            assert.deepEqual(steps, ["withdraw", "cleanup", "delete", "audit"]);
+            assert.deepEqual(steps, ["authorize", "withdraw", "cleanup", "delete", "audit"]);
             return [];
         }
     });
     await operation.execute(branch, owner);
-    assert.deepEqual(steps, ["withdraw", "cleanup", "delete", "audit"]);
+    assert.deepEqual(steps, ["authorize", "withdraw", "cleanup", "delete", "audit"]);
 });
 
 test("draft cleanup rejects missing, pooled, idle and failed transaction contexts", async () => {

@@ -1,12 +1,14 @@
 import { validateScope } from "../../domain/Notification.js";
 
 export default class MarkAllNotificationsRead {
-    constructor(repository) {
-        this.repository = repository;
+    constructor(service) {
+        this.service = service;
     }
 
     async execute(user) {
         validateScope(user);
-        return { updated: await this.repository.markAllRead(user) };
+        return this.service.updateReadState(user, async (repository, client) => ({
+            updated: await repository.markAllRead(user, client)
+        }));
     }
 }

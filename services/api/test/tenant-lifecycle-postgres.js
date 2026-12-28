@@ -70,7 +70,11 @@ export async function tenantLifecycle(t, { pool, one, query, send, base, admin }
     const { organizationPolicyService } = await import("../src/modules/organization-policies/index.js");
     const { installmentPlanService } = await import("../src/modules/product-installment/index.js");
     const uow = new PostgresUnitOfWork(pool);
-    const product = new CreateProduct({ productRepository: new Products(pool), unitOfWork: uow });
+    const { authorizationService } = await import("../src/system-foundations/authorization/index.js");
+    const actor = { tenantId:id, id:owner.id, role:"OWNER", accountType:"tenant_owner",
+        employeeId:null, branchId:null, mustChangePassword:false, exp:Date.now()/1000+600,
+        token_version:before.find(u => u.id === owner.id).token_version };
+    const product = new CreateProduct({ authorizationService, productRepository: new Products(pool), unitOfWork: uow });
     const checkWorker = async () => {
         assert.ok(!(await transfers.due()).some(k => k.id === transfer.id));
         await uow.execute(client => transferProcessor.process(key, client));
@@ -84,8 +88,8 @@ export async function tenantLifecycle(t, { pool, one, query, send, base, admin }
             await barrier.query("SELECT id FROM tenants WHERE id=$1 FOR UPDATE", [id]);
             writes = Promise.allSettled([
                 uow.execute(client => organizationPolicyService.lockTenant(id,client)),
-                product.execute({tenantId:id,userId:owner.id,productData:{name:"Blocked"}}),
-                installmentPlanService.execute("create",{user:{tenantId:id,id:owner.id},id:randomUUID()}),
+                product.execute({actor,productData:{name:"Blocked"}}),
+                installmentPlanService.execute("create",{user:actor,id:randomUUID()}),
                 uow.execute(client => transferProcessor.process(key,client))
             ]);
             const deadline = Date.now()+5000;
@@ -104,7 +108,7 @@ export async function tenantLifecycle(t, { pool, one, query, send, base, admin }
             barrier.release();
         }
         const results = await writes;
-        for (const result of results.slice(0,3)) assert.equal(result.reason?.statusCode,403);
+        assert.deepEqual(results.slice(0,3).map(result => result.reason?.statusCode), [403,401,401]);
         assert.equal(results[3].status,"fulfilled");
     });
     await t.test("suspended tenant skips a transfer selected before suspension", checkWorker);
@@ -136,8 +140,8 @@ export async function tenantLifecycle(t, { pool, one, query, send, base, admin }
     await t.test("deleted tenant blocks worker, policy, product and plan writes", async () => {
         await checkWorker();
         await assert.rejects(uow.execute(client => organizationPolicyService.lockTenant(id,client)), {statusCode:403});
-        await assert.rejects(product.execute({tenantId:id,userId:owner.id,productData:{name:"Blocked"}}), {statusCode:403});
-        await assert.rejects(installmentPlanService.execute("create",{user:{tenantId:id,id:owner.id},id:randomUUID()}),
-            {statusCode:403});
+        await assert.rejects(product.execute({actor,productData:{name:"Blocked"}}), {statusCode:401});
+        await assert.rejects(installmentPlanService.execute("create",{user:actor,id:randomUUID()}),
+            {statusCode:401});
     });
 }

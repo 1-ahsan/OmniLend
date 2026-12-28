@@ -16,8 +16,9 @@ export default class PolicyOperation {
     async run(user, write, callback) {
         try {
             return await this.unitOfWork.execute(async client => {
-                if (write) await this.service.lockTenant(user.tenantId, client);
-                const actor = await this.designations.actor(user, write ? "manage" : "view", client, this.resource);
+                const actor = write
+                    ? await this.service.writeActor(user, this.resource, "manage", client)
+                    : await this.designations.actor(user, "view", client, this.resource);
                 check(actor.owner || (!write && (this.resource !== "manager-limit" || actor.branchId)), 403, "Access denied");
                 return callback(actor, client);
             });

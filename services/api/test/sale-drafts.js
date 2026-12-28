@@ -2,7 +2,7 @@ import { waitForBlock } from "./purchase-concurrency.js";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { runner } from "node-pg-migrate";
-import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
+import { identityToken } from "./identity-token.js";
 
 export async function draftTests(t,{pool,row,migration,base,manager,peer,owner,outsider,foreign,operators,input,first}) {
     const [creator,colleague] = operators;
@@ -22,7 +22,7 @@ export async function draftTests(t,{pool,row,migration,base,manager,peer,owner,o
 
     async function request(actor,method,id,body,key=randomUUID()) {
         const response = await fetch(base+"/sale-drafts"+(id ? "/"+id : ""),{
-            method,headers:{Authorization:"Bearer "+new TokenService().generateAccessToken(actor),
+            method,headers:{Authorization:"Bearer "+identityToken(actor),
                 "Content-Type":"application/json","Idempotency-Key":key},body:JSON.stringify(body)
         });
         const result = response.status===204 ? {} : await response.json();

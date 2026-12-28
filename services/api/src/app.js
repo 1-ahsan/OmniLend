@@ -16,11 +16,15 @@ import { authRoutes, authenticate } from "./system-foundations/authentication/in
 import { tenant } from "./modules/organization-management/tenant/index.js"
 import cors from "cors";
 import { branch,manager } from './modules/organization-management/index.js'
+import { moneyJson } from "./shared/presentation/moneyJson.js";
+import { createInstallmentPlanBodyParser } from "./modules/product-installment/presentation/routers/InstallmentPlanRouter.js";
 import { productRouter, installmentPlanRouter } from './modules/product-installment/index.js';
 
 
 const app = express();
 
+app.use("/api", createInstallmentPlanBodyParser());
+app.patch("/api/tenant/:id/payment", moneyJson("amount"));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 

@@ -1,3 +1,4 @@
+import { authorizationService } from "../../../system-foundations/authorization/index.js";
 import { pool } from "../../../config/database.js";
 import { PostgresUnitOfWork } from "../../../config/PostgresUnitOfWork.js";
 import { auditLogService } from "../../../shared/audit-logging/index.js";
@@ -33,6 +34,7 @@ export const vendorLedgerService=new VendorLedgerService({
     returns:new PostPurchaseReturn(),adjustment:new PostPurchaseAdjustment(),read:new ReadVendorLedger()
 });
 export const vendorPaymentService=new VendorPaymentService({
+    authorizationService,
     work,vendors:vendorService,repository:payments,ledger,audit:auditLogService,notifications:notificationService,
     approve,create:new CreateVendorPayment(approve),read:new ReadVendorPayments(),update:new UpdateVendorPayment(),
     submit:new SubmitVendorPayment(),reject:new RejectVendorPayment(),allocate:new AllocateVendorPayment(),

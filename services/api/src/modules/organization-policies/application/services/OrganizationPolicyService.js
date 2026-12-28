@@ -8,7 +8,8 @@ import { id } from "../validators/DesignationValidator.js";
 import { check } from "../../domain/entities/Designation.js";
 
 export default class OrganizationPolicyService {
-    constructor(repository, policies, calendar, bonuses) {
+    constructor(repository, policies, calendar, bonuses, authorizationService) {
+        this.authorizationService = authorizationService;
         this.bonuses = bonuses;
         this.calendar = calendar;
         this.policies = policies;
@@ -41,6 +42,15 @@ export default class OrganizationPolicyService {
 
     async lockTenant(tenant, client) {
         check(await this.lockEligibleTenant(tenant, client), 403, "Tenant unavailable");
+    }
+
+    async writeActor(user, resource, action, client) {
+        // Policy publication takes the stronger tenant lock before authorization.
+        if (resource !== "designation") await this.lockTenant(user.tenantId, client);
+        await this.authorizationService.authorizeWrite(user, resource + ":" + action, client);
+        const owner = user.role === "OWNER";
+        check(owner || user.role === "MANAGER", 403, "Access denied");
+        return { id: user.id, tenantId: user.tenantId, owner, branchId: user.branchId };
     }
 
     async authorizeManagerWrite(user, action, client) {

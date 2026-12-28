@@ -62,15 +62,15 @@ export default class PostgresNotificationRepository extends INotificationReposit
         return rows[0].count;
     }
 
-    async markRead(user, id) {
-        const { rows } = await this.pool.query(`
+    async markRead(user, id, client) {
+        const { rows } = await client.query(`
             UPDATE notifications n SET read_at = COALESCE(n.read_at, now())
             WHERE ${own} AND n.id = $4 RETURNING n.id, n.read_at`, [...params(user), id]);
         return rows[0];
     }
 
-    async markAllRead(user) {
-        const result = await this.pool.query(`
+    async markAllRead(user, client) {
+        const result = await client.query(`
             UPDATE notifications n SET read_at = now()
             WHERE ${own} AND n.read_at IS NULL`, params(user));
         return result.rowCount;

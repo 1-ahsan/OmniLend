@@ -167,7 +167,7 @@ test("both approval resolvers retain actor, input, client, authorization and Per
         assert.equal(tx, client);
         events.push("guard");
     });
-    t.mock.method(personService.repository, "allowed", async (actor, grant, tx) => {
+    t.mock.method(personService.authorizationService, "authorizeWrite", async (actor, grant, tx) => {
         assert.equal(actor, manager);
         assert.equal(tx, client);
         events.push(grant);
@@ -196,12 +196,16 @@ test("Customer and Guarantor authorization failures stop relationship work", asy
         assert.equal(actor, manager);
         assert.equal(tx, client);
     });
-    t.mock.method(personService.repository, "allowed", async (actor, grant, tx) => {
+    t.mock.method(personService.repository, "allowed", async (actor, grant) => {
+        grants.push(grant);
+        return false;
+    });
+    t.mock.method(personService.authorizationService, "authorizeWrite", async (actor, grant, tx) => {
         assert.equal(actor, manager);
         grants.push(grant);
-        if (!tx) return false;
         assert.equal(tx, client);
-        return grant !== "guarantor:establish";
+        if (grant === "guarantor:establish") throw Object.assign(new Error("Denied"), {statusCode:403});
+        return true;
     });
     const read = t.mock.method(customerService.getCustomer, "execute", assert.fail);
     const establish = t.mock.method(guarantorService.establishGuarantees, "execute", assert.fail);

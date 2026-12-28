@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { setTimeout as delay } from "node:timers/promises";
 import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
 import { runner } from "node-pg-migrate";
 test("branch pending installment plans", async t => {
@@ -69,7 +70,7 @@ test("branch pending installment plans", async t => {
     async function request(auth = token, status = 200, path = pending, method = "GET", body) {
         const headers = { "Content-Type": "application/json" };
         if (auth) headers.Authorization = "Bearer " + auth;
-        const res = await fetch(base + path, { method, headers, body: JSON.stringify(body) });
+        const res = await fetch(base + path, { method, headers, body: typeof body === "string" ? body : JSON.stringify(body) });
         const result = await res.json();
         assert.equal(res.status, status, path + " " + result.message);
         if (status === 200) assert.equal(result.success, true);
@@ -115,15 +116,16 @@ test("branch pending installment plans", async t => {
     assert.equal(queue.totalPending,2);
     assert.deepEqual(queue.plans.map(p => p.id), [first.id,next.id]);
     const plan = queue.plans[0];
+    assert.match(plan.revision, /^[a-f0-9]{64}$/);
     assert.ok(Date.parse(plan.createdAt));
     assert.deepEqual(plan, {
         id: first.id, productId: first.product, name: "First", productName: "First",
         baseAmount: "1200.00", monthlyInstallment: "100.00", noOfInstallments: 12,
         approvalStatus: "pending", createdByUserId: operator.id, createdByFullName: "Test Employee",
-        createdAt: plan.createdAt, updatedAt: plan.createdAt
+        revision: plan.revision, createdAt: plan.createdAt, updatedAt: plan.createdAt
     });
     const item = "/installment-plans/" + first.id;
-    await request(token,200,item + "/reject","PATCH",{ rejectionReason: "Revise" });
+    await request(token,200,item + "/reject","PATCH",{ expectedRevision: plan.revision, rejectionReason: "Revise" });
     assert.equal((await page(1)).pagination.total,1);
     assert.equal((await request()).totalPending,1);
     await request(tokens.generateAccessToken(operator),200,item,"PUT",{
@@ -132,11 +134,161 @@ test("branch pending installment plans", async t => {
     const revised = await request();
     assert.deepEqual(revised.plans.map(p => p.id), [next.id,first.id]);
     assert.ok(revised.plans[1].updatedAt > plan.createdAt);
-    await request(token,200,item + "/approve","PATCH");
+    const decision = (status, expectedRevision) =>
+        request(token,status,item + "/approve","PATCH",{expectedRevision});
+    await decision(400);
+    await decision(409,plan.revision);
+    await request(token,409,item + "/reject","PATCH",{ expectedRevision: plan.revision, rejectionReason: "Old" });
+
+    // Hold a concurrent edit open until the HTTP decision is blocked on the plan.
+    const editor = await pool.connect();
+    let attempt;
+    try {
+        await editor.query("BEGIN");
+        await editor.query("UPDATE installment_plans SET monthly_installment=110 WHERE id=$1",[first.id]);
+        attempt = decision(409,revised.plans[1].revision);
+        const deadline = Date.now() + 5000;
+        attempt.catch(() => {}); // Await and propagate the request failure after releasing the lock.
+        while (true) {
+            await editor.query("SELECT pg_stat_clear_snapshot()");
+            const { rowCount } = await editor.query(`SELECT pid FROM pg_stat_activity
+                WHERE pg_backend_pid() = ANY(pg_blocking_pids(pid))`);
+            if (rowCount) break;
+            assert.ok(Date.now() < deadline, "Expected approval to wait for the plan lock");
+            await new Promise(resolve => setTimeout(resolve, 20));
+        }
+        await editor.query("COMMIT");
+    } finally {
+        await editor.query("ROLLBACK");
+        editor.release();
+        await attempt;
+    }
+    const latest = await request(token,200,item);
+    assert.equal(latest.monthlyInstallment,"110.00");
+    assert.equal(latest.approvalStatus,"pending");
+    const approved = await decision(200,latest.revision);
+    assert.equal(approved.approvedByUserId,manager.id);
+    await decision(409,latest.revision);
     assert.equal((await request()).totalPending,1);
     assert.equal((await page(1)).pagination.total,1);
     const list = await request(token,200,"/product/" + first.product + "/installment-plans");
     assert.equal(list[0].approvalStatus,"approved");
+
+    await t.test("PI-03 rejects raw excess digits without changing stored terms or approval history", async () => {
+        const collection = "/product/" + first.product + "/installment-plans";
+        const raw = (baseAmount, monthly) =>
+            `{"name":"Exact","baseAmount":${baseAmount},"monthlyInstallment":${monthly},"noOfInstallments":3}`;
+        await request(token,400,collection,"POST",raw("9999999999.9900001","1"));
+        await request(token,400,collection,"POST",raw("10000000000","1"));
+        await request(token,400,collection,"POST",raw("1",'"0.001"'));
+        const created = await request(token,201,collection,"POST",raw("9999999999.99","0.01"));
+        assert.equal(created.baseAmount,"9999999999.99");
+        assert.equal(created.monthlyInstallment,"0.01");
+        const path = "/installment-plans/" + created.id;
+        await request(token,400,path,"PUT",raw("1","9999999999.9900001"));
+        await request(token,400,path,"PUT",raw("1.000","1"));
+        await request(token,400,path,"PUT",raw("1","1e2"));
+        assert.deepEqual(await request(token,200,path),created);
+        const edited = await request(token,200,path,"PUT",raw('"0.30"','"0.1"'));
+        assert.equal(edited.monthlyInstallment,"0.10");
+        assert.equal(edited.baseAmount,"0.30");
+        await request(token,409,path+"/approve","PATCH",{expectedRevision:created.revision});
+        const accepted = await request(token,200,path+"/approve","PATCH",{expectedRevision:edited.revision});
+        assert.equal(accepted.baseAmount,"0.30");
+        assert.equal(accepted.monthlyInstallment,"0.10");
+        await request(token,400,path,"PUT",raw("1","0.10000000000000001"));
+        const copy = await request(token,201,path,"PUT",raw("1.20","0.40"));
+        assert.equal(copy.copiedFrom,created.id);
+        assert.equal(copy.approvalStatus,"pending");
+        assert.equal(copy.baseAmount,"1.20");
+        assert.equal(copy.monthlyInstallment,"0.40");
+        await request(token,409,path,"DELETE");
+        assert.deepEqual(await request(token,200,path),accepted);
+        await request(token,200,"/installment-plans/"+copy.id,"DELETE");
+        const result = await pool.query(`SELECT base_amount::text AS base, monthly_installment::text AS monthly,
+            base_amount = monthly_installment * no_of_installments AS reconciled
+            FROM installment_plans WHERE tenant_id=$1 AND id=$2`,[tenant,created.id]);
+        assert.deepEqual(result.rows,[{base:"0.30",monthly:"0.10",reconciled:true}]);
+        assert.equal((await request(token,200,collection)).length,2);
+    });
+
+    await t.test("product and plan writes serialize with changes after HTTP authorization", async t => {
+        const employee = await account("MANAGER", "tenant_manager");
+        const { product, id } = await seed(operator, branch, "Authorization");
+        const productPath = "/product/" + product;
+        const planPath = "/installment-plans/" + id;
+        const session = async () => {
+            const { rows } = await pool.query("SELECT token_version FROM users WHERE id=$1", [employee.id]);
+            return tokens.generateAccessToken({ ...employee, ...rows[0] });
+        };
+        const { revision } = await request(await session(), 200, planPath);
+        const update = (auth, status) => request(auth, status, productPath, "PUT", { name: "Updated" });
+        const approve = (auth, status) => request(auth, status, planPath + "/approve", "PATCH",
+            { expectedRevision: revision });
+        const invalidate = db => db.query("UPDATE users SET token_version=token_version+1 WHERE id=$1", [employee.id]);
+
+        async function waitForWaiter(pid) {
+            const deadline = Date.now() + 5000;
+            do {
+                const { rows } = await pool.query(
+                    "SELECT pid FROM pg_stat_activity WHERE $1::int = ANY(pg_blocking_pids(pid))", [pid]);
+                if (rows.length) return rows[0].pid;
+                await delay(10);
+            } while (Date.now() < deadline);
+            assert.fail("Expected transaction did not wait for the row lock");
+        }
+
+        // Stop before authorization on the tenant or after authorization on the product.
+        async function race(write, status, change) {
+            const auth = await session();
+            const barrier = await pool.connect();
+            let response, queued;
+            try {
+                await barrier.query("BEGIN");
+                if (change) await barrier.query("SELECT id FROM tenants WHERE id=$1 FOR UPDATE", [tenant]);
+                else await barrier.query("SELECT id FROM products WHERE id=$1 FOR UPDATE", [product]);
+                response = write(auth, status);
+                response.catch(() => {});
+                const writer = await waitForWaiter(barrier.processID);
+                if (change) await change(barrier);
+                else {
+                    queued = invalidate(pool);
+                    queued.catch(() => {});
+                    await waitForWaiter(writer);
+                }
+                await barrier.query("COMMIT");
+            } finally {
+                if (barrier.getTransactionStatus() !== "I") await barrier.query("ROLLBACK");
+                barrier.release();
+                await Promise.allSettled([response, queued]);
+            }
+            await queued;
+            if (!change) await write(auth, 401);
+            return response;
+        }
+
+        await t.test("revocation first denies product edit and stale branch denies plan decision", async () => {
+            const grant = await pool.query(`SELECT r.id AS role_id,p.id AS permission_id FROM roles r, permissions p
+                WHERE r.name='MANAGER' AND p.code='product:update'`);
+            const { role_id, permission_id } = grant.rows[0];
+            await race(update, 403, db => db.query(
+                "DELETE FROM role_permissions WHERE role_id=$1 AND permission_id=$2", [role_id,permission_id]));
+            await pool.query("INSERT INTO role_permissions(role_id,permission_id) VALUES ($1,$2)", [role_id,permission_id]);
+            const move = (db, destination) => db.query(
+                "UPDATE employees SET branch_id=$1 WHERE id=(SELECT employee_id FROM users WHERE id=$2)",
+                [destination,employee.id]);
+            await race(approve, 401, db => move(db, second));
+            await move(pool, branch);
+            assert.equal((await request(await session(), 200, productPath)).name, "Authorization");
+            assert.equal((await request(await session(), 200, planPath)).revision, revision);
+            assert.equal((await pool.query("SELECT id FROM audit_logs WHERE entity_id IN ($1,$2)", [product,id])).rowCount, 0);
+        });
+        await t.test("protected writes commit before queued session invalidation", async () => {
+            assert.equal((await race(update, 200)).name, "Updated");
+            assert.equal((await race(approve, 200)).approvalStatus, "approved");
+            assert.equal((await pool.query("SELECT id FROM audit_logs WHERE entity_id IN ($1,$2)", [product,id])).rowCount, 2);
+        });
+    });
 
     async function permissions(...actions) {
         await pool.query(`DELETE FROM role_permissions rp USING roles r, permissions p

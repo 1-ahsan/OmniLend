@@ -1,6 +1,6 @@
 
 import { authenticate } from "../../system-foundations/authentication/index.js";
-import { authorize } from "../../system-foundations/authorization/index.js";
+import { authorize, authorizationService } from "../../system-foundations/authorization/index.js";
 import { isPlanDeletionConflict } from "./infrastructure/installment-plan-errors.js";
 import PostgresInstallmentPlanRepository from "./infrastructure/repositories/PostgresInstallmentPlanRepository.js";
 import InstallmentPlanService from "./application/services/InstallmentPlanService.js";
@@ -34,6 +34,7 @@ const postgresProductRepository = new PostgresProductRepository(pool);
 const postgresUnitOfWork = new PostgresUnitOfWork(pool);
 
 const createProduct = new CreateProduct({
+    authorizationService,
     unitOfWork: postgresUnitOfWork,
     productRepository: postgresProductRepository,
     auditLogService: auditLogService
@@ -45,11 +46,13 @@ const getAllProducts = new GetAllProducts(
     {productRepository: postgresProductRepository}
 )
 const updateProduct = new UpdateProduct({
+    authorizationService,
     unitOfWork: postgresUnitOfWork,
     productRepository: postgresProductRepository,
     auditLogService
 });
 const deleteProduct = new DeleteProduct({
+    authorizationService,
     productRepository: postgresProductRepository,
     auditLogService: auditLogService,
     unitOfWork: postgresUnitOfWork
@@ -66,6 +69,7 @@ const productController = new ProductController(
 const productRouter = createProductRoutes(productController);
 
 const installmentPlanService = new InstallmentPlanService({
+    authorizationService,
     repository: new PostgresInstallmentPlanRepository(),
     productRepository: postgresProductRepository,
     auditLogService,

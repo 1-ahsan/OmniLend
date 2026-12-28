@@ -11,7 +11,6 @@ export class CreateVendorPayment {
         check(typeof key==="string" && /^[!-~]{1,100}$/.test(key),400,"Idempotency-Key required");
         const hash=createHash("sha256").update(JSON.stringify(body)).digest("hex");
         const automatic=actor.role==="MANAGER";
-        if (automatic) await repo.authorize("vendor_payment:approve");
         const replay=await repo.replay(key,hash);
         if (replay) return automatic?{...replay,approvalMode:"automatic"}:replay;
         const input=payment(body);

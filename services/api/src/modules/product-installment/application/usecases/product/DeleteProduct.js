@@ -1,18 +1,20 @@
 import { fail, validateId } from "./product-validation.js";
 
 export default class DeleteProduct {
-    constructor({ productRepository, auditLogService, unitOfWork }) {
+    constructor({ authorizationService, productRepository, auditLogService, unitOfWork }) {
+        this.authorizationService = authorizationService;
         this.productRepository = productRepository;
         this.auditLogService = auditLogService;
         this.unitOfWork = unitOfWork;
     }
 
-    async execute({ productId, tenantId, userId }) {
+    async execute({ productId, actor }) {
+        const { tenantId, id: userId } = actor;
         validateId(productId);
         if (!tenantId || !userId) fail(403, "Tenant account required.");
 
         return await this.unitOfWork.execute(async (client) => {
-            await this.productRepository.lockEligibleTenant(tenantId, client);
+            await this.authorizationService.authorizeWrite(actor, "product:delete", client);
 
             // Lock product row
             const existingProduct =

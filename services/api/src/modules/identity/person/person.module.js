@@ -1,4 +1,5 @@
 import { pool } from "../../../config/database.js";
+import { authorizationService } from "../../../system-foundations/authorization/index.js";
 import { PostgresUnitOfWork } from "../../../config/PostgresUnitOfWork.js";
 import { auditLogService,hasVersionedEvent } from "../../../shared/audit-logging/index.js";
 import { createGuarantorRelationships } from "../guarantor/guarantor-relationships.js";
@@ -35,6 +36,7 @@ const unitOfWork = new PostgresUnitOfWork(pool);
 const repository = new PostgresPersonRepository(pool);
 const guarantorRelationships = createGuarantorRelationships(repository.allowed.bind(repository));
 export const personService = new PersonService({
+    authorizationService,
     repository,establishmentBranch:customerRelationships.establishmentBranch,keys:() => new IdentityKeys(),unitOfWork,
     resolvePerson:new ResolvePerson(repository,auditLogService),lookupPerson:new LookupPerson(repository),
     searchPersons:new SearchPersons(repository),getPerson:new GetPersonById(repository,auditLogService),

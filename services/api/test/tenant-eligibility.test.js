@@ -12,10 +12,10 @@ import Delete from "../src/modules/product-installment/application/usecases/prod
 import Plans from "../src/modules/product-installment/application/services/InstallmentPlanService.js";
 
 const tenantId = randomUUID(), userId = randomUUID(), productId = randomUUID();
-const user = { tenantId, id: userId };
+const user = { tenantId, id: userId, role: "OWNER" };
 const policies = new Policies(null, new PolicyRepository());
 const productRepository = new Products();
-const input = { tenantId, userId, productId, productData: { name: "Example" } };
+const input = { actor: user, productId, productData: { name: "Example" } };
 
 function eligibility(sql) {
     assert.match(sql, /deleted_at IS NULL/);
@@ -73,20 +73,32 @@ test("policy lock rejects unavailable tenants and retains the eligible path", as
     await policies.lockTenant(tenantId, clientFor(/FOR UPDATE/, true));
 });
 
-for (const Operation of [Create, Update, Delete]) {
+function denied(client, expected) {
+    return { async authorizeWrite(actor, permission, tx) {
+        assert.equal(actor, user);
+        assert.equal(permission, expected);
+        assert.equal(tx, client);
+        throw Object.assign(new Error("Invalid session"), { statusCode: 401 });
+    } };
+}
+
+for (const [Operation, action] of [[Create,"create"], [Update,"update"], [Delete,"delete"]]) {
     test(Operation.name + " rechecks eligibility before any product write or lock", async () => {
         const client = clientFor(/FOR SHARE/, false);
-        const op = new Operation({ productRepository, unitOfWork: { execute: fn => fn(client) } });
-        await assert.rejects(op.execute(input), { statusCode: 403 });
-        if (Operation === Create) await assert.rejects(op.execute({ ...input, client }), { statusCode: 403 });
+        const op = new Operation({ authorizationService: denied(client, "product:" + action),
+            unitOfWork: { execute: fn => fn(client) } });
+        await assert.rejects(op.execute(input), { statusCode: 401 });
+        if (Operation === Create) await assert.rejects(op.execute({ ...input, client }), { statusCode: 401 });
     });
 }
 
 test("all installment writes reject ineligible tenants before locking actor or records", async () => {
-    const service = new Plans({ productRepository,
-        unitOfWork: { execute: fn => fn(clientFor(/FOR SHARE/, false)) } });
-    for (const action of ["create", "update", "delete", "approve", "reject"])
-        await assert.rejects(service.execute(action, { user, id: productId }), { statusCode: 403 });
+    const client = {};
+    for (const action of ["create", "update", "delete", "approve", "reject"]) {
+        const service = new Plans({ authorizationService: denied(client, "installment-plan:" + action),
+            unitOfWork: { execute: fn => fn(client) } });
+        await assert.rejects(service.execute(action, { user, id: productId }), { statusCode: 401 });
+    }
 });
 
 test("eligible plan update locks tenant, actor, product and plan in order on one client", async () => {
@@ -104,12 +116,15 @@ test("eligible plan update locks tenant, actor, product and plan in order on one
         return query(sql, params);
     };
     const service = new Plans({ productRepository, unitOfWork: { execute: fn => fn(client) },
-        repository: {
-            async actor(tenant, actor, permission, tx) {
+        authorizationService: {
+            async authorizeWrite(actor, permission, tx) {
+                assert.equal(actor, user);
                 assert.equal(tx, client);
+                await productRepository.lockEligibleTenant(actor.tenantId, tx);
                 order.push("actor");
-                return { role: "owner" };
-            },
+            }
+        },
+        repository: {
             async find(id, tenant, tx, lock) {
                 assert.equal(tx, client);
                 if (lock) { order.push("plan"); throw new Error("stop after lock"); }
