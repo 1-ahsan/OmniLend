@@ -1,3 +1,4 @@
+import { permitted } from '../src/modules/procurement/service'
 import { canViewVendor } from '../src/modules/vendors/services/vendorService'
 import { canViewTransfers } from '../src/modules/inventory/services/transferService'
 import '../global.css'
@@ -74,6 +75,14 @@ export default function RootLayout() {
           <Stack.Screen name="organization-policies/salary/index" options={{ headerShown: true, title: "Salary Policies", headerTintColor: "#0f766e" }} />
           <Stack.Screen name="organization-policies/salary/create" options={{ headerShown: true, title: "Configure salary policy", headerTintColor: "#0f766e" }} />
           <Stack.Screen name="organization-policies/salary/[id]" options={{ headerShown: true, title: "Salary policy details", headerTintColor: "#0f766e" }} />
+          <Stack.Protected guard={permitted(session, 'purchases')}>
+            <Stack.Screen name="purchases/index" options={{ headerShown: true, title: 'Purchases', headerTintColor: '#0f766e' }} />
+            <Stack.Screen name="purchases/[id]" options={{ headerShown: true, title: 'Purchase details', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={permitted(session, 'vendor-payments')}>
+            <Stack.Screen name="vendor-payments/index" options={{ headerShown: true, title: 'Vendor Payments', headerTintColor: '#0f766e' }} />
+            <Stack.Screen name="vendor-payments/[id]" options={{ headerShown: true, title: 'Payment details', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
           <Stack.Protected guard={canViewVendor(session)}>
             <Stack.Screen name="vendors/index" options={{ headerShown: true, title: 'Vendors', headerTintColor: '#0f766e' }} />
             <Stack.Screen name="vendors/[id]" options={{ headerShown: true, title: 'Vendor details', headerTintColor: '#0f766e' }} />

@@ -1,3 +1,4 @@
+import { permitted } from '../../src/modules/procurement/service'
 import { canViewVendor } from '../../src/modules/vendors/services/vendorService'
 import { canViewTransfers } from '../../src/modules/inventory/services/transferService'
 import { ArrowLeftRight } from 'lucide-react-native'
@@ -12,6 +13,8 @@ import { modules } from '../../src/config/modules'
 export default function More() {
   const session = snapshot().session
   const available = modules.filter(([, , route]) =>
+    (route !== '/purchases' || permitted(session, 'purchases')) &&
+    (route !== '/vendor-payments' || permitted(session, 'vendor-payments')) &&
     (route !== '/inventory' || canViewInventory(session)) &&
     (route !== '/vendors' || canViewVendor(session)))
   if (!canViewInventory(session) && canViewTransfers(session)) {
