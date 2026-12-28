@@ -150,3 +150,45 @@ test('stale responses after blur cannot replace a refocused result', async () =>
   await old
   assert.equal(value.count, 3)
 })
+
+test('authenticated mount starts without a focus event and coalesces subsequent focus', async () => {
+  const { startDashboard } = await import('../src/modules/dashboard/dashboard.js')
+  const listeners = new Map()
+  const nav = { addListener(event, callback) {
+    listeners.set(event, callback)
+    return () => listeners.delete(event)
+  } }
+  const values = {}
+  const request = mock.fn(async () => total(7))
+  const board = createDashboard(purchases, (key, state) => { values[key] = state }, request)
+  const lifecycle = startDashboard(board, nav)
+  await lifecycle.initial
+  assert.deepEqual(values.purchases, { count: 7 })
+  listeners.get('focus')()
+  assert.equal(request.mock.callCount(), 1)
+  listeners.get('blur')()
+  listeners.get('focus')()
+  await board.refresh()
+  assert.equal(request.mock.callCount(), 2)
+  lifecycle.stop()
+  assert.equal(listeners.size, 0)
+})
+
+test('restored owner starts fresh after login screen cleanup and failure ends loading', async () => {
+  const { startDashboard } = await import('../src/modules/dashboard/dashboard.js')
+  const nav = { addListener: () => () => {} }
+  const values = {}
+  const request = mock.fn(async path => {
+    if (path.startsWith('/vendors')) throw new Error('offline')
+    return total(0)
+  })
+  const board = createDashboard(owner(['purchase:view', 'vendor:view']), (key, value) => { values[key] = value }, request)
+  const first = startDashboard(board, nav)
+  first.stop()
+  const restored = startDashboard(board, nav)
+  await Promise.all([first.initial, restored.initial])
+  assert.deepEqual(values.purchases, { count: 0 })
+  assert.deepEqual(values.vendors, { error: true })
+  assert.equal(request.mock.callCount(), 2)
+  restored.stop()
+})

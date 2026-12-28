@@ -101,3 +101,26 @@ export function createDashboard(session, publish, request = apiRequest) {
     },
   }
 }
+
+// Login and restoration can mount the tab before its navigator sends a focus event.
+export function startDashboard(board, navigation) {
+  let active = true
+  const initial = board.refresh()
+  const offBlur = navigation.addListener('blur', () => {
+    active = false
+    board.cancel()
+  })
+  const offFocus = navigation.addListener('focus', () => {
+    if (active) return
+    active = true
+    board.refresh()
+  })
+  return {
+    initial,
+    stop() {
+      offBlur()
+      offFocus()
+      board.cancel()
+    },
+  }
+}
