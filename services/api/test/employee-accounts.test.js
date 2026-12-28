@@ -1,4 +1,5 @@
 import { transactionalAuthorization } from "./transactional-authorization.js";
+import { managementAuthorization } from "./management-authorization.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -288,6 +289,10 @@ test("employee accounts", async t => {
         });
     }
 
+    await managementAuthorization(t, {
+        pool, tenant, branch, second, manager, owner, ordinary, request, reset, current,
+        managerToken: (await login(manager.email, managerPassword)).accessToken
+    });
     await transactionalAuthorization(t, {
         pool, owner, manager, other, second, branch,
         login: () => login(manager.email, managerPassword),

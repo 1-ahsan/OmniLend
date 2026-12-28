@@ -5,6 +5,7 @@ import PostgresEmployeeRepository from "./infrastructure/repositories/PostgresEm
 
 import { PostgresUnitOfWork } from "../../../config/PostgresUnitOfWork.js";
 import { userService } from "../../../system-foundations/users/index.js";
+import { authorizationService } from "../../../system-foundations/authorization/index.js";
 import { notificationService } from "../../../shared/notifications/index.js";
 import { auditLogService } from "../../../shared/audit-logging/index.js";
 import PostgresTransferRepository from "./infrastructure/repositories/PostgresTransferRepository.js";
@@ -25,6 +26,7 @@ export async function ownerRecipientIds(tenantId, client) {
 
 export const employeeService = new EmployeeService(repo, organizationPolicyService);
 const deps = {
+    authorizationService,
     repo, employees:employeeService, users:userService, policies:organizationPolicyService,
     transfers:new PostgresTransferRepository(pool), uow:new PostgresUnitOfWork(pool),
     events:new EmployeeEvents(repo,auditLogService,notificationService)
