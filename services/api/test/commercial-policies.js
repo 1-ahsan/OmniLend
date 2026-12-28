@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { quotationTests } from "./quotation-postgres.js";
 import assert from "node:assert/strict";
 import { runner } from "node-pg-migrate";
 import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
@@ -29,6 +30,7 @@ export async function commercialPolicyTests(t, {pool,row,migration,base,owner,ou
             }
         }
     });
+    const verifyQuotes = await quotationTests(t,{pool,row,manager,operator,peer,foreign,owner,base,api:call});
     for (const [resource,input,next] of [
         ["commercial-pricing",{minimumCashMarkupPercent:"1000.00",minimumInstallmentMarkupPercent:"1000.00",
             minimumDownPaymentPercent:"100.00"},{...pricing,minimumCashMarkupPercent:0}],
@@ -59,6 +61,7 @@ export async function commercialPolicyTests(t, {pool,row,migration,base,owner,ou
             try { await call(403,operator,effective); }
             finally { await pool.query("INSERT INTO role_permissions(role_id,permission_id) VALUES($1,$2)",[grant.role_id,grant.permission_id]); }
         });
+        if (resource==="commercial-pricing") await verifyQuotes(resource);
         await t.test(resource+" concurrent replacements serialize and audit atomically", async () => {
             const previous = (await call(200,owner,effective)).policy;
             const path = resource+"/"+previous.id;
@@ -80,6 +83,7 @@ export async function commercialPolicyTests(t, {pool,row,migration,base,owner,ou
             assert.equal(logs.rowCount,2);
             assert.ok(logs.rows.every(log=>log.actor_user_id===owner.id && log.metadata.important));
         });
+        if (resource==="installment-duration") await verifyQuotes(resource);
     }
     await t.test("database checks percentage scale, lower bounds and down-payment ceiling", async () => {
         const insert = `INSERT INTO commercial_pricing_policies
