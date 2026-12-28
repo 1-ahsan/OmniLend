@@ -22,8 +22,9 @@ export function dashboardItems(session) {
     items.push({ group, key, title, route, status, path,
       href: status ? { pathname: route, params: { status } } : route })
   }
-  if (has('branch:view')) add('organization', 'branches', 'Branches', '/branches')
-  if (has('manager:view')) add('organization', 'managers', 'Managers', '/managers')
+  const overview = has('branch:view') ? '/branch/overview' : null
+  if (overview) add('organization', 'branches', 'Branches', '/branches', null, overview)
+  if (has('manager:view')) add('organization', 'managers', overview ? 'Assigned managers' : 'Managers', '/managers', null, overview)
   if (has('employee:view')) add('organization', 'employees', 'Employees', '/employees', null, '/employees?page=1&limit=1')
   if (canViewVendor(session)) add('organization', 'vendors', 'Active vendors', '/vendors', 'active',
     '/vendors?status=active&page=1&limit=1')
@@ -42,6 +43,10 @@ export function dashboardItems(session) {
 }
 
 export function readTotal(key, response) {
+  if (key === 'branches' || key === 'managers') {
+    const count = response.data?.[key === 'branches' ? 'totalBranches' : 'assignedManagers']
+    return Number.isSafeInteger(count) && count >= 0 ? count : null
+  }
   const total = key === 'employees'
     ? response.pagination?.total ?? response.data?.pagination?.total ?? response.data?.total
     : response.pagination?.total
@@ -52,28 +57,37 @@ export function readTotal(key, response) {
 export function createDashboard(session, publish, request = apiRequest) {
   const items = dashboardItems(session)
   const pending = new Map()
-  function load(item) {
-    const { key, path } = item
+  function load({ key, path }) {
     if (!path) {
-      publish(key, { count: lastCount(session, key) })
+      publish(key, { count: lastCount(session, key), cached: true })
       return Promise.resolve()
     }
-    if (pending.has(key)) return pending.get(key).promise
+    if (pending.has(path)) return pending.get(path).promise
+    const targets = items.filter(item => item.path === path)
     const controller = new AbortController()
     const { signal } = controller
     const promise = Promise.resolve().then(async () => {
       if (signal.aborted) return
       try {
         const response = await request(path, { signal, cache: 'no-store', dataEnvelope: true })
-        if (!signal.aborted) publish(key, { count: readTotal(key, response) })
-      } catch {
-        if (!signal.aborted) publish(key, { error: true })
+        if (!signal.aborted) {
+          for (const target of targets) publish(target.key, { count: readTotal(target.key, response) })
+        }
+      } catch (error) {
+        if (!signal.aborted) {
+          for (const target of targets) {
+            const count = lastCount(session, target.key)
+            // A full manager list includes unassigned managers. Never substitute it here.
+            publish(target.key, target.key === 'branches' && count != null && !error.status
+              ? { count, cached: true } : { error: true })
+          }
+        }
       } finally {
-        if (pending.get(key)?.controller === controller) pending.delete(key)
+        if (pending.get(path)?.controller === controller) pending.delete(path)
       }
     })
-    pending.set(key, { controller, promise })
-    publish(key, { loading: true })
+    pending.set(path, { controller, promise })
+    for (const target of targets) publish(target.key, { loading: true })
     return promise
   }
   return {

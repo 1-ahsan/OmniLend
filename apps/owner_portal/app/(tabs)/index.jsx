@@ -93,11 +93,11 @@ export default function Dashboard() {
                 <ChevronRight size={18} color="#64748b" />
               </View>
               <Text className="font-semibold text-slate-800">{item.title}</Text>
-              {!item.path && <Text className="text-xs text-slate-500">
-                {counts[item.key]?.count == null ? 'Open directory for count' : 'Last viewed'}
-              </Text>}
+              {counts[item.key]?.cached && counts[item.key]?.count != null &&
+                <Text className="text-xs text-slate-500">Cached directory count</Text>}
+              {!counts[item.key]?.error && count(item)}
             </Pressable>
-            {count(item)}
+            {!!counts[item.key]?.error && count(item)}
           </View>
         })}
       </View>
