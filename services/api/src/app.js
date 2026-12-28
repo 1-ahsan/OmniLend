@@ -2,7 +2,7 @@ import { saleDraftRoutes } from "./modules/sales/sale-draft/sale-draft.module.js
 import {stockTransferRoutes} from "./modules/inventory/stock-transfer/stock-transfer.module.js";
 import express from "express";
 import { employeeRouter } from "./modules/organization-management/employee/index.js";
-import { participationLimitRouter, designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./modules/organization-policies/index.js";
+import { commercialPricingRouter, installmentDurationRouter, participationLimitRouter, designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./modules/organization-policies/index.js";
 import { notificationRouter } from './shared/notifications/index.js';
 import { inventoryRoutes } from "./modules/inventory/serialized-stock/inventory.module.js";
 import { vendorLedgerRoutes, vendorPaymentRoutes } from "./modules/procurement/vendor-ledger/vendor-ledger.module.js";
@@ -21,6 +21,11 @@ import { productRouter, installmentPlanRouter } from './modules/product-installm
 
 const app = express();
 
+// Preserve percentage tokens before JSON number conversion can erase excess precision.
+app.use("/api/organization-policies/commercial-pricing", express.json({
+    limit: "1mb",
+    reviver: (key, value, context) => typeof value === "number" ? context?.source ?? null : value
+}));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -46,6 +51,8 @@ app.use(cors({
 
 app.use(express.json());
 
+app.use("/api/organization-policies/commercial-pricing", authenticate, commercialPricingRouter);
+app.use("/api/organization-policies/installment-duration", authenticate, installmentDurationRouter);
 app.use("/api/organization-policies/participation-limits", authenticate, participationLimitRouter);
 app.use("/api/organization-policies/bonus-policies", authenticate, bonusPolicyRouter);
 app.use("/api/organization-policies/attendance-policies", authenticate, attendancePolicyRouter);

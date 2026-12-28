@@ -50,7 +50,12 @@ import GetParticipationLimits from "./application/usecases/participation/GetPart
 import ListParticipationLimits from "./application/usecases/participation/ListParticipationLimits.js";
 import PublishParticipationLimits from "./application/usecases/participation/PublishParticipationLimits.js";
 import ParticipationLimitController from "./presentation/controllers/ParticipationLimitController.js";
-import { createParticipationLimitRouter } from "./presentation/routers/participationLimitRouter.js";
+import { CommercialPolicyService } from "./application/services/CommercialPolicyService.js";
+import PostgresCommercialPolicyRepository from "./infrastructure/repositories/PostgresCommercialPolicyRepository.js";
+import GetCommercialPolicy from "./application/usecases/commercial/GetCommercialPolicy.js";
+import ListCommercialPolicies from "./application/usecases/commercial/ListCommercialPolicies.js";
+import PublishCommercialPolicy from "./application/usecases/commercial/PublishCommercialPolicy.js";
+import { createParticipationLimitRouter, createVersionedPolicyRouter } from "./presentation/routers/participationLimitRouter.js";
 
 const bonuses = new PostgresBonusPolicyRepository(pool);
 const calendar = new PostgresCalendarRepository(pool);
@@ -70,6 +75,26 @@ export const participationLimitRouter = createParticipationLimitRouter(new Parti
     list: new ListParticipationLimits(participationDependencies),
     publish: new PublishParticipationLimits(participationDependencies)
 }), authorize);
+
+const pricingRepository = new PostgresCommercialPolicyRepository("commercial-pricing");
+const durationRepository = new PostgresCommercialPolicyRepository("installment-duration");
+export const commercialPolicyService = new CommercialPolicyService(pricingRepository, durationRepository);
+
+function commercialRouter(resource, policyRepository) {
+    const dependencies = {
+        resource, repository: policyRepository,
+        designations: repository, service: organizationPolicyService, unitOfWork,
+        audit: auditLogService, notifications: notificationService
+    };
+    return createVersionedPolicyRouter(resource, new ParticipationLimitController({
+        get: new GetCommercialPolicy(dependencies),
+        list: new ListCommercialPolicies(dependencies),
+        publish: new PublishCommercialPolicy(dependencies)
+    }), authorize);
+}
+
+export const commercialPricingRouter = commercialRouter("commercial-pricing", pricingRepository);
+export const installmentDurationRouter = commercialRouter("installment-duration", durationRepository);
 
 const controller = new DesignationController({
     create: new CreateDesignation(repository, unitOfWork, auditLogService, notificationService),

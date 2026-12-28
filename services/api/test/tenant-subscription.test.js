@@ -49,7 +49,7 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
             client.release(true); // A failed migration may leave an aborted transaction and advisory lock.
         }
     }
-    await migrate("(016|055|056|057)_.*");
+    await migrate("(016|055|056|057|058|059)_.*");
     const latest = async () => (await one("SELECT name FROM test_migrations ORDER BY id DESC LIMIT 1")).name;
     assert.equal(await latest(), "054_participation_limit_policies");
     const a = randomUUID(), b = randomUUID(), admin = randomUUID();
@@ -68,7 +68,7 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
     });
     await query("UPDATE tenants SET owner_cnic='11111-1111111-1' WHERE id=$1", [b]);
     await migrate("016_.*");
-    assert.equal(await latest(), "057_optional_sale_draft_buyer");
+    assert.equal(await latest(), "059_commercial_policy_boundaries");
     await query(`INSERT INTO users(id,email,password_hash,account_type,role_id)
         SELECT $1,'admin@example.test','fixture','platform_admin',id FROM roles WHERE name='SUPER_ADMIN'`, [admin]);
     for (const code of ["tenant:payment", "tenant:update", "tenant:create", "tenant:view",

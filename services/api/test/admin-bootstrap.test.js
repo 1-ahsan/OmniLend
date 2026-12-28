@@ -79,7 +79,7 @@ test("administrator bootstrap on a fresh installation", async t => {
     const { pool, migrate, permissions, admin, grants } = await fixture(t);
     await migrate("016_.*");
     assert.equal((await pool.query("SELECT name FROM test_migrations ORDER BY id DESC LIMIT 1")).rows[0].name,
-        "057_optional_sale_draft_buyer");
+        "059_commercial_policy_boundaries");
     const before = await grants();
     assert.equal(adminCodes(before).includes("tenant:create"), false);
     permissions();
@@ -128,7 +128,7 @@ test("administrator bootstrap on a fresh installation", async t => {
     });
 });
 
-test("SUPER_ADMIN retains seeded permissions across upgrade to migration 057", async t => {
+test("SUPER_ADMIN retains seeded permissions across upgrade to migration 059", async t => {
     const { migrate, permissions, grants } = await fixture(t);
     await migrate("(016|02[5-9]|03[0-9]|04[0-9]|05[0-9])_.*");
     permissions();
