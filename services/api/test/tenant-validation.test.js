@@ -125,7 +125,7 @@ test("payment dates and amounts are type checked and stale dates conflict", asyn
     const payment = mutation(Payment, { findById: async () => ({ subscriptionDue: new Date(2030, 0, 1) }),
         updatePayment: async (_, data) => data, insertPayment: async () => randomUUID() });
     const data = { amount: 10, paymentDate: "2030-01-01", newDueDate: "2030-02-01" };
-    for (const bad of [null, { ...data, amount: "10" }, { ...data, paymentDate: [] }, { ...data, newDueDate: "bad" }])
+    for (const bad of [null, { ...data, amount: "10.001" }, { ...data, paymentDate: [] }, { ...data, newDueDate: "bad" }])
         await fails(payment.execute(id, bad), 400);
     await fails(payment.execute(id, { ...data, newDueDate: data.paymentDate }), 409);
     assert.equal(await payment.execute(id, data, { id: randomUUID() }), data);

@@ -1,7 +1,20 @@
 import { createHash } from "node:crypto";
+import { parseMoney, formatMoney } from "../../../../../shared/money.js";
 import { date } from "../../../../../shared/validation/workforceInputs.js";
 import { check } from "../../../../../shared/validation/references.js";
 import { tenantId } from "../validators/TenantValidator.js";
+
+function paymentAmount(value) {
+    let paisa;
+    try {
+        paisa = parseMoney(value, 12);
+    } catch (error) {
+        if (!(error instanceof RangeError || error instanceof TypeError)) throw error;
+        throw Object.assign(new Error("Amount must fit NUMERIC(12,2) without rounding"), { statusCode: 400 });
+    }
+    check(paisa > 0n, 400, "Payment amount must be greater than zero");
+    return formatMoney(paisa);
+}
 
 export default class UpdateTenantPayment {
     constructor(tenantRepository, unitOfWork, tenantAudit) {
@@ -18,10 +31,14 @@ export default class UpdateTenantPayment {
 
             check(tenant, 404, "Tenant not found");
 
+            const amount = paymentAmount(paymentData?.amount);
             let requestHash = null;
             if (key !== undefined) {
                 check(typeof key === "string" && /^[!-~]{1,100}$/.test(key), 400, "Invalid Idempotency-Key");
-                const payload = JSON.stringify(paymentData ?? null, (_, value) => {
+                // Historical hashes contain a JSON number. At NUMERIC(12,2) every
+                // distinct paisa survives this serialization. Never use it for posting.
+                const legacyPayload = { ...paymentData, amount: Number(amount) };
+                const payload = JSON.stringify(legacyPayload, (_, value) => {
                     if (!value || typeof value !== "object" || Array.isArray(value)) return value;
                     return Object.fromEntries(Object.keys(value).sort().map(field => [field, value[field]]));
                 });
@@ -33,10 +50,7 @@ export default class UpdateTenantPayment {
                 }
             }
 
-            const { amount, paymentDate, newDueDate } = paymentData ?? {};
-            check(Number.isFinite(amount) && amount > 0, 400, "Payment amount must be greater than zero");
-            check(amount < 1e10 && Number(amount.toFixed(2)) === amount,
-                400, "Amount must fit NUMERIC(12,2) without rounding");
+            const { paymentDate, newDueDate } = paymentData;
             date(paymentDate);
             date(newDueDate);
             // pg returns DATE at local midnight. Compare calendar days in the same zone.
@@ -50,11 +64,11 @@ export default class UpdateTenantPayment {
             const updated = await this.tenantRepository.updatePayment(id, paymentData, client);
             check(updated, 409, "Tenant changed during the operation");
             const paymentId = await this.tenantRepository.insertPayment({
-                tenantId: tenant.id, actorId: actor.id, amount: amount.toFixed(2), paymentDate,
+                tenantId: tenant.id, actorId: actor.id, amount, paymentDate,
                 previousDueDate: current, newDueDate, key, requestHash, responseData: key ? updated : null
             }, client);
             await this.tenantAudit.record("tenant.subscription_payment_recorded", actor, tenant, updated,
-                client, { paymentId, amount: amount.toFixed(2), paymentDate });
+                client, { paymentId, amount, paymentDate });
             return updated;
         });
     }
