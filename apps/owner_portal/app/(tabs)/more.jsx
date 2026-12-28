@@ -1,3 +1,5 @@
+import { canViewInventory } from '../../src/modules/inventory/services/inventoryService'
+import { snapshot } from '../../src/modules/auth/session'
 import { Pressable, Text, View } from 'react-native'
 import { router } from 'expo-router'
 import { ChevronRight } from 'lucide-react-native'
@@ -8,7 +10,7 @@ export default function More() {
   return (
     <Screen title="More">
       <View className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        {modules.map(([title, Icon, route]) => (
+        {modules.filter(([, , route]) => route !== '/inventory' || canViewInventory(snapshot().session)).map(([title, Icon, route]) => (
           <Pressable key={title} accessibilityRole="button" className="flex-row items-center gap-3 border-b border-slate-100 p-4 active:bg-teal-50"
             onPress={() => router.push(route ?? { pathname: '/module', params: { title } })}>
             <Icon size={21} color="#0f766e" />
