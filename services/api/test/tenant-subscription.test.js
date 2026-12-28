@@ -1,5 +1,6 @@
 import test from "node:test";
 import { tenantLifecycle } from "./tenant-lifecycle-postgres.js";
+import { changeDuringWrite, platformAuthorization } from "./platform-authorization.js";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -136,6 +137,7 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
         assert.deepEqual(await snapshot(), { due: "2030-04-01", payments: 3, audits: 3 });
     });
 
+    await platformAuthorization(t, { pool, admin, target:a, send, pay, snapshot });
 
     await t.test("raw precision is checked before replay and exact mixed retries post once", async () => {
         const path = "/" + b + "/payment";
@@ -258,4 +260,12 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
         await assert.rejects(add(randomUUID(), null, owner_cnic.replaceAll("-", "")), { code: "23505" });
     });
     await tenantLifecycle(t, { pool, one, query, send, base, admin });
+    await t.test("session invalidation prevents an in-flight historical payment replay", async () => {
+        const replay = () => pay("2030-03-01","one",10.23,b);
+        assert.equal((await replay()).status,200);
+        const before = await one("SELECT count(*) AS n FROM subscription_payments");
+        assert.equal((await changeDuringWrite(pool,admin,replay)).status,401);
+        assert.equal((await replay()).status,401);
+        assert.deepEqual(await one("SELECT count(*) AS n FROM subscription_payments"),before);
+    });
 });

@@ -32,6 +32,14 @@ export class PostgresRoleRepository extends IRoleRepository {
             [tenantId, id, employeeId, actor.token_version, actor.accountType, actor.role]);
     }
 
+    async lockPlatformScope(actor, client) {
+        const result = await client.query(`SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id
+            WHERE u.id=$1 AND u.token_version=$2 AND u.tenant_id IS NULL AND u.employee_id IS NULL
+            AND u.account_type='platform_admin' AND r.name='SUPER_ADMIN' FOR SHARE OF u,r`,
+            [actor.id, actor.token_version]);
+        return result.rowCount === 1;
+    }
+
     // Run after any wait for the grant, including the due-transfer time check.
     async isCurrentSession(actor, client) {
         const result = await client.query(`SELECT 1 ${authenticationContext}

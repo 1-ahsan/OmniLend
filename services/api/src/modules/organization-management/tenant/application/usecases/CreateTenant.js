@@ -7,12 +7,14 @@ export default class CreateTenant {
         tenantRepository,
         unitOfWork,
         userService,
-        tenantAudit
+        tenantAudit,
+        authorizationService
     ) {
         this.tenantRepository = tenantRepository;
         this.unitOfWork = unitOfWork;
         this.userService = userService;
         this.tenantAudit = tenantAudit;
+        this.authorizationService = authorizationService;
     }
 
     async execute(data, actor) {
@@ -25,6 +27,7 @@ export default class CreateTenant {
         check(validation.isValid, 400, JSON.stringify(validation.errors));
 
         return this.unitOfWork.execute(async client => {
+            await this.authorizationService.authorizePlatformWrite(actor, "tenant:create", client);
             const existingEmail = await this.tenantRepository.isEmailReserved(data.email, client);
             check(!existingEmail, 409, "A tenant with this email already exists");
             const existingCnic = await this.tenantRepository.isCnicReserved(data.ownerCnic, client);

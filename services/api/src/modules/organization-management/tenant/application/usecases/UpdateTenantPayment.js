@@ -17,7 +17,8 @@ function paymentAmount(value) {
 }
 
 export default class UpdateTenantPayment {
-    constructor(tenantRepository, unitOfWork, tenantAudit) {
+    constructor(tenantRepository, unitOfWork, tenantAudit, authorizationService) {
+        this.authorizationService = authorizationService;
         this.unitOfWork = unitOfWork;
         this.tenantAudit = tenantAudit;
         this.tenantRepository = tenantRepository;
@@ -28,6 +29,7 @@ export default class UpdateTenantPayment {
 
         return this.unitOfWork.execute(async client => {
             const tenant = await this.tenantRepository.lockForMutation(id, client);
+            await this.authorizationService.authorizePlatformWrite(actor, "tenant:payment", client);
 
             check(tenant, 404, "Tenant not found");
 

@@ -2,7 +2,8 @@ import { check } from "../../../../../shared/validation/references.js";
 import { tenantId } from "../validators/TenantValidator.js";
 
 export default class SuspendTenant {
-    constructor(tenantRepository, unitOfWork, tenantAudit) {
+    constructor(tenantRepository, unitOfWork, tenantAudit, authorizationService) {
+        this.authorizationService = authorizationService;
         this.unitOfWork = unitOfWork;
         this.tenantAudit = tenantAudit;
         this.tenantRepository = tenantRepository;
@@ -15,6 +16,7 @@ export default class SuspendTenant {
 
         return this.unitOfWork.execute(async client => {
             const tenant = await this.tenantRepository.lockForMutation(id, client);
+            await this.authorizationService.authorizePlatformWrite(actor, "tenant:suspend", client);
 
             check(tenant, 404, "Tenant not found");
 

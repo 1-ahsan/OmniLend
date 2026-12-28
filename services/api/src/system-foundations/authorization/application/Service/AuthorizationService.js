@@ -17,6 +17,14 @@ export class AuthorizationService {
 
     // Tenant business writes only. Call before mutation on the same Unit of Work client.
     async authorizeWrite(actor, permission, client) {
+        return this.#authorizeWrite(actor, permission, client, false);
+    }
+
+    async authorizePlatformWrite(actor, permission, client) {
+        return this.#authorizeWrite(actor, permission, client, true);
+    }
+
+    async #authorizeWrite(actor, permission, client, platform) {
         if (client?.getTransactionStatus?.() !== "T" || typeof client.query !== "function") {
             throw new Error("Write authorization requires an active transaction");
         }
@@ -28,7 +36,11 @@ export class AuthorizationService {
             actor.mustChangePassword !== false || !Number.isInteger(actor.token_version) ||
             !Number.isFinite(actor.exp) || actor.exp <= Date.now() / 1000) throw invalid();
 
-        if (!actor.tenantId || actor.accountType === "platform_admin" ||
+        if (platform) {
+            if (actor.accountType !== "platform_admin" || actor.role !== "SUPER_ADMIN" ||
+                actor.tenantId !== null || actor.employeeId !== null || actor.branchId !== null ||
+                !await this.roleRepository.lockPlatformScope(actor, client)) throw invalid();
+        } else if (!actor.tenantId || actor.accountType === "platform_admin" ||
             !await this.roleRepository.lockWriteScope(actor, client)) throw invalid();
         const grants = await this.roleRepository.findPermissionsByUserId(actor.id, client, permission);
         if (!await this.roleRepository.isCurrentSession(actor, client) ||

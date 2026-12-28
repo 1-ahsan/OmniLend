@@ -26,11 +26,12 @@ const repo = {
 };
 const unitOfWork = { execute: fn => fn({}) };
 const audit = { record: async () => {} };
+const authorization = { authorizePlatformWrite: async () => true };
 function mutation(Operation, repository) {
-    return new Operation({ ...repository, lockForMutation: repository.findById }, unitOfWork, audit);
+    return new Operation({ ...repository, lockForMutation: repository.findById }, unitOfWork, audit, authorization);
 }
 function create(data, repository = repo) {
-    return new Create(repository, unitOfWork, { createUser: async () => ({}) }, audit)
+    return new Create(repository, unitOfWork, { createUser: async () => ({}) }, audit, authorization)
         .execute(data, { accountType: "platform_admin" });
 }
 const fails = (operation, statusCode) => assert.rejects(operation, { statusCode });

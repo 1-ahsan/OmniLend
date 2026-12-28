@@ -1,5 +1,9 @@
 export class IRoleRepository {
 
+    async lockPlatformScope(actor, client) {
+        throw new Error("Not implemented");
+    }
+
     async lockWriteScope(actor, client) {
         throw new Error("Not implemented");
     }
