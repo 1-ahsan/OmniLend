@@ -7,8 +7,8 @@ Use Bearer authentication and JSON. Draft responses use Cache-Control no-store. 
 | POST /api/persons/lookup | person:lookup | {cnic} | 200 masked Person or null |
 | GET /api/sale-drafts | sale_draft:view | page (default 1), limit (default 20, maximum 100) | 200 array of summaries, newest number first |
 | GET /api/sale-drafts/:id | sale_draft:view and person:view | No query fields | 200 summary with buyer and guarantors |
-| POST /api/sale-drafts | sale_draft:create and person:lookup | buyer, optional guarantors array | 201 receipt |
-| PUT /api/sale-drafts/:id | sale_draft:update and person:lookup | version, buyer, optional guarantors array | 200 receipt |
+| POST /api/sale-drafts | sale_draft:create and person:lookup | optional buyer, optional guarantors array | 201 receipt |
+| PUT /api/sale-drafts/:id | sale_draft:update and person:lookup | version, optional buyer, optional guarantors array | 200 receipt |
 | DELETE /api/sale-drafts/:id | sale_draft:discard | JSON object with version | 204 empty |
 
 Success bodies wrap the result in `data`. A receipt contains `id` (UUID), `number` (tenant sequence such as SD-000001) and integer `version` starting at 1. Summaries also include branchId, createdBy, createdAt and updatedAt. Use the UUID for paths.
@@ -19,7 +19,7 @@ Managers and Data Operators have all four draft permissions within their active 
 
 Look up each CNIC before saving. Accept 13 digits or the 5-7-1 hyphenated form. Existing results supply id, name, last four phone digits with a masked prefix, and fully masked CNIC. Send an existing identity as `{"personId":"<lookup id>"}` or its exact CNIC alone. If a full valid profile now matches an established CNIC, the stored Person wins and the supplied fields do not update it.
 
-For each new participant send cnic, name, phone and address. Optional Person fields are fatherName, alternatePhone, email, income, occupation, livingSituation, educationLevel and maritalStatus. Phones contain 10–15 digits, with optional leading plus, spaces or hyphens. No participant can appear twice. Guarantors can be prepared first in memory. Save only when the buyer and all included guarantors are complete.
+For each new participant send cnic, name, phone and address. Optional Person fields are fatherName, alternatePhone, email, income, occupation, livingSituation, educationLevel and maritalStatus. Phones contain 10–15 digits, with optional leading plus, spaces or hyphens. No participant can appear twice. Save an empty draft with `{}` or save guarantors first by sending just the `guarantors` array in the request object. Omit buyer or use null until assignment. Each supplied participant must be complete or resolve to an existing Person. Buyer remains mandatory for commercial approval.
 
 Example create body using synthetic data
 
@@ -30,7 +30,7 @@ Example create body using synthetic data
 }
 ```
 
-Detail participants include kind (`existing` or `provisional`). Map existing entries to personId and strip kind from provisional entries before writing. PUT replaces the entire participant list. Omitting guarantors clears them. Include the latest version for PUT and DELETE. Confirm discard in the UI. No reason is required.
+Detail participants include kind (`existing` or `provisional`). Map existing entries to personId and strip kind from provisional entries before writing. Detail returns `buyer: null` when unassigned and always returns a guarantors array. PUT replaces the entire participant list. Omitting buyer or sending null clears it. Include existing guarantors when adding a buyer. Omitting guarantors clears them. Include the latest version for PUT and DELETE. Confirm discard in the UI. No reason is required.
 
 Send a fresh Idempotency-Key (1–100 visible ASCII characters, no spaces) on each draft mutation. Retry the same request with the same key and unchanged JSON field order. POST and PUT replay the original receipt while the draft exists. Fetch current detail after replay. DELETE also returns 204 for an absent or out-of-scope draft. Discard permanently removes replay records, so retrying an old create after discard can create another draft.
 
@@ -38,7 +38,7 @@ Errors use a message field. Handle 400 for invalid input, 401/403 for authentica
 
 ## Operations and future integration
 
-Apply 046 then 047 together after 045. Rollback is destructive to draft data. Use the existing PERSON_LOOKUP_KEY_V1 and PERSON_ENCRYPTION_KEY_V<n> (distinct canonical base64 encodings of 32 random bytes), with PERSON_ENCRYPTION_VERSION selecting a positive integer n. Retain previous encryption keys. The lookup key must stay stable. Draft encryption uses a derived AES-256-GCM key and binds tenant, draft, version, participant position and lookup digest. Encrypted audit snapshots use the same context. Audit rows and request fingerprints cascade only from draft deletion. Tenant numbering survives discard.
+Apply 046 then 047 together after 045. Migration 057 removes the deferred buyer requirement. Deploy it before enabling incomplete saves. Upgrade all readers before accepting buyerless writes because legacy readers misidentify the first guarantor as buyer. Rollback of 057 fails while buyerless drafts exist. Assign buyers or explicitly discard those drafts before reverting. Rolling back 046–047 deletes draft data. Use the existing PERSON_LOOKUP_KEY_V1 and PERSON_ENCRYPTION_KEY_V<n> (distinct canonical base64 encodings of 32 random bytes), with PERSON_ENCRYPTION_VERSION selecting a positive integer n. Retain previous encryption keys. The lookup key must stay stable. Draft encryption uses a derived AES-256-GCM key and binds tenant, draft, version, participant position and lookup digest. Encrypted audit snapshots use the same context. Audit rows and request fingerprints cascade only from draft deletion. Tenant numbering survives discard.
 
 Future approval must lock the tenant, branch and current draft, check the expected version and branch Manager, re-resolve CNICs and establish relationships only through the approval services. Replace draft participation with approved participation atomically. Count saved and submitted applications and active contracts once per role across the tenant. Exclude completed contracts. The three limits default to unlimited. Only saved drafts currently contribute to enforcement.
 
