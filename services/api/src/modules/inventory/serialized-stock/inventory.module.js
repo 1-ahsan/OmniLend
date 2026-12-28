@@ -1,3 +1,4 @@
+import { ResolveUnitCosts } from "./application/usecases/resolve-unit-costs.js";
 import {ReserveTransferUnits} from "./application/usecases/reserve-transfer-units.js";
 import {ReleaseTransferUnits} from "./application/usecases/release-transfer-units.js";
 import {DispatchTransferUnits} from "./application/usecases/dispatch-transfer-units.js";
@@ -19,6 +20,6 @@ export const inventoryService = new InventoryService(
         release: new ReleaseTransferUnits(repository),
         dispatch: new DispatchTransferUnits(repository),
         receive: new ReceiveTransferUnits(repository)
-    }
+    }, new ResolveUnitCosts(repository)
 );
 export const inventoryRoutes = createInventoryRoutes(createInventoryController(inventoryService));

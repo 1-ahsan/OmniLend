@@ -50,6 +50,54 @@ export class PostgresInventoryRepository extends IInventoryRepository {
         this.pool = pool;
     }
 
+    async lockCostScope(actor, client, purpose = "cost") {
+        const editing = purpose === "draftEdit";
+        const quotation = editing || purpose === "quotation";
+        if (actor.role !== "MANAGER" && !(quotation && actor.role === "DATA_OPERATOR")) return false;
+        const tenant = await client.query("SELECT status,deleted_at FROM tenants WHERE id=$1 FOR UPDATE",
+            [actor.tenantId]);
+        const branch = await client.query(`SELECT status,deleted_at FROM branches
+            WHERE tenant_id=$1 AND id=$2 FOR SHARE`, [actor.tenantId, actor.branchId]);
+        if (!["active","trial"].includes(tenant.rows[0]?.status) || tenant.rows[0].deleted_at
+            || branch.rows[0]?.status !== "active" || branch.rows[0].deleted_at) return false;
+
+        const result = await client.query(`SELECT 1 ${authenticationContext}
+            AND u.id=$1 AND u.tenant_id=$2 AND r.name=$5 AND NOT u.must_change_password
+            AND e.id=$3 AND e.branch_id=$4
+            AND EXISTS(SELECT FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id
+                WHERE rp.role_id=r.id AND p.code='inventory:view' FOR SHARE OF rp)
+            AND EXISTS(SELECT FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id
+                WHERE rp.role_id=r.id AND p.code=$6 FOR SHARE OF rp)
+            FOR SHARE OF u`, [actor.id, actor.tenantId, actor.employeeId, actor.branchId, actor.role,
+                editing ? "sale_draft:update" : quotation ? "sale_draft:create" : "purchase:view"]);
+        return result.rowCount === 1;
+    }
+
+    async unitCosts(actor, ids, client) {
+        // Current location controls access. Purchase provenance follows the original branch.
+        const result = await client.query(`SELECT u.id AS "inventoryUnitId", u.product_id AS "productId",
+            u.origin_branch_id AS "originBranchId", cost.purchase_id AS "purchaseId",
+            cost.id AS "purchaseItemId", cost.unit_cost::text AS "unitCost"
+            FROM inventory_units u
+            JOIN products product ON product.tenant_id=u.tenant_id AND product.id=u.product_id AND product.is_active
+            LEFT JOIN LATERAL (
+                SELECT i.id,i.purchase_id,i.unit_cost FROM purchase_items i
+                JOIN purchases p ON p.tenant_id=i.tenant_id AND p.id=i.purchase_id
+                WHERE i.tenant_id=u.tenant_id AND i.id=u.purchase_item_id AND i.purchase_id=u.purchase_id
+                    AND i.product_id=u.product_id AND i.quantity=u.purchased_quantity
+                    AND p.branch_id=u.origin_branch_id AND p.status='received' AND p.received_at IS NOT NULL
+                FOR SHARE OF i,p
+            ) cost ON true
+            WHERE u.tenant_id=$1 AND u.branch_id=$2 AND u.id=ANY($3::uuid[])
+                AND u.source_type='PURCHASE' AND u.status='AVAILABLE'
+                AND EXISTS (SELECT FROM inventory_unit_identifiers s WHERE s.tenant_id=u.tenant_id
+                    AND s.inventory_unit_id=u.id AND s.identifier_type='SERIAL')
+                AND NOT EXISTS (SELECT FROM purchase_return_unit_claims c WHERE c.tenant_id=u.tenant_id
+                    AND c.inventory_unit_id=u.id)
+            ORDER BY u.id FOR SHARE OF u,product`, [actor.tenantId, actor.branchId, ids]);
+        return result.rows;
+    }
+
     async applyTransfer(actor,doc,units,status,client) {
         if (status==="RESERVED") {
             const products=await client.query(`SELECT id FROM products WHERE tenant_id=$1 AND id=ANY($2::uuid[])

@@ -1,3 +1,4 @@
+import {inventoryCostTests} from "./inventory-cost-postgres.js";
 import {transferTests} from "./stock-transfer-management.test.js";
 import { returnTests } from "./purchase-return-management.test.js";
 import { ledgerTests } from "./vendor-ledger.js";
@@ -323,4 +324,5 @@ test("purchase management", async t => {
             }
         }
     });
+    await inventoryCostTests(t,{pool,row,inventoryService,manager,receiver,foreignManager,api,branch,destination,body,product,corrected,auto});
 });
