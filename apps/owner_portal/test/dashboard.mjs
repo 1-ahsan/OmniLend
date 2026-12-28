@@ -81,6 +81,31 @@ test('one overview request supplies independent branch and assigned manager coun
   assert.equal(readTotal('managers', { data: { totalBranches: 3 } }), null)
 })
 
+test('failed overview never presents cached total managers as assigned', async () => {
+  const session = owner(['branch:view', 'manager:view'])
+  const values = {}
+  rememberDirectory(session, 'branches', [])
+  rememberDirectory(session, 'managers', [{}])
+  await createDashboard(session, (key, value) => { values[key] = value }, async () => {
+    throw new Error('offline')
+  }).refresh()
+  assert.deepEqual(values.branches, { count: 0, cached: true })
+  assert.equal(values.managers.error, true)
+})
+
+test('manager-only sessions never call branch overview or fetch the full directory', async () => {
+  const session = owner(['manager:view'])
+  const request = mock.fn()
+  let result
+  const update = (_, value) => { result = value }
+  rememberDirectory(session, 'managers', [])
+  await createDashboard(session, update, request).refresh()
+  assert.deepEqual(result, { count: 0, cached: true })
+  await createDashboard(owner(['manager:view']), update, request).refresh()
+  assert.equal(result.count, null)
+  assert.equal(request.mock.callCount(), 0)
+})
+
 test('one failed source is isolated and retries independently', async () => {
   const values = {}
   let fail = true
