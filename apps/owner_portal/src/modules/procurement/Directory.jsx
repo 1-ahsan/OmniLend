@@ -1,3 +1,4 @@
+import { displayDay } from '../../components/dateOnly'
 import { useCallback, useState } from 'react'
 import { Text, TextInput, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
@@ -25,7 +26,7 @@ function Options({ product, purchase, q, choose, selected }) {
     : vendorPage({ q, page }, signal), [product, purchase, page, q]))
   const rows = state.data?.rows.map(row => ({
     id: product ? row.productId : row.id, name: purchase ? row.referenceNumber : row.name,
-    detail: purchase ? row.purchaseDate : product ? [row.company, row.model].filter(Boolean).join(' · ') : row.vendorCode,
+    detail: purchase ? displayDay(row.purchaseDate) : product ? [row.company, row.model].filter(Boolean).join(' · ') : row.vendorCode,
   })) || []
   return <>
     <LoadFeedback state={state} label="Loading options" />
@@ -98,7 +99,7 @@ export default function Directory({ kind }) {
   </>}>
     {state.data && <Text className="font-semibold text-slate-600">{state.data.total} {returns ? 'returns' : purchase ? 'purchases' : 'payments'}</Text>}
     {rows?.map(row => <Panel key={row.id} title={row.referenceNumber}>
-      <Text className="font-semibold text-teal-700">{label(row.status)} · {returns ? when(row.createdAt) : purchase ? row.purchaseDate : row.paymentDate}</Text>
+      <Text className="font-semibold text-teal-700">{label(row.status)} · {returns ? when(row.createdAt) : displayDay(purchase ? row.purchaseDate : row.paymentDate)}</Text>
       <Text>{names.data?.get(row.vendorId) || row.vendorId}</Text>
       <Text>{branches.data?.get(row.branchId) || row.branchId}</Text>
       <Text>Amount · {amount(purchase || returns ? row.totalAmount : row.amount)}</Text>

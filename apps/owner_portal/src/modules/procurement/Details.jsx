@@ -1,4 +1,5 @@
 import Values from './Values'
+import { displayDay } from '../../components/dateOnly'
 import { useCallback, useState } from 'react'
 import { router } from 'expo-router'
 import { Text, View } from 'react-native'
@@ -116,7 +117,7 @@ export default function Details({ kind }) {
     {row && <>
       <Panel title={row.referenceNumber}>
         <Text className="font-semibold text-teal-700">{label(row.status)} · Version {row.version ?? '—'}</Text>
-        <Text>{purchase ? row.purchaseDate : row.paymentDate}</Text>
+        <Text>{displayDay(purchase ? row.purchaseDate : row.paymentDate)}</Text>
         <Text selectable>Vendor · {names.data?.get(row.vendorId) || row.vendorId}</Text>
         <Text selectable>Branch · {branches.data?.get(row.branchId) || row.branchId}</Text>
         <Text selectable>Created by · {row.createdBy || '—'}</Text>

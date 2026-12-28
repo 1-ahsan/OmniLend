@@ -1,9 +1,9 @@
+import { displayTime as date } from '../../../components/dateOnly'
 import RecordLink from '../../procurement/RecordLink'
 import { Pressable, Text, View } from 'react-native'
 import { router } from 'expo-router'
 
 export const label = value => value?.replaceAll('_', ' ').toLowerCase().replace(/^./, c => c.toUpperCase())
-const date = value => value ? new Date(value).toLocaleString() : '—'
 
 export function Button({ title, onPress, disabled = false, primary = false }) {
   return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
