@@ -74,3 +74,26 @@ test('notification route and badge require an eligible owner', () => {
   assert.ok(!canReadNotifications({ user, mustChangePassword: true }))
   assert.ok(!canReadNotifications({ user: { ...user, accountType: 'tenant_manager' } }))
 })
+
+test('default inbox shows newest unread first and retains history in All and Read', async () => {
+  const { inboxFilters } = await import('../src/modules/notifications/services/notificationService.js')
+  assert.deepEqual(inboxFilters, ['Unread', 'All', 'Read'])
+  const first = { id, title: 'A', message: 'Message', created_at: time, read_at: null }
+  const second = { ...first, id: id.slice(0, -1) + '2', created_at: '2026-02-01T00:00:00Z' }
+  const read = { ...first, id: id.slice(0, -1) + '3', read_at: time }
+  apiRequest.mock.mockImplementation(async () => ({ page: 1, limit: 20, items: [first, read, second] }))
+  assert.deepEqual(await listNotifications(inboxFilters[0], 1), [second, first])
+  assert.equal((await listNotifications('All', 1)).length, 3)
+  assert.deepEqual(await listNotifications('Read', 1), [read])
+})
+
+test('confirmed read removes only the selected unread row and updates All without deletion', async () => {
+  const { confirmedRows } = await import('../src/modules/notifications/services/notificationService.js')
+  const rows = [{ id, read_at: null }, { id: 'other', read_at: null }]
+  apiRequest.mock.mockImplementation(async () => ({ id, read_at: time }))
+  const confirmation = await markRead(id)
+  assert.deepEqual(confirmedRows(rows, 'Unread', id, confirmation), [rows[1]])
+  assert.equal(confirmedRows(rows, 'All', id, confirmation)[0].read_at, time)
+  assert.deepEqual(confirmedRows(rows, 'Unread', null, { updated: 2 }), [])
+  assert.equal(rows[0].read_at, null)
+})

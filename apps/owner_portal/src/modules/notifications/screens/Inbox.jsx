@@ -3,7 +3,7 @@ import { Alert, FlatList, Pressable, Text, View } from 'react-native'
 import { useFocusEffect } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import LoadFeedback from '../../../components/LoadFeedback'
-import { listNotifications, markRead, uniquePage } from '../services/notificationService'
+import { confirmedRows, inboxFilters, listNotifications, markRead, uniquePage } from '../services/notificationService'
 
 function Action({ label, selected, disabled, onPress }) {
   return (
@@ -16,7 +16,7 @@ function Action({ label, selected, disabled, onPress }) {
 }
 
 export default function Inbox() {
-  const [filter, setFilter] = useState('All')
+  const [filter, setFilter] = useState(inboxFilters[0])
   const [page, setPage] = useState(1)
   const [state, setState] = useState({ loading: true, rows: [] })
   const active = useRef(null)
@@ -30,9 +30,18 @@ export default function Inbox() {
     const { signal } = request
     setState(old => ({ rows: refreshing ? old.rows : [], loading: !refreshing, refreshing }))
     try {
-      if (id !== undefined) await markRead(id, signal)
+      if (id !== undefined) {
+        const confirmation = await markRead(id, signal)
+        if (signal.aborted) return
+        setState(old => ({ ...old, rows: confirmedRows(old.rows, filter, id, confirmation) }))
+        if (filter === 'Unread' && id === null) target = 1
+      }
       if (signal.aborted) return
-      const items = await listNotifications(filter, target, signal)
+      let items = await listNotifications(filter, target, signal)
+      if (!signal.aborted && target > 1 && !items.length && filter === 'Unread' && id !== undefined) {
+        target--
+        items = await listNotifications(filter, target, signal)
+      }
       if (signal.aborted) return
       const earlier = pages.current.slice(0, target - 1)
       const rows = uniquePage(earlier, items)
@@ -40,7 +49,9 @@ export default function Inbox() {
       setPage(target)
       setState({ rows, more: items.length === 20 })
     } catch (error) {
-      if (!signal.aborted) setState({ rows: [], error: error.message })
+      if (!signal.aborted) setState(old => ({
+        rows: error.status === 403 ? [] : old.rows, error: error.message,
+      }))
     } finally {
       if (active.current === request) active.current = null
     }
@@ -57,7 +68,7 @@ export default function Inbox() {
   function confirmAll() {
     Alert.alert('Mark all as read?', 'This includes unread notifications on every page.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Mark all as read', onPress: () => load(true, null) },
+      { text: 'Mark all as read', onPress: () => load(true, null, page) },
     ])
   }
 
@@ -68,7 +79,7 @@ export default function Inbox() {
         refreshing={!!state.refreshing} onRefresh={() => load(true)}
         ListHeaderComponent={<View className="gap-3">
           <View className="flex-row flex-wrap gap-2">
-            {['All', 'Unread', 'Read'].map(value => (
+            {inboxFilters.map(value => (
               <Action key={value} label={value} selected={filter === value} disabled={!!busy}
                 onPress={() => { if (value !== filter) { setFilter(value); setPage(1) } }} />
             ))}
@@ -88,7 +99,7 @@ export default function Inbox() {
             </Text>
             <Text className="text-lg font-semibold text-slate-900">{item.title}</Text>
             <Text className="text-base text-slate-700">{item.message}</Text>
-            {!item.read_at && <Action label="Mark as read" disabled={!!busy} onPress={() => load(true, item.id)} />}
+            {!item.read_at && <Action label="Mark as read" disabled={!!busy || !!state.error} onPress={() => load(true, item.id, page)} />}
           </View>
         )}
         ListFooterComponent={<View className="flex-row flex-wrap items-center justify-between gap-2">

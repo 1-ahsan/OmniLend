@@ -6,6 +6,7 @@ export function canReadNotifications(session) {
     (user.permissions == null || (Array.isArray(user.permissions) && user.permissions.includes('notification:own')))
 }
 
+export const inboxFilters = ['Unread', 'All', 'Read']
 const base = '/notifications'
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
 const timestamp = value => typeof value === 'string' && Number.isFinite(Date.parse(value))
@@ -15,14 +16,15 @@ function check(ok) {
 }
 
 export async function listNotifications(filter, page, signal) {
-  check(['All', 'Unread', 'Read'].includes(filter) && Number.isSafeInteger(page) && page > 0)
+  check(inboxFilters.includes(filter) && Number.isSafeInteger(page) && page > 0)
   const query = '?page=' + page + '&limit=20' + (filter === 'All' ? '' : '&unread=' + (filter === 'Unread'))
   const data = await apiRequest(base + query, { signal, cache: 'no-store' })
   check(data?.page === page && data.limit === 20 && Array.isArray(data.items) && data.items.length <= 20)
   check(data.items.every(row => uuid.test(row?.id) && typeof row.title === 'string' &&
     typeof row.message === 'string' && timestamp(row.created_at) &&
     (row.read_at === null || timestamp(row.read_at))))
-  return data.items
+  return data.items.filter(row => filter === 'All' || (filter === 'Unread') === (row.read_at === null))
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
 }
 
 export async function unreadCount(signal) {
@@ -54,4 +56,11 @@ export async function markRead(id, signal) {
   const data = await apiRequest(base + (all ? '/read-all' : '/' + id + '/read'), { method: 'PATCH', signal })
   check(all ? Number.isSafeInteger(data?.updated) && data.updated >= 0 : data?.id === id && timestamp(data.read_at))
   if (!signal?.aborted) listeners.forEach(listener => listener())
+  return data
+}
+
+export function confirmedRows(rows, filter, id, confirmation) {
+  if (filter === 'Unread') return id === null ? [] : rows.filter(row => row.id !== id)
+  if (id === null) return rows
+  return rows.map(row => row.id === id ? { ...row, read_at: confirmation.read_at } : row)
 }
