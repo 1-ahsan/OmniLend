@@ -7,7 +7,8 @@ export function validateDraft(action,body,key) {
     if (action!=="create") check(Number.isSafeInteger(body.version) && body.version>0,400,"Version required");
     if (action==="discard") return;
     check(Array.isArray(body.guarantors ?? []) && body.guarantors!==null);
-    return [body.buyer,...(body.guarantors ?? [])].map(input => {
+    return [body.buyer,...(body.guarantors ?? [])].map((input,position) => {
+        if (position===0 && input==null) return null;
         check(input && typeof input==="object" && !Array.isArray(input));
         if ("personId" in input) {
             fields(input,["personId"]);

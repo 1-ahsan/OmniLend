@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { PersonService } from "../src/modules/identity/person/application/services/PersonService.js";
 import { SaleDraftService } from "../src/modules/sales/sale-draft/application/SaleDraftService.js";
 import { DraftParticipants } from "../src/modules/sales/sale-draft/application/DraftParticipants.js";
+import { validateDraft, snapshot } from "../src/modules/sales/sale-draft/domain/SaleDraft.js";
 
 const actor = { role:"MANAGER", tenantId:randomUUID(), branchId:randomUUID(), employeeId:randomUUID() };
 const owner = { tenantId:actor.tenantId, role:"OWNER" };
@@ -147,7 +148,54 @@ test("detail re-resolves provisional identities, checks expected ID and returns 
     assert.ok(!f.events.includes("open"));
     const expected = {id:row.id,name:row.name,cnic:"*****-*******-*",phone:"***4567"};
     assert.deepEqual(await identity.read(lookup,row.id), expected);
-    const repo = {participants:async () => [{lookup,personId:null}]};
+    const repo = {participants:async () => [{position:0,lookup,personId:null}]};
     const result = await new DraftParticipants().read({actor:owner,repo,identity}, {id:randomUUID()});
     assert.deepEqual(result.buyer, {kind:"existing",...expected});
+});
+
+test("buyerless drafts preserve guarantor positions, encryption context and audit roles", async () => {
+    const participants = new DraftParticipants();
+    const id = randomUUID();
+    const profile = {name:"Example",phone:"03001234567",address:"Example",cnic:"1234512345671"};
+    const other = {personId:randomUUID()};
+    const identity = {
+        async resolve(input, unique) {
+            unique(input.personId ?? input.cnic);
+            return input.personId ? {personId:input.personId,lookup:Buffer.alloc(32,2)} : {lookup};
+        },
+        async read(token,personId) { return personId ? {id:personId} : null; }
+    };
+    const keys = {
+        version:1,
+        protect(scope) { return Buffer.from(JSON.stringify(scope)); },
+        reveal(scope,row) {
+            assert.deepEqual(JSON.parse(row.encrypted.toString()),scope);
+            return profile;
+        }
+    };
+    const context = {actor,identity,keys};
+    for (const [version,body,expected] of [
+        [1,{guarantors:[profile,other]},[1,2]],
+        [2,{version:1,buyer:other,guarantors:[profile]},[0,1]],
+        [3,{version:2,buyer:null,guarantors:[profile]},[1]],
+        [4,{version:3},[]]
+    ]) {
+        const inputs = validateDraft(version===1 ? "create" : "update",body,"key");
+        const rows = await participants.resolve(context,id,version,inputs);
+        assert.deepEqual(snapshot(version,rows).participants.map(p=>p.position),expected);
+        const repo = {participants:async () => rows};
+        const detail = await participants.read({...context,repo},{id,version});
+        assert.equal(detail.buyer?.id ?? null,body.buyer?.personId ?? null);
+        assert.equal(detail.guarantors.length,body.guarantors?.length ?? 0);
+        if (body.guarantors) assert.equal(detail.guarantors[0].cnic,profile.cnic);
+    }
+    const duplicate = validateDraft("create",{guarantors:[other,other]},"key");
+    await assert.rejects(participants.resolve(context,id,1,duplicate),{statusCode:400});
+});
+
+test("only the buyer slot accepts an absent participant", () => {
+    assert.deepEqual(validateDraft("create",{},"key"),[null]);
+    for (const body of [{buyer:false},{buyer:{}},{guarantors:null},{guarantors:[null]}]) {
+        assert.throws(()=>validateDraft("create",body,"key"),{statusCode:400});
+    }
 });
