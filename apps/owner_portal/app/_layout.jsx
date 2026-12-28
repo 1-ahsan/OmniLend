@@ -75,6 +75,10 @@ export default function RootLayout() {
           <Stack.Screen name="organization-policies/salary/index" options={{ headerShown: true, title: "Salary Policies", headerTintColor: "#0f766e" }} />
           <Stack.Screen name="organization-policies/salary/create" options={{ headerShown: true, title: "Configure salary policy", headerTintColor: "#0f766e" }} />
           <Stack.Screen name="organization-policies/salary/[id]" options={{ headerShown: true, title: "Salary policy details", headerTintColor: "#0f766e" }} />
+          <Stack.Protected guard={permitted(session, 'purchase-returns')}>
+            <Stack.Screen name="purchase-returns/index" options={{ headerShown: true, title: 'Purchase Returns', headerTintColor: '#0f766e' }} />
+            <Stack.Screen name="purchase-returns/[id]" options={{ headerShown: true, title: 'Return details', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
           <Stack.Protected guard={permitted(session, 'purchases')}>
             <Stack.Screen name="purchases/index" options={{ headerShown: true, title: 'Purchases', headerTintColor: '#0f766e' }} />
             <Stack.Screen name="purchases/[id]" options={{ headerShown: true, title: 'Purchase details', headerTintColor: '#0f766e' }} />

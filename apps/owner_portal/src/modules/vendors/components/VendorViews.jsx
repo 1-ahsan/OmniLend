@@ -82,7 +82,8 @@ export function FinancialRecord({ row, section, branch }) {
       <Amounts row={row} fields={['debit', 'credit', 'runningBalance']} />
       <RecordLink kind="purchases" id={row.purchaseId} />
       <RecordLink kind="vendor-payments" id={row.paymentId} />
-      {Object.entries({ 'Purchase return': row.purchaseReturnId, 'Reversal of': row.reversalOf })
+      <RecordLink kind="purchase-returns" id={row.purchaseReturnId} />
+      {Object.entries({ 'Reversal of': row.reversalOf })
         .map(([key, value]) => value ? <Text key={key} selectable>{key} · {value}</Text> : null)}
       <Text className="text-slate-600">Posted · {when(row.postedAt)}</Text>
     </> : <>

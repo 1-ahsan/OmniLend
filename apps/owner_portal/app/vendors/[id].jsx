@@ -13,6 +13,8 @@ export default function VendorDetails() {
   return <VendorScreen state={state}>
     {state.data && <>
       <VendorCard vendor={state.data} details />
+      {permitted(snapshot().session, 'purchase-returns') &&
+        <Button title="Purchase Returns" onPress={() => router.push({ pathname: '/purchase-returns', params: { vendorId: id } })} />}
       {permitted(snapshot().session, 'purchases') &&
         <Button title="Purchases" onPress={() => router.push({ pathname: '/purchases', params: { vendorId: id } })} />}
       {permitted(snapshot().session, 'vendor-payments') &&
