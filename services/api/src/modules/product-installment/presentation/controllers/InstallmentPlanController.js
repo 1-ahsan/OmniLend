@@ -15,7 +15,7 @@ export default class InstallmentPlanController {
             if (data.copiedFrom) {
                 return res.status(201).json({
                     success: true,
-                    message: "Plan is in use. A new pending plan was created.",
+                    message: "Original plan preserved. A new pending plan was created.",
                     data
                 });
             }

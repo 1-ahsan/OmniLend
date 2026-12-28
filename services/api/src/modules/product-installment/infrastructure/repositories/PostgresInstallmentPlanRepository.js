@@ -1,10 +1,17 @@
+import { createHash } from "node:crypto";
 import IInstallmentPlanRepository from "../../domain/repositories/IInstallmentPlanRepository.js";
 
 function mapPlan(row) {
     if (!row) {
         return null;
     }
-    return Object.fromEntries(Object.entries(row).map(([key, value]) =>
+    // Preserve PostgreSQL microseconds lost when pg converts updated_at to Date.
+    const { revision_time, ...fields } = row;
+    const revision = createHash("sha256").update(JSON.stringify([
+        row.id, row.product_id, row.name, row.base_amount, row.monthly_installment,
+        row.no_of_installments, row.approval_status, revision_time
+    ])).digest("hex");
+    return Object.fromEntries(Object.entries({ ...fields, revision }).map(([key, value]) =>
         [key.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase()), value]));
 }
 
@@ -59,7 +66,7 @@ export default class PostgresInstallmentPlanRepository extends IInstallmentPlanR
             SELECT counts.total, i.id, i.name, i.product_id, i.product_name,
                    i.base_amount, i.monthly_installment, i.no_of_installments,
                    i.approval_status, i.created_by_user_id, e.name AS created_by_full_name,
-                   i.created_at, i.updated_at
+                   i.created_at, i.updated_at, EXTRACT(EPOCH FROM i.updated_at)::text AS revision_time
             FROM (SELECT count(*)::int AS total FROM pending) counts
             LEFT JOIN page i ON true
             LEFT JOIN users u ON u.tenant_id = i.tenant_id AND u.id = i.created_by_user_id
@@ -70,7 +77,7 @@ export default class PostgresInstallmentPlanRepository extends IInstallmentPlanR
 
     async list(productId, actor, client) {
         const { rows } = await client.query(`
-            SELECT * FROM installment_plans WHERE tenant_id = $1 AND product_id = $2
+            SELECT *, EXTRACT(EPOCH FROM updated_at)::text AS revision_time FROM installment_plans WHERE tenant_id = $1 AND product_id = $2
               AND ($3 OR approval_status = 'approved' OR created_branch_id = $4)
             ORDER BY created_at DESC, id`,
             [actor.tenantId, productId, actor.role === "owner", actor.branchId]);
@@ -79,7 +86,7 @@ export default class PostgresInstallmentPlanRepository extends IInstallmentPlanR
 
     async find(id, tenantId, client, lock = false) {
         const { rows } = await client.query(`
-            SELECT * FROM installment_plans WHERE id = $1 AND tenant_id = $2
+            SELECT *, EXTRACT(EPOCH FROM updated_at)::text AS revision_time FROM installment_plans WHERE id = $1 AND tenant_id = $2
             ${lock ? "FOR UPDATE" : ""}`, [id, tenantId]);
         return mapPlan(rows[0]);
     }
@@ -96,7 +103,7 @@ export default class PostgresInstallmentPlanRepository extends IInstallmentPlanR
             INSERT INTO installment_plans (tenant_id, product_id, created_by_user_id,
                 created_branch_id, name, base_amount, monthly_installment, no_of_installments)
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-            RETURNING *`,
+            RETURNING *, EXTRACT(EPOCH FROM updated_at)::text AS revision_time`,
             [actor.tenantId, productId, actor.userId, actor.branchId, data.name,
                 data.baseAmount, data.monthlyInstallment, data.noOfInstallments]);
         return mapPlan(rows[0]);
@@ -108,7 +115,7 @@ export default class PostgresInstallmentPlanRepository extends IInstallmentPlanR
             SET name = $3, base_amount = $4, monthly_installment = $5,
                 no_of_installments = $6, approval_status = 'pending', approved_by_user_id = NULL,
                 approved_at = NULL, rejection_reason = NULL, updated_at = NOW()
-            WHERE tenant_id = $1 AND id = $2 RETURNING *`,
+            WHERE tenant_id = $1 AND id = $2 RETURNING *, EXTRACT(EPOCH FROM updated_at)::text AS revision_time`,
             [plan.tenantId, plan.id, data.name, data.baseAmount, data.monthlyInstallment, data.noOfInstallments]);
         return mapPlan(rows[0]);
     }
@@ -119,7 +126,7 @@ export default class PostgresInstallmentPlanRepository extends IInstallmentPlanR
             SET approval_status = $3::varchar, approved_by_user_id = $4,
                 approved_at = CASE WHEN $3 = 'approved' THEN NOW() END,
                 rejection_reason = $5, updated_at = NOW()
-            WHERE tenant_id = $1 AND id = $2 AND approval_status = 'pending' RETURNING *`,
+            WHERE tenant_id = $1 AND id = $2 AND approval_status = 'pending' RETURNING *, EXTRACT(EPOCH FROM updated_at)::text AS revision_time`,
             [plan.tenantId, plan.id, reason ? "rejected" : "approved", approverId, reason]);
         return mapPlan(rows[0]);
     }

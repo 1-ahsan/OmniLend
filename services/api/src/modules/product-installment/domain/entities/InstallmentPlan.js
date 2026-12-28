@@ -1,3 +1,5 @@
+import { formatMoney, parseMoney } from "../../../../shared/money.js";
+
 export default class InstallmentPlan {
     constructor(data = {}) {
         const { name, baseAmount, monthlyInstallment, noOfInstallments } = data ?? {};
@@ -18,12 +20,19 @@ export default class InstallmentPlan {
     }
 
     static amount(value) {
-        const isNumericInput = typeof value === "number" || typeof value === "string";
-        const amountPattern = /^\d{1,10}(\.\d{1,2})?$/;
-
-        if (!isNumericInput || !amountPattern.test(String(value)) || Number(value) <= 0) {
-            throw new RangeError("Amounts must be positive with up to ten whole digits and two decimals.");
+        const invalid = "Amounts must be positive with up to ten whole digits and two decimals.";
+        // Keep the plan's ten-digit input width, including leading zeros.
+        if (typeof value === "string" && value.split(".", 1)[0].length > 10) {
+            throw new RangeError(invalid);
         }
-        return Number(value).toFixed(2);
+        let paisa;
+        try {
+            paisa = parseMoney(value, 12);
+        } catch (error) {
+            if (error instanceof RangeError || error instanceof TypeError) throw new RangeError(invalid);
+            throw error;
+        }
+        if (paisa === 0n) throw new RangeError(invalid);
+        return formatMoney(paisa);
     }
 }

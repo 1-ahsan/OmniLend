@@ -3,7 +3,7 @@ export default class UpdateInstallmentPlan {
         const hasFinancialChanges = ["baseAmount", "monthlyInstallment", "noOfInstallments"]
             .some(key => data[key] !== plan[key]);
 
-        if (await repository.used(plan, client)) {
+        if (plan.approvalStatus === "approved" || await repository.used(plan, client)) {
             if (!product.isActive) {
                 fail(409, "Cannot copy a plan for an inactive product.");
             }

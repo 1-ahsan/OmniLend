@@ -16,11 +16,13 @@ import { authRoutes, authenticate } from "./system-foundations/authentication/in
 import { tenant } from "./modules/organization-management/tenant/index.js"
 import cors from "cors";
 import { branch,manager } from './modules/organization-management/index.js'
+import { createInstallmentPlanBodyParser } from "./modules/product-installment/presentation/routers/InstallmentPlanRouter.js";
 import { productRouter, installmentPlanRouter } from './modules/product-installment/index.js';
 
 
 const app = express();
 
+app.use("/api", createInstallmentPlanBodyParser());
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 
