@@ -46,8 +46,9 @@ function Lookup({ purchase = false, product = false, value, selected, change }) 
 export default function Directory({ kind }) {
   const purchase = kind === 'purchases'
   const returns = kind === 'purchase-returns'
-  const { vendorId, purchaseId, purchaseName } = useLocalSearchParams()
-  const [draft, setDraft] = useState({ vendorId, purchaseId, purchaseName })
+  const { vendorId, purchaseId, purchaseName, status } = useLocalSearchParams()
+  const [draft, setDraft] = useState({ vendorId, purchaseId, purchaseName,
+    status: statuses[kind].includes(status) ? status : '' })
   const [filters, setFilters] = useState(draft)
   const [page, setPage] = useState(1)
   const state = useInventory(useCallback(signal => directory(kind, { ...filters, page }, signal), [kind, filters, page]))

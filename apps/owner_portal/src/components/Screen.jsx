@@ -11,10 +11,10 @@ export function Brand() {
   )
 }
 
-export default function Screen({ title, children }) {
+export default function Screen({ title, children, refreshControl }) {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: '#f8fafc' }}>
-      <ScrollView>
+      <ScrollView refreshControl={refreshControl}>
         <View className="mx-auto w-full max-w-xl gap-5 p-5">
           <Brand />
           <Text accessibilityRole="header" className="text-3xl font-bold text-slate-900">{title}</Text>

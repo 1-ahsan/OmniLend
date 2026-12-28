@@ -1,0 +1,129 @@
+import { mock, test } from 'node:test'
+import assert from 'node:assert/strict'
+
+mock.module('expo-secure-store', { namedExports: {} })
+const { createDashboard, dashboardItems, readTotal } = await import('../src/modules/dashboard/dashboard.js')
+const { rememberDirectory } = await import('../src/modules/dashboard/directoryCounts.js')
+
+const owner = permissions => ({ user: { accountType: 'tenant_owner', tenantId: 'test', permissions } })
+const purchases = owner(['purchase:view'])
+const all = owner()
+const total = value => ({ data: [{}], pagination: { total: value } })
+
+test('guarded sessions and explicit denials produce no cards or requests', async () => {
+  const request = mock.fn()
+  for (const session of [null, owner([]), { ...all, mustChangePassword: true },
+    { user: { ...all.user, accountType: 'tenant_manager' } }]) {
+    const board = createDashboard(session, () => {}, request)
+    assert.deepEqual(board.items, [])
+    await board.refresh()
+  }
+  assert.equal(request.mock.callCount(), 0)
+})
+
+test('each operational indicator opens its status-filtered route and requests only one record', async () => {
+  const calls = []
+  const board = createDashboard(all, () => {}, async (path, options) => {
+    calls.push(path)
+    assert.equal(options.dataEnvelope, true)
+    return total(4)
+  })
+  await board.refresh()
+  const records = board.items.filter(item => item.group === 'attention')
+  assert.equal(records.length, 4)
+  for (const [key, route, status] of [
+    ['stock-transfers', '/inventory/transfers', 'discrepancy'],
+    ['purchases', '/purchases', 'pending_approval'],
+    ['vendor-payments', '/vendor-payments', 'pending_approval'],
+    ['purchase-returns', '/purchase-returns', 'pending_approval'],
+  ]) {
+    const item = records.find(row => row.key === key)
+    assert.deepEqual(item.href, { pathname: route, params: { status } })
+    assert.equal(item.route, route)
+    assert.ok(calls.includes('/' + key + '?status=' + status + '&page=1&limit=1'))
+  }
+  assert.ok(calls.includes('/vendors?status=active&page=1&limit=1'))
+  assert.ok(calls.includes('/employees?page=1&limit=1'))
+  assert.equal(calls.length, 6)
+})
+
+test('permissions restrict shortcuts independently from count requests', async () => {
+  const session = owner(['inventory:view', 'vendor_payment:view', 'holiday:view', 'designation:view'])
+  const request = mock.fn(async () => total(0))
+  const board = createDashboard(session, () => {}, request)
+  assert.deepEqual(board.items.map(item => item.key).sort(), ['designations', 'inventory', 'policies', 'vendor-payments'])
+  await board.refresh()
+  assert.equal(request.mock.callCount(), 1)
+  assert.equal(dashboardItems(owner(['vendor:view']))[0].href.params.status, 'active')
+})
+
+test('unavailable and malformed totals never appear as zero or page lengths', () => {
+  assert.equal(readTotal('employees', { data: { items: [{}] } }), null)
+  assert.equal(readTotal('employees', { data: { items: [], total: 0 } }), 0)
+  assert.equal(readTotal('employees', { data: { total: 98 } }), 98)
+  for (const value of [null, -1, 1.5, '0', undefined]) assert.equal(readTotal('vendors', total(value)), null)
+  assert.equal(readTotal('vendors', total(0)), 0)
+  assert.equal(readTotal('purchases', total(452)), 452)
+})
+
+test('directory counts are session scoped and never trigger a full list request', async () => {
+  const session = owner(['branch:view', 'manager:view'])
+  const values = {}
+  const request = mock.fn()
+  const board = createDashboard(session, (key, value) => { values[key] = value }, request)
+  await board.refresh()
+  assert.equal(values.branches.count, null)
+  rememberDirectory(session, 'branches', [{}, {}])
+  rememberDirectory(session, 'managers', [])
+  await board.refresh()
+  assert.equal(values.branches.count, 2)
+  assert.equal(values.managers.count, 0)
+  await createDashboard(owner(['branch:view']), (key, value) => { values[key] = value }, request).refresh()
+  assert.equal(values.branches.count, null)
+  assert.equal(request.mock.callCount(), 0)
+})
+
+test('one failed source is isolated and retries independently', async () => {
+  const values = {}
+  let fail = true
+  const request = mock.fn(async path => {
+    if (fail && path.startsWith('/purchases?')) throw new Error('offline')
+    return total(9)
+  })
+  const board = createDashboard(owner(['purchase:view', 'vendor:view']), (key, value) => { values[key] = value }, request)
+  await board.refresh()
+  assert.equal(values.purchases.error, true)
+  assert.equal(values.vendors.count, 9)
+  fail = false
+  await board.refresh('purchases')
+  assert.equal(values.purchases.count, 9)
+  assert.equal(request.mock.callCount(), 3)
+})
+
+test('overlapping refreshes share one request and later refreshes fetch fresh totals', async () => {
+  let calls = 0
+  let value
+  const board = createDashboard(purchases, (_, state) => { value = state }, async () => total(++calls))
+  await Promise.all([board.refresh(), board.refresh(), board.refresh('purchases')])
+  assert.equal(value.count, 1)
+  await board.refresh()
+  assert.equal(value.count, 2)
+})
+
+test('stale responses after blur cannot replace a refocused result', async () => {
+  let value
+  const pending = []
+  const board = createDashboard(purchases, (_, state) => { value = state },
+    (_, { signal }) => new Promise(resolve => pending.push({ signal, resolve })))
+  const old = board.refresh()
+  await Promise.resolve()
+  board.cancel()
+  assert.ok(pending[0].signal.aborted)
+  const fresh = board.refresh()
+  await Promise.resolve()
+  pending[1].resolve(total(3))
+  await fresh
+  pending[0].resolve(total(99))
+  await old
+  assert.equal(value.count, 3)
+})
