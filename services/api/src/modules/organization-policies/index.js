@@ -1,6 +1,6 @@
 import { pool } from "../../config/database.js";
 import { PostgresUnitOfWork } from "../../config/PostgresUnitOfWork.js";
-import { authorize } from "../../system-foundations/authorization/index.js";
+import { authorize, authorizationService } from "../../system-foundations/authorization/index.js";
 import { auditLogService } from "../../shared/audit-logging/index.js";
 import { notificationService } from "../../shared/notifications/index.js";
 import PostgresDesignationRepository from "./infrastructure/repositories/PostgresDesignationRepository.js";
@@ -57,7 +57,7 @@ const calendar = new PostgresCalendarRepository(pool);
 const policies = new PostgresPolicyRepository(pool);
 const repository = new PostgresDesignationRepository(pool);
 const unitOfWork = new PostgresUnitOfWork(pool);
-export const organizationPolicyService = new OrganizationPolicyService(repository, policies, calendar, bonuses);
+export const organizationPolicyService = new OrganizationPolicyService(repository, policies, calendar, bonuses, authorizationService);
 const participationRepository = new PostgresParticipationLimitRepository();
 export const participationLimitService = new ParticipationLimitService(participationRepository);
 const participationDependencies = {
@@ -71,13 +71,14 @@ export const participationLimitRouter = createParticipationLimitRouter(new Parti
     publish: new PublishParticipationLimits(participationDependencies)
 }), authorize);
 
+const designationDependencies = [repository, unitOfWork, auditLogService, notificationService, organizationPolicyService];
 const controller = new DesignationController({
-    create: new CreateDesignation(repository, unitOfWork, auditLogService, notificationService),
-    update: new UpdateDesignation(repository, unitOfWork, auditLogService, notificationService),
-    deactivate: new DeactivateDesignation(repository, unitOfWork, auditLogService, notificationService),
-    reactivate: new ReactivateDesignation(repository, unitOfWork, auditLogService, notificationService),
-    list: new ListDesignations(repository, unitOfWork, auditLogService, notificationService),
-    getById: new GetDesignationById(repository, unitOfWork, auditLogService, notificationService)
+    create: new CreateDesignation(...designationDependencies),
+    update: new UpdateDesignation(...designationDependencies),
+    deactivate: new DeactivateDesignation(...designationDependencies),
+    reactivate: new ReactivateDesignation(...designationDependencies),
+    list: new ListDesignations(...designationDependencies),
+    getById: new GetDesignationById(...designationDependencies)
 });
 export const designationRouter = createDesignationRouter(controller, authorize);
 

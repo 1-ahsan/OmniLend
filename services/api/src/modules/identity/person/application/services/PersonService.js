@@ -3,10 +3,12 @@ import { check,fields,masked,normalizeCnic,uuid } from "../../domain/Person.js";
 export class PersonService {
     constructor(dependencies) { Object.assign(this,dependencies); }
 
-    async authorize(actor,permission,client) {
+    async authorize(actor,permission,client,writing = false) {
         check(actor?.tenantId && (actor.role === "OWNER" ||
-            (["MANAGER","DATA_OPERATOR"].includes(actor.role) && actor.branchId && actor.employeeId))
-            && await this.repository.allowed(actor,permission,client),403,"Identity access denied");
+            (["MANAGER","DATA_OPERATOR"].includes(actor.role) && actor.branchId && actor.employeeId)),
+            403,"Identity access denied");
+        if (writing) return this.authorizationService.authorizeWrite(actor,permission,client);
+        check(await this.repository.allowed(actor,permission,client),403,"Identity access denied");
     }
 
     async forDraft(actor, client, mode) {
@@ -16,9 +18,9 @@ export class PersonService {
         check(["list", "view", "create", "update", "discard"].includes(mode), 400, "Invalid draft mode");
         const writing = mode !== "list" && mode !== "view";
         check(!writing || actor?.role !== "OWNER", 403, "Draft access denied");
-        await this.authorize(actor, "sale_draft:" + (mode === "list" ? "view" : mode), client);
+        await this.authorize(actor, "sale_draft:" + (mode === "list" ? "view" : mode), client, writing);
         if (mode === "list") return {};
-        if (mode !== "discard") await this.authorize(actor, writing ? "person:lookup" : "person:view", client);
+        if (mode !== "discard") await this.authorize(actor, writing ? "person:lookup" : "person:view", client, writing);
 
         const tenant = actor.tenantId;
         const keys = this.keys();
@@ -89,8 +91,8 @@ export class PersonService {
         check(client && actor?.role === "MANAGER" && actor.branchId && actor.employeeId && actor.tenantId,
             403,"Branch manager approval required");
         await this.repository.guardApproval(actor,client);
-        await this.authorize(actor,"person:lookup",client);
-        await this.authorize(actor,"customer:view",client);
+        await this.authorize(actor,"person:lookup",client,true);
+        await this.authorize(actor,"customer:view",client,true);
     }
 
     async resolveForApproval(actor,input,client) {

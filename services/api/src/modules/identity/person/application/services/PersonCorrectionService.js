@@ -17,9 +17,9 @@ export class PersonCorrectionService {
         return this.unitOfWork.execute(async client => {
             const repo = this.repository(actor,client);
             if (writing || action==="prepare_sensitive" || (action==="get" && actor.role!=="OWNER")) await repo.lockScope();
-            const authorize = code => this.personService.authorize(actor,"person_correction:"+code,client);
+            const authorize = code => this.personService.authorize(actor,"person_correction:"+code,client,writing);
             await authorize(permission);
-            await this.personService.authorize(actor,"person:view",client);
+            await this.personService.authorize(actor,"person:view",client,writing);
             const ctx = {actor,client,repo,authorize,people:this.people};
             ctx.log = (event,r,old) => this.log(ctx,event,r,old);
             ctx.protect = async register => {
@@ -60,7 +60,7 @@ export class PersonCorrectionService {
 
     async assertSaleApprovalEligible(actor,ids,client,reviewedVersions) {
         await this.personService.guardApproval(actor,client);
-        await this.personService.authorize(actor,"person_correction:status",client);
+        await this.personService.authorize(actor,"person_correction:status",client,true);
         return this.eligibility.execute(actor,ids,client,this.repository(actor,client),reviewedVersions);
     }
 }

@@ -10,7 +10,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
+import { identityToken } from "./identity-token.js";
+import { tenantWriteAuthorization } from "./tenant-write-authorization.js";
 import { runner } from "node-pg-migrate";
 
 test("person and customer foundation", async t => {
@@ -58,7 +59,8 @@ test("person and customer foundation", async t => {
         await pool.query(`INSERT INTO users(id,tenant_id,employee_id,email,password_hash,account_type,role_id)
             SELECT $1,$2,$3,$4,'unused',$5,id FROM roles WHERE name=$6`,
             [id,tenantId,employeeId,id+"@example.test",accountType,role]);
-        return { id, tenantId, role, employeeId, accountType, token_version: 0, purpose: "access" };
+        return { id, tenantId, role, employeeId, accountType, token_version: 0, purpose: "access",
+            mustChangePassword:false, exp:Math.floor(Date.now()/1000)+900 };
     }
     const owner = await account(tenant,"tenant_owner","OWNER");
     const outsider = await account(other,"tenant_owner","OWNER");
@@ -125,7 +127,7 @@ test("person and customer foundation", async t => {
     const base = `http://127.0.0.1:${server.address().port}/api`;
     async function api(actor, path = "", method = "GET", data, status = 200) {
         const response = await fetch(base + path, { method, headers: {
-            Authorization: "Bearer " + (actor ? new TokenService().generateAccessToken(actor) : "invalid"),
+            Authorization: "Bearer " + (actor ? identityToken(actor) : "invalid"),
             "Content-Type": "application/json"
         }, body: JSON.stringify(data) });
         const result = await response.json();
@@ -217,6 +219,8 @@ test("person and customer foundation", async t => {
     await guarantorTests(t,{pool,row,uow,api,tenant,manager,peer,owner,operator,outsider,input,first,approveFixture});
     await draftTests(t,{pool,row,migration,base,manager,peer,owner,outsider,foreign,operators,input,first});
     await participationTests(t,{pool,row,migration,base,owner,outsider,manager,peer,foreign,operators,tenant,first,input,uow,closureManager,approveFixture});
+    await tenantWriteAuthorization(t, { pool, row, uow, api, owner, manager, operator:operators[0],
+        tenant, input, first, customerService });
     await correctionTests(t,{pool,row,migration,base,manager,peer,operator,owner,outsider,foreign,operators,first,input,uow,tenant});
 
     await branchCorrectionTests(t,{pool,row,tenant,manager,operators,operator,owner,api,first});

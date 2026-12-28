@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { runner } from "node-pg-migrate";
-import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
+import { identityToken } from "./identity-token.js";
 import { participationRaces } from "./participation-concurrency.js";
 import { validLimit } from "../src/modules/organization-policies/domain/entities/ParticipationLimit.js";
 
@@ -15,7 +15,7 @@ export async function participationTests(t, fixture) {
     const profile = n => ({...input,cnic:String(8000000000000+n)});
     async function send(actor,path,method="GET",body,key=randomUUID()) {
         const result = await fetch(base+path,{method,headers:{
-            Authorization:"Bearer "+new TokenService().generateAccessToken(actor),
+            Authorization:"Bearer "+identityToken(actor),
             "Content-Type":"application/json","Idempotency-Key":key
         },body:JSON.stringify(body)});
         return {status:result.status,...result.status===204 ? {} : await result.json()};

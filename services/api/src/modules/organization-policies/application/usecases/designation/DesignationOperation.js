@@ -2,7 +2,8 @@ import Designation, { check } from "../../../domain/entities/Designation.js";
 import { id } from "../../validators/DesignationValidator.js";
 
 export default class DesignationOperation {
-    constructor(repository, unitOfWork, audit, notifications) {
+    constructor(repository, unitOfWork, audit, notifications, service) {
+        this.service = service;
         this.repository = repository;
         this.unitOfWork = unitOfWork;
         this.audit = audit;
@@ -12,7 +13,8 @@ export default class DesignationOperation {
     async run(user, action, operation) {
         try {
             return await this.unitOfWork.execute(async client => {
-                const actor = await this.repository.actor(user, action, client);
+                const actor = action === "view" ? await this.repository.actor(user, action, client)
+                    : await this.service.writeActor(user, "designation", action, client);
                 check(actor.owner || actor.branchId || action === "view", 403, "Assigned branch required");
                 return operation(actor, client);
             });

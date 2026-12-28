@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { runner } from "node-pg-migrate";
 import { randomUUID } from "node:crypto";
-import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
+import { identityToken } from "./identity-token.js";
 import { canonicalCustomerTests } from "./canonical-customer.js";
 import { correctionConcurrency } from "./person-correction-concurrency.js";
 
@@ -23,7 +23,7 @@ export async function correctionTests(t,fixture) {
     const eligible = (ids=[personId]) => uow.execute(client => service.assertSaleApprovalEligible(manager,ids,client));
     async function request(actor,method,path,data) {
         const response = await fetch(base+path,{method,headers:{
-            Authorization:"Bearer "+new TokenService().generateAccessToken(actor),
+            Authorization:"Bearer "+identityToken(actor),
             "Content-Type":"application/json","Idempotency-Key":randomUUID()
         },body:JSON.stringify(data)});
         assert.equal(response.headers.get("cache-control"),"no-store");

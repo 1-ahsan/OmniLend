@@ -63,7 +63,7 @@ export class VendorService {
             const tenant = await this.lockTenantForUpdate(actor.tenantId, tx);
             check(tenant && !tenant.deleted_at && ["active", "trial"].includes(tenant.status),
                 403, "Tenant unavailable");
-            await this.#authorize(actor, operation, tx);
+            await this.#authorize(actor, operation, tx, true);
             const oldValues = operation === "create" ? null : await this.getVendor.execute(actor, id, tx, "update");
             const newValues = await change(tx, oldValues);
             await this.audit.log({
