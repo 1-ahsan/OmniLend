@@ -21,7 +21,8 @@ export default function LoginForm({ replace, notice }) {
     try {
       await authenticate(email, password)
     } catch (err) {
-      setError(err.status === 401 ? 'Invalid email or password.' : err.message)
+      const unauthorized = replace ? 'Your session expired. Sign in again.' : 'Invalid email or password.'
+      setError(err.status === 401 ? unauthorized : err.message)
     } finally {
       setBusy(false)
     }
