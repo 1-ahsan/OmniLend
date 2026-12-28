@@ -1,3 +1,4 @@
+import { authorizationService } from "../../../system-foundations/authorization/index.js";
 import {pool} from "../../../config/database.js";
 import {PostgresUnitOfWork} from "../../../config/PostgresUnitOfWork.js";
 import {auditLogService} from "../../../shared/audit-logging/index.js";
@@ -17,6 +18,7 @@ import {ResolveStockTransfer} from "./application/usecases/resolve-stock-transfe
 import {ReadStockTransfers} from "./application/usecases/read-stock-transfers.js";
 
 const service=new StockTransferService({
+    authorizationService,
     work:new PostgresUnitOfWork(pool),audit:auditLogService,notifications:notificationService,
     inventory:inventoryService,repository:(client,actor)=>new PostgresStockTransferRepository(client,actor),
     operations:{

@@ -11,7 +11,6 @@ export class CreatePurchase {
         check(("vendorId" in body)!==("vendor" in body),400,"Select or create one vendor");
         validateItems(body.items);
         const automatic=actor.role==="MANAGER";
-        if (automatic) await repo.authorize("approve");
         const hash=createHash("sha256").update(JSON.stringify(body)).digest("hex");
         const existing=await repo.replay(key,hash);
         if (existing) return existing;

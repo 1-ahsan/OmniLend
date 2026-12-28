@@ -1,4 +1,5 @@
 import {transferTests} from "./stock-transfer-management.test.js";
+import { financialAuthorization } from "./financial-authorization.js";
 import { returnTests } from "./purchase-return-management.test.js";
 import { ledgerTests } from "./vendor-ledger.js";
 import { concurrency, waitForBlock } from "./purchase-concurrency.js";
@@ -323,4 +324,5 @@ test("purchase management", async t => {
             }
         }
     });
+    await financialAuthorization(t, { pool, row, api, tenant, second, manager, body, product, vendorId:old.id });
 });

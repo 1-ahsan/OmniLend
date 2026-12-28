@@ -19,13 +19,20 @@ export class PurchaseReturnService {
         try {
             return await this.work.execute(async client=>{
                 const repo=this.repository(client,actor), access=this.access(client,actor);
-                if (write) await access.lockBranch();
-                await access.authorize("purchase_return:"+permissions[operation]);
+                const permission="purchase_return:"+permissions[operation];
+                if (write) {
+                    await access.lockBranch();
+                    await this.authorizationService.authorizeWrite(actor, permission, client);
+                    if (operation==="create" && actor.role==="MANAGER") {
+                        await this.authorizationService.authorizeWrite(actor, "purchase_return:approve", client);
+                    }
+                } else {
+                    await access.authorize(permission);
+                }
                 if (operation==="read" && !id && filters?.actionable==="true") {
                     check(roles[actor.role].includes("approve"),403,"Approval access denied");
                     await access.authorize("purchase_return:"+permissions.approve);
                 }
-                if (operation==="create" && actor.role==="MANAGER") await access.authorize("purchase_return:approve");
                 const old=write && id?await repo.find(id,true):null;
                 if (old) {
                     check(Number.isSafeInteger(body?.version),400,"Version required");
