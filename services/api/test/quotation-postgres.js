@@ -1,3 +1,4 @@
+import { commercialDraftTests } from "./commercial-drafts.js";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { PostgresUnitOfWork } from "../src/config/PostgresUnitOfWork.js";
@@ -28,6 +29,7 @@ export async function quotationTests(t, { pool, row, manager, operator, peer, fo
         }
         assert.equal(await count(),before);
     });
+    const checkDraft = await commercialDraftTests(t,{pool,row,manager,operator,owner,peer,foreign,base,api,units});
     return async resource => {
         if (resource === "commercial-pricing") {
             await t.test("cash is independent of duration and missing duration blocks installment preparation",async()=>{
@@ -36,6 +38,7 @@ export async function quotationTests(t, { pool, row, manager, operator, peer, fo
             });
             return;
         }
+        await checkDraft();
         await t.test("tenant and branch scoped quotations use current policy, without Operator cost access",async()=>{
             const quote = await prepare(operator,installment);
             assert.deepEqual(quote,await service.quote(manager,installment));

@@ -106,11 +106,32 @@ export async function commercialPolicyTests(t, {pool,row,migration,base,owner,ou
             minimum_months,maximum_months,effective_from,effective_to)
             VALUES($1,$2,1,3,'2000-01-01','2001-01-01')`,[tenant,outsider.id]),{code:"23503"});
     });
+    await t.test("060 rollback and reapplication preserve existing drafts and participants",async()=>{
+        const draft = await call(201,manager,"../sale-drafts","POST",{guarantors:[
+            {name:"Upgrade",cnic:"9234512345678",phone:"03001234567",address:"City",income:"90.00"}]});
+        const snapshot = async () => (await pool.query(`SELECT d.version, d.number, p.* FROM sale_drafts d
+            JOIN sale_draft_participants p ON (p.tenant_id,p.draft_id)=(d.tenant_id,d.id)
+            WHERE d.tenant_id=$1 AND d.id=$2`,[tenant,draft.id])).rows;
+        const before = await snapshot();
+        assert.equal(before.length,1);
+        await pool.query("UPDATE sale_drafts SET sale_mode='cash' WHERE tenant_id=$1 AND id=$2",[tenant,draft.id]);
+        await assert.rejects(runner({...options,direction:"down",count:1}),/Clear commercial draft items/);
+        await pool.query("UPDATE sale_drafts SET sale_mode=NULL WHERE tenant_id=$1 AND id=$2",[tenant,draft.id]);
+        await runner({...options,direction:"down",count:1});
+        assert.equal((await row("SELECT to_regclass('sale_draft_items') AS name")).name,null);
+        assert.deepEqual(await snapshot(),before);
+        await runner({...options,direction:"up"});
+        assert.deepEqual(await snapshot(),before);
+        assert.equal((await call(200,manager,"../sale-drafts/"+draft.id+"/commercial")).quote,null);
+        await pool.query("DELETE FROM sale_drafts WHERE tenant_id=$1 AND id=$2",[tenant,draft.id]);
+    });
     await t.test("059 rolls back to 058, rejects incompatible history and reapplies without data loss", async () => {
         const latest = async () => (await row("SELECT name FROM test_migrations ORDER BY id DESC LIMIT 1")).name;
         const history = async () => (await pool.query(
             "SELECT to_jsonb(p) AS version FROM commercial_pricing_policies p ORDER BY id")).rows;
         const before = await history();
+        assert.equal(await latest(),"060_commercial_draft_items");
+        await runner({...options,direction:"down",count:1});
         assert.equal(await latest(),"059_commercial_policy_boundaries");
         await runner({...options,direction:"down",count:1});
         assert.equal(await latest(),"058_commercial_policies");
