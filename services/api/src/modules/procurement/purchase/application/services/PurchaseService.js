@@ -18,8 +18,15 @@ export class PurchaseService {
         try {
             return await this.work.execute(async client => {
                 const repo = this.repository(client,actor);
-                if (operation!=="read") await repo.lockBranch(id);
-                await repo.authorize(permissions[operation]);
+                if (operation==="read") {
+                    await repo.authorize(permissions.read);
+                } else {
+                    await repo.lockBranch(id);
+                    await this.authorizationService.authorizeWrite(actor, "purchase:"+permissions[operation], client);
+                    if (operation==="create" && actor.role==="MANAGER") {
+                        await this.authorizationService.authorizeWrite(actor, "purchase:approve", client);
+                    }
+                }
                 if (operation==="read" && !id && filters?.actionable==="true") {
                     check(roles[actor.role].includes("approve"),403,"Approval access denied");
                     await repo.authorize(permissions.approve);

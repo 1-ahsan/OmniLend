@@ -1,4 +1,9 @@
+import { permitted } from '../src/modules/procurement/service'
+import { canViewVendor } from '../src/modules/vendors/services/vendorService'
+import { canViewTransfers } from '../src/modules/inventory/services/transferService'
 import '../global.css'
+import { canReadNotifications } from '../src/modules/notifications/services/notificationService'
+import { canViewInventory } from '../src/modules/inventory/services/inventoryService'
 import { useEffect, useSyncExternalStore } from 'react'
 import { ActivityIndicator, AppState, View } from 'react-native'
 import { Stack } from 'expo-router'
@@ -71,6 +76,47 @@ export default function RootLayout() {
           <Stack.Screen name="organization-policies/salary/index" options={{ headerShown: true, title: "Salary Policies", headerTintColor: "#0f766e" }} />
           <Stack.Screen name="organization-policies/salary/create" options={{ headerShown: true, title: "Configure salary policy", headerTintColor: "#0f766e" }} />
           <Stack.Screen name="organization-policies/salary/[id]" options={{ headerShown: true, title: "Salary policy details", headerTintColor: "#0f766e" }} />
+          <Stack.Protected guard={permitted(session, 'purchase-returns')}>
+            <Stack.Screen name="purchase-returns/index" options={{ headerShown: true, title: 'Purchase Returns', headerTintColor: '#0f766e' }} />
+            <Stack.Screen name="purchase-returns/[id]" options={{ headerShown: true, title: 'Return details', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={permitted(session, 'purchases')}>
+            <Stack.Screen name="purchases/index" options={{ headerShown: true, title: 'Purchases', headerTintColor: '#0f766e' }} />
+            <Stack.Screen name="purchases/[id]" options={{ headerShown: true, title: 'Purchase details', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={permitted(session, 'vendor-payments')}>
+            <Stack.Screen name="vendor-payments/index" options={{ headerShown: true, title: 'Vendor Payments', headerTintColor: '#0f766e' }} />
+            <Stack.Screen name="vendor-payments/[id]" options={{ headerShown: true, title: 'Payment details', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={canViewVendor(session)}>
+            <Stack.Screen name="vendors/index" options={{ headerShown: true, title: 'Vendors', headerTintColor: '#0f766e' }} />
+            <Stack.Screen name="vendors/[id]" options={{ headerShown: true, title: 'Vendor details', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={canViewVendor(session, 'balance')}>
+            <Stack.Screen name="vendors/balance" options={{ headerShown: true, title: 'Financial overview', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={canViewVendor(session, 'ledger')}>
+            <Stack.Screen name="vendors/ledger" options={{ headerShown: true, title: 'Vendor ledger', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={canViewVendor(session, 'advances')}>
+            <Stack.Screen name="vendors/advances" options={{ headerShown: true, title: 'Advances', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={canViewVendor(session, 'outstanding-purchases')}>
+            <Stack.Screen name="vendors/outstanding-purchases" options={{ headerShown: true, title: 'Outstanding purchases', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={canViewTransfers(session)}>
+            <Stack.Screen name="inventory/transfers/index" options={{ headerShown: true, title: 'Stock transfers', headerTintColor: '#0f766e' }} />
+            <Stack.Screen name="inventory/transfers/[id]" options={{ headerShown: true, title: 'Transfer details', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={canViewInventory(session)}>
+            <Stack.Screen name="inventory/index" options={{ headerShown: true, title: 'Inventory', headerTintColor: '#0f766e' }} />
+            <Stack.Screen name="inventory/units/index" options={{ headerShown: true, title: 'Stock units', headerTintColor: '#0f766e' }} />
+            <Stack.Screen name="inventory/units/[id]" options={{ headerShown: true, title: 'Unit details', headerTintColor: '#0f766e' }} />
+            <Stack.Screen name="inventory/movements" options={{ headerShown: true, title: 'Stock movements', headerTintColor: '#0f766e' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={canReadNotifications(session)}>
+            <Stack.Screen name="notifications" options={{ headerShown: true, title: "Notifications", headerTintColor: "#0f766e" }} />
+          </Stack.Protected>
           <Stack.Screen name="module" options={{ headerShown: true, title: 'Owner Portal', headerTintColor: '#0f766e' }} />
         </Stack.Protected>
       </Stack>

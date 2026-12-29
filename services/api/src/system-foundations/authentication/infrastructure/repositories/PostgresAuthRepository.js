@@ -1,6 +1,6 @@
 import { pool } from "../../../../config/database.js";
 import { User } from "../../domain/entities/User.js";
-import { authenticationContext as context } from "../authenticationContext.js";
+import { authenticationContext as context, dueOperatorContext } from "../authenticationContext.js";
 
 export class PostgresAuthRepository {
     async findByEmail(email) {
@@ -25,7 +25,15 @@ export class PostgresAuthRepository {
         return rows[0] ?? null;
     }
 
-    async session(claims, client = pool, forPassword = false) {
+    session(claims, client = pool, forPassword = false) {
+        return this.#session(claims, client, forPassword, context);
+    }
+
+    dueOperatorSession(claims) {
+        return this.#session(claims, pool, false, dueOperatorContext);
+    }
+
+    async #session(claims, client, forPassword, context) {
         const { rows } = await client.query(`
             SELECT u.id,u.tenant_id,u.employee_id,u.email,u.account_type,u.status,u.token_version,
                 e.name AS full_name,d.name AS designation,

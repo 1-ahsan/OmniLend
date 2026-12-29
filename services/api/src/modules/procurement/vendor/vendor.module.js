@@ -1,3 +1,4 @@
+import { authorizationService } from "../../../system-foundations/authorization/index.js";
 import { pool } from "../../../config/database.js";
 import { PostgresUnitOfWork } from "../../../config/PostgresUnitOfWork.js";
 import { lockTenantForUpdate } from "../../organization-management/tenant/index.js";
@@ -14,6 +15,7 @@ import { createVendorRoutes } from "./presentation/vendor-routes.js";
 
 const repository = createPostgresVendorRepository(pool);
 export const vendorService = new VendorService({
+    authorizationService,
     repository, audit: auditLogService, lockTenantForUpdate,
     unitOfWork: new PostgresUnitOfWork(pool),
     createVendor: new CreateVendor(repository),

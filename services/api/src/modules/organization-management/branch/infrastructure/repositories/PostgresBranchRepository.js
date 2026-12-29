@@ -66,7 +66,8 @@ export default class PostgresBranchRepository extends IBranchRepository {
                         AND i.status IN ('pending','partial','overdue'))
                     OR (s.status IN ('approved','completed') AND s.total_amount >
                         (SELECT COALESCE(SUM(p.amount),0) FROM payments p
-                         WHERE p.tenant_id=s.tenant_id AND p.sale_id=s.id))
+                         WHERE p.tenant_id=s.tenant_id AND p.sale_id=s.id
+                           AND coalesce(to_jsonb(p)->>'status','confirmed')='confirmed'))
                 )
             ) OR EXISTS (
                 SELECT FROM purchases p LEFT JOIN vendor_purchase_balances b USING(tenant_id,id)

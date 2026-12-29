@@ -24,8 +24,15 @@ export class VendorPaymentService {
         try {
             return await this.work.execute(async client=>{
                 const repo=this.repository(client,actor);
-                if (operation!=="read") await repo.lockBranch(id);
-                await repo.authorize("vendor_payment:"+(access==="read"?"view":access));
+                if (operation==="read") {
+                    await repo.authorize("vendor_payment:"+(history?"history":"view"));
+                } else {
+                    await repo.lockBranch(id);
+                    await this.authorizationService.authorizeWrite(actor, "vendor_payment:"+operation, client);
+                    if (operation==="create" && actor.role==="MANAGER") {
+                        await this.authorizationService.authorizeWrite(actor, "vendor_payment:approve", client);
+                    }
+                }
                 if (operation==="read" && !id && filters?.actionable==="true") {
                     check(roles[actor.role].includes("approve"),403,"Approval access denied");
                     await repo.authorize("vendor_payment:approve");

@@ -2,6 +2,14 @@ export function check(condition, statusCode, message) {
     if (!condition) throw Object.assign(new Error(message), { statusCode });
 }
 
+const permissions = {
+    created: "branch:create",
+    updated: "branch:update",
+    activated: "branch:update",
+    deactivated: "branch:update",
+    deleted: "branch:delete"
+};
+
 export default class BranchMutation {
     constructor(dependencies) {
         Object.assign(this, dependencies);
@@ -16,8 +24,8 @@ export default class BranchMutation {
         const { tenantId, id: userId } = actor;
         return this.unitOfWork.execute(async client => {
             const tenant = await this.lockTenantForUpdate(tenantId, client);
-            check(tenant && !tenant.deleted_at && ["active", "trial"].includes(tenant.status),
-                403, "Tenant unavailable");
+            await this.authorizationService.authorizeWrite(actor, permissions[action], client);
+            check(actor.accountType === "tenant_owner", 403, "Branch management access denied");
             const oldValues = id ? await this.branchRepository.lockBranch(id, tenantId, client) : null;
             check(!id || oldValues, 404, "Branch not found");
             const metadata = {};

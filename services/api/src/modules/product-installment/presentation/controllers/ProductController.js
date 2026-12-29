@@ -37,8 +37,7 @@ export default class ProductController {
 
             // Execute application use case
             const product = await this.createProduct.execute({
-                tenantId,
-                userId,
+                actor: req.user,
                 productData: req.body
             });
 
@@ -112,8 +111,7 @@ export default class ProductController {
 
             const product = await this.updateProduct.execute({
                 productId: req.params.id,
-                tenantId: req.user.tenantId,
-                userId: req.user.id,
+                actor: req.user,
                 productData: req.body
             });
 
@@ -133,8 +131,7 @@ export default class ProductController {
 
             const { product, deactivated } = await this.deleteProduct.execute({
                 productId: req.params.id,
-                 tenantId: req.user.tenantId,
-                  userId: req.user.id
+                actor: req.user
             });
             return res.status(200).json({
                 success: true,

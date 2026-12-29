@@ -1,3 +1,5 @@
+import { rememberDirectory } from '../dashboard/directoryCounts'
+import { snapshot } from '../auth/session'
 import { useEffect, useState } from 'react'
 import { loadBranches } from './services/branchService'
 
@@ -24,9 +26,14 @@ export function useBranches(id, includeManagers = true) {
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
+    const session = snapshot().session
     loadBranches(id, signal, includeManagers).then(data => {
-      if (!signal.aborted) setResult({ id, attempt, ...data })
+      if (!signal.aborted) {
+        if (!id) rememberDirectory(session, 'branches', data.rows)
+        setResult({ id, attempt, ...data })
+      }
     }).catch(error => {
+      if (!signal.aborted && !id) rememberDirectory(session, 'branches', null)
       if (signal.aborted) return
       let message = error.status === 403 ? error.message : 'Could not load branches. Try again.'
       if (error.status === 400) message = 'Invalid branch ID.'

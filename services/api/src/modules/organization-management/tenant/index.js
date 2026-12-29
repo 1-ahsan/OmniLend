@@ -1,4 +1,5 @@
 import { pool } from "../../../config/database.js";
+import { authorizationService } from "../../../system-foundations/authorization/index.js";
 
 import { PostgresTenantRepository } from "./infrastructure/repositories/PostgresTenantRepository.js";
 
@@ -45,16 +46,17 @@ const createTenant = new CreateTenant(
     tenantRepository,
     postgresUnitOfWork,
     userService,
-    tenantAudit
+    tenantAudit,
+    authorizationService
 );
 const getTenantById = new SearchById(tenantRepository);
 const getAllTenants = new GetAllTenants(tenantRepository);
 const searchTenantByEmail = new SearchByEmail(tenantRepository);
-const updateTenant = new UpdateTenant(tenantRepository, postgresUnitOfWork, tenantAudit);
-const deleteTenant = new SoftDeleteTenant(tenantRepository, postgresUnitOfWork, userService, tenantAudit);
-const suspendTenant = new SuspendTenant(tenantRepository, postgresUnitOfWork, tenantAudit);
-const activateTenant = new ActivateTenant(tenantRepository, postgresUnitOfWork, tenantAudit);
-const updatePayment = new UpdateTenantPayment(tenantRepository, postgresUnitOfWork, tenantAudit);
+const updateTenant = new UpdateTenant(tenantRepository, postgresUnitOfWork, tenantAudit, authorizationService);
+const deleteTenant = new SoftDeleteTenant(tenantRepository, postgresUnitOfWork, userService, tenantAudit, authorizationService);
+const suspendTenant = new SuspendTenant(tenantRepository, postgresUnitOfWork, tenantAudit, authorizationService);
+const activateTenant = new ActivateTenant(tenantRepository, postgresUnitOfWork, tenantAudit, authorizationService);
+const updatePayment = new UpdateTenantPayment(tenantRepository, postgresUnitOfWork, tenantAudit, authorizationService);
 const getTenantOverview = new GetTenantOverview(tenantRepository);
 
 // Controller instance

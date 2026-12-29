@@ -11,7 +11,8 @@ function validateId(id) {
 }
 
 export default class InstallmentPlanService {
-    constructor({ repository, productRepository, auditLogService, unitOfWork, operations }) {
+    constructor({ authorizationService, repository, productRepository, auditLogService, unitOfWork, operations }) {
+        this.authorizationService = authorizationService;
         this.repository = repository;
         this.productRepository = productRepository;
         this.auditLogService = auditLogService;
@@ -19,7 +20,12 @@ export default class InstallmentPlanService {
         this.operations = operations;
     }
 
-    async execute(action, { user, id, body, filters = {} }) {
+    async execute(action, input) {
+        return this.unitOfWork.execute(client => this.executeInTransaction(action, input, client));
+    }
+
+    // The caller owns rollback on any failure, including audit failure.
+    async executeInTransaction(action, { user, id, body, filters = {} }, client) {
         if (action !== "pending") {
             validateId(id);
         }
@@ -28,41 +34,53 @@ export default class InstallmentPlanService {
             fail(403, "Tenant account required.");
         }
 
-        return this.unitOfWork.execute(async client => {
-            if (action === "pending") {
-                const actor = await this.getActor(tenantId, userId, "view", client);
-                if (actor.role !== "manager" || !(actor.canApprove || actor.canReject)) {
-                    fail(403, "Access denied.");
+        if (action === "pending") {
+            const actor = await this.getActor(user, "view", client);
+            if (actor.role !== "manager" || !(actor.canApprove || actor.canReject)) {
+                fail(403, "Access denied.");
+            }
+            return this.operations.pending.execute({ filters, repository: this.repository, actor, client });
+        }
+        const readOnly = action === "list" || action === "view";
+        const actor = await this.getActor(user, readOnly ? "view" : action, client);
+        const { product, plan } = await this.loadRecords(action, id, tenantId, readOnly, client);
+
+        if (plan) {
+            this.checkAccess(actor, plan, action);
+            if (action === "approve" || action === "reject") {
+                const expected = body?.expectedRevision;
+                if (typeof expected !== "string" || !/^[a-f0-9]{64}$/.test(expected)) {
+                    fail(400, "A valid expectedRevision is required.");
                 }
-                return this.operations.pending.execute({ filters, repository: this.repository, actor, client });
+                // loadRecords holds FOR UPDATE through the decision and audit.
+                if (expected !== plan.revision) {
+                    fail(409, "Plan changed. Review the current terms before deciding.");
+                }
             }
-            const readOnly = action === "list" || action === "view";
-            // Lock the tenant before actor, product and plan rows, as deletion also locks users.
-            if (!readOnly) await this.productRepository.lockEligibleTenant(tenantId, client);
-            const permission = readOnly ? "view" : action;
-            const actor = await this.getActor(tenantId, userId, permission, client);
-            const { product, plan } = await this.loadRecords(action, id, tenantId, readOnly, client);
+        }
 
-            if (plan) {
-                this.checkAccess(actor, plan, action);
-            }
-
-            return this.operations[action].execute({
-                repository: this.repository,
-                product,
-                actor,
-                plan,
-                data: this.validateInput(action, body),
-                reason: body?.rejectionReason,
-                client,
-                log: this.createAuditLogger(actor, product.id, client),
-                fail
-            });
+        return this.operations[action].execute({
+            repository: this.repository,
+            product,
+            actor,
+            plan,
+            data: this.validateInput(action, body),
+            reason: body?.rejectionReason,
+            client,
+            log: this.createAuditLogger(actor, product.id, client),
+            fail
         });
     }
 
-    async getActor(tenantId, userId, permission, client) {
-        const actor = await this.repository.actor(tenantId, userId, permission, client);
+    async getActor(user, permission, client) {
+        const { tenantId, id: userId, employeeId, branchId } = user;
+        let actor;
+        if (permission === "view") {
+            actor = await this.repository.actor(tenantId, userId, permission, client);
+        } else {
+            await this.authorizationService.authorizeWrite(user, "installment-plan:" + permission, client);
+            actor = { tenantId, userId, employeeId, branchId, role: user.role.toLowerCase() };
+        }
         if (!actor || !["owner", "manager", "data_operator"].includes(actor.role)) {
             fail(403, "Access denied.");
         }

@@ -2,7 +2,7 @@ import { waitForBlock } from "./purchase-concurrency.js";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { runner } from "node-pg-migrate";
-import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
+import { identityToken } from "./identity-token.js";
 
 export async function draftTests(t,{pool,row,migration,base,manager,peer,owner,outsider,foreign,operators,input,first}) {
     const [creator,colleague] = operators;
@@ -16,13 +16,13 @@ export async function draftTests(t,{pool,row,migration,base,manager,peer,owner,o
     await t.test("046/047 rollback and replay preserve approved records",async () => {
         await runner({...migration,direction:"down",count:7});
         assert.equal((await row("SELECT to_regclass('sale_drafts') AS name")).name,null);
-        await runner({...migration,direction:"up",ignorePattern:"(016|055|056)_.*"});
+        await runner({...migration,direction:"up",ignorePattern:"(016|055|056|058|059|060|061|062|063|064|065|066|067|068|069|070|071)_.*"});
         assert.deepEqual(await permanent(),before);
     });
 
     async function request(actor,method,id,body,key=randomUUID()) {
         const response = await fetch(base+"/sale-drafts"+(id ? "/"+id : ""),{
-            method,headers:{Authorization:"Bearer "+new TokenService().generateAccessToken(actor),
+            method,headers:{Authorization:"Bearer "+identityToken(actor),
                 "Content-Type":"application/json","Idempotency-Key":key},body:JSON.stringify(body)
         });
         const result = response.status===204 ? {} : await response.json();
@@ -43,7 +43,7 @@ export async function draftTests(t,{pool,row,migration,base,manager,peer,owner,o
             await call(400,creator,"POST",null,{buyer:incomplete});
             await call(400,creator,"POST",null,{buyer,guarantors:[{...incomplete,cnic:field==="cnic"?undefined:guarantor.cnic}]});
         }
-        for (const data of [{},{buyer:{cnic:buyer.cnic}},{buyer,guarantors:[guarantor,guarantor]},
+        for (const data of [{guarantors:[null]},{buyer:{cnic:buyer.cnic}},{buyer,guarantors:[guarantor,guarantor]},
             {buyer,guarantors:[{...buyer,cnic:"99999-1234567-8"}]},
             {buyer:{personId:first.personId},guarantors:[input]}])
             await call(400,creator,"POST",null,data);
@@ -176,6 +176,30 @@ export async function draftTests(t,{pool,row,migration,base,manager,peer,owner,o
         assert.deepEqual(await permanent(),snapshot);
         await call(204,creator,"DELETE",saved.id,{version:updated.version});
     });
+    await t.test("incomplete drafts retain roles through buyer assignment and removal",async () => {
+        const token = randomUUID();
+        const partial = {guarantors:[guarantor,{cnic:input.cnic}]};
+        const saved = await call(201,creator,"POST",null,partial,token);
+        assert.deepEqual(await call(201,creator,"POST",null,partial,token),saved);
+        const detail = await call(200,manager,"GET",saved.id);
+        assert.equal(detail.buyer,null);
+        assert.equal(detail.guarantors[0].cnic,guarantor.cnic);
+        assert.equal(detail.guarantors[1].kind,"existing");
+        assert.equal((await call(200,owner,"GET",saved.id)).guarantors[0].cnic,"*****-*******-*");
+        await call(403,owner,"PUT",saved.id,{version:1,buyer});
+        await call(404,peer,"GET",saved.id);
+        await call(200,manager,"PUT",saved.id,{...partial,buyer,version:1});
+        assert.equal((await call(200,creator,"GET",saved.id)).buyer.cnic,buyer.cnic);
+        await call(409,creator,"PUT",saved.id,{version:1});
+        await call(200,creator,"PUT",saved.id,{...partial,buyer:null,version:2});
+        assert.deepEqual((await call(200,creator,"GET",saved.id)).guarantors,detail.guarantors);
+        await call(204,creator,"DELETE",saved.id,{version:3});
+        const empty = await call(201,creator,"POST",null,{});
+        assert.equal((await call(200,creator,"GET",empty.id)).buyer,null);
+        await call(204,creator,"DELETE",empty.id,{version:1});
+    });
+    // Restore the fixture through 054 for the following policy rollback tests.
+    await runner({...migration,direction:"down",count:1,ignorePattern:"(016|055|056|058|059|060|061|062|063|064|065|066|067|068|069|070|071)_.*"});
     for (const change of ["status='inactive'","deleted_at=now()"]) {
         await t.test("branch change wins against draft mutation "+change,async () => {
             const saved = await call(201,creator,"POST",null,{buyer});

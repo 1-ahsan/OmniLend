@@ -8,7 +8,7 @@ import { PostgresGuarantorRepository } from "./infrastructure/PostgresGuarantorR
 const repository = new PostgresGuarantorRepository(pool);
 const approvalAccess = {
     guardApproval: personService.guardApproval.bind(personService),
-    authorize: personService.authorize.bind(personService)
+    authorize: (actor, permission, client) => personService.authorize(actor, permission, client, true)
 };
 const participantIdentity = {
     resolveForApproval: personService.resolveForApproval.bind(personService)

@@ -1,9 +1,19 @@
 import { Router } from "express";
+import { moneyJson } from "../../../../shared/presentation/moneyJson.js";
+
+const collection = "/product/:productId/installment-plans";
+const item = "/installment-plans/:id";
+
+export function createInstallmentPlanBodyParser() {
+    const router = Router();
+    const parse = moneyJson("baseAmount", "monthlyInstallment");
+    router.post(collection, parse);
+    router.put(item, parse);
+    return router;
+}
 
 export function createInstallmentPlanRoutes(controller, authenticate, authorize) {
     const router = Router();
-    const collection = "/product/:productId/installment-plans";
-    const item = "/installment-plans/:id";
     const permission = action => authorize("installment-plan:" + action);
 
     router.post(collection, authenticate, permission("create"), controller.handle("create"));

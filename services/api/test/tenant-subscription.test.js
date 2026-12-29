@@ -1,7 +1,8 @@
 import test from "node:test";
 import { tenantLifecycle } from "./tenant-lifecycle-postgres.js";
+import { changeDuringWrite, platformAuthorization } from "./platform-authorization.js";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { once } from "node:events";
@@ -37,19 +38,19 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
     ({ pool } = await import("../src/config/database.js"));
     const query = (sql, params) => pool.query(sql, params);
     const one = async (sql, params) => (await query(sql, params)).rows[0];
-    async function migrate(ignorePattern) {
+    async function migrate(ignorePattern, direction = "up", count) {
         const client = await pool.connect();
         try {
             const { rows: [settings] } = await client.query(`SELECT current_setting('data_directory') AS dir,
                 current_setting('unix_socket_directories') AS socket, current_setting('listen_addresses') AS listen`);
             assert.deepEqual(settings, { dir: cluster, socket: dir, listen: "" });
             await runner({ dbClient: client, dir: resolve("../database/migrations"), migrationsTable: "test_migrations",
-                direction: "up", ignorePattern, log: () => {} });
+                direction, count, ignorePattern, log: () => {} });
         } finally {
             client.release(true); // A failed migration may leave an aborted transaction and advisory lock.
         }
     }
-    await migrate("(016|055|056)_.*");
+    await migrate("(016|055|056|057|058|059|060|061|062|063|064|065|066|067|068|069|070|071)_.*");
     const latest = async () => (await one("SELECT name FROM test_migrations ORDER BY id DESC LIMIT 1")).name;
     assert.equal(await latest(), "054_participation_limit_policies");
     const a = randomUUID(), b = randomUUID(), admin = randomUUID();
@@ -68,7 +69,17 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
     });
     await query("UPDATE tenants SET owner_cnic='11111-1111111-1' WHERE id=$1", [b]);
     await migrate("016_.*");
-    assert.equal(await latest(), "056_subscription_payments");
+    assert.equal(await latest(), "071_sale_read_permissions");
+    await t.test("057–071 roll back to the subscription ledger and reapply in order", async () => {
+        await migrate("016_.*", "down", 15);
+        assert.equal(await latest(), "056_subscription_payments");
+        await migrate("016_.*");
+        const { rows } = await query("SELECT name FROM test_migrations ORDER BY id DESC LIMIT 15");
+        assert.deepEqual(rows.map(r => r.name), ["071_sale_read_permissions",
+            "070_payment_permissions", "069_payment_reversals", "068_cash_handovers", "067_payment_allocations", "066_payment_lifecycle",
+            "065_sale_delivery", "064_sale_reservations", "063_sale_approval", "062_draft_inventory_reservations", "061_sale_approval_policies", "060_commercial_draft_items", "059_commercial_policy_boundaries",
+            "058_commercial_policies", "057_optional_sale_draft_buyer"]);
+    });
     await query(`INSERT INTO users(id,email,password_hash,account_type,role_id)
         SELECT $1,'admin@example.test','fixture','platform_admin',id FROM roles WHERE name='SUPER_ADMIN'`, [admin]);
     for (const code of ["tenant:payment", "tenant:update", "tenant:create", "tenant:view",
@@ -87,7 +98,7 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
     const send = async (path, body, key, method = "PATCH") => {
         const headers = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
         if (key !== undefined) headers["Idempotency-Key"] = key;
-        const result = await fetch(base + path, { method, headers, body: JSON.stringify(body) });
+        const result = await fetch(base + path, { method, headers, body: typeof body === "string" ? body : JSON.stringify(body) });
         return { status: result.status, body: await result.json() };
     };
     const pay = (date, key, amount = 10.23, id = a) => send("/" + id + "/payment",
@@ -102,7 +113,7 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
             Origin: "http://localhost:4271", "Access-Control-Request-Method": "PATCH",
             "Access-Control-Request-Headers": "Idempotency-Key" } });
         assert.match(cors.headers.get("access-control-allow-headers"), /Idempotency-Key/i);
-        for (const amount of [0, -1, 0.001, 10.239, 1e10, "10.00"])
+        for (const amount of [0, -1, 0.001, 10.239, 1e10, "10.001", "0", "1e2", null, true])
             assert.equal((await pay("2030-02-01", undefined, amount)).status, 400);
         const result = await pay("2030-02-01");
         assert.equal(result.status, 200);
@@ -124,7 +135,7 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
     });
 
     await t.test("concurrent retries, replay after a later payment, conflict and independent tenant keys", async () => {
-        const results = await Promise.all(Array.from({ length: 4 }, () => pay("2030-03-01", "one")));
+        const results = await Promise.all([10.23, "10.23", "010.23", 10.23].map(amount => pay("2030-03-01", "one", amount)));
         assert.equal(results[0].status, 200);
         for (const result of results) assert.deepEqual(result, results[0]);
         assert.equal((await pay("2030-04-01", undefined, 9999999999.99)).status, 200);
@@ -134,6 +145,49 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
         assert.equal((await pay("2030-05-01", "one")).status, 409);
         assert.equal((await pay("2030-03-01", "one", 10.23, b)).status, 200);
         assert.deepEqual(await snapshot(), { due: "2030-04-01", payments: 3, audits: 3 });
+    });
+
+    await platformAuthorization(t, { pool, admin, target:a, send, pay, snapshot });
+
+    await t.test("raw precision is checked before replay and exact mixed retries post once", async () => {
+        const path = "/" + b + "/payment";
+        const raw = value => send(path,
+            `{"amount":${value},"paymentDate":"2029-12-31","newDueDate":"2030-04-01"}`, "precise");
+        for (const input of ["9999999999.9900001", "1.000", "1e2", '"0.001"', '"10000000000.00"']) {
+            assert.equal((await raw(input)).status, 400);
+        }
+        const results = await Promise.all([raw('"9999999999.99"'), raw("9999999999.99"), raw('"09999999999.99"')]);
+        assert.equal(results[0].status, 200);
+        for (const result of results) assert.deepEqual(result, results[0]);
+        assert.equal((await raw("9999999999.9900001")).status, 400);
+        assert.equal((await raw('"9999999999.98"')).status, 409);
+        const evidence = await query(`SELECT p.amount, l.metadata->>'amount' AS audited
+            FROM subscription_payments p LEFT JOIN audit_logs l ON l.metadata->>'paymentId'=p.id::text
+            WHERE p.tenant_id=$1 AND p.idempotency_key='precise'`, [b]);
+        assert.deepEqual(evidence.rows, [{ amount: "9999999999.99", audited: "9999999999.99" }]);
+    });
+
+    await t.test("historical numeric hash replays after later renewals without rewriting evidence", async () => {
+        const payload = '{"amount":10.2,"extra":{"amount":7},"newDueDate":"2029-11-01","paymentDate":"2029-10-01"}';
+        const hash = createHash("sha256").update(payload).digest("hex");
+        const response = { id: b, subscriptionDue: "2029-11-01" };
+        await query(`INSERT INTO subscription_payments(tenant_id,actor_user_id,amount,payment_date,
+            new_due_date,idempotency_key,request_hash,response_data)
+            VALUES ($1,$2,10.20,'2029-10-01','2029-11-01','legacy',$3,$4)`, [b, admin, hash, response]);
+        const state = () => one(`SELECT subscription_due::text AS due,
+            (SELECT count(*) FROM subscription_payments WHERE tenant_id=$1) AS payments,
+            (SELECT count(*) FROM audit_logs WHERE tenant_id=$1) AS audits FROM tenants WHERE id=$1`, [b]);
+        const before = await state();
+        const replay = amount => send("/" + b + "/payment",
+            { extra: { amount: 7 }, paymentDate: "2029-10-01", amount, newDueDate: "2029-11-01" }, "legacy");
+        for (const amount of ["10.20", 10.2, "010.2"]) {
+            const result = await replay(amount);
+            assert.equal(result.status, 200);
+            assert.deepEqual(result.body.data, response);
+        }
+        assert.equal((await replay("10.21")).status, 409);
+        assert.equal((await replay("10.200")).status, 400);
+        assert.deepEqual(await state(), before);
     });
 
     await t.test("competing due dates serialize without regression or duplicate evidence", async () => {
@@ -216,4 +270,12 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
         await assert.rejects(add(randomUUID(), null, owner_cnic.replaceAll("-", "")), { code: "23505" });
     });
     await tenantLifecycle(t, { pool, one, query, send, base, admin });
+    await t.test("session invalidation prevents an in-flight historical payment replay", async () => {
+        const replay = () => pay("2030-03-01","one",10.23,b);
+        assert.equal((await replay()).status,200);
+        const before = await one("SELECT count(*) AS n FROM subscription_payments");
+        assert.equal((await changeDuringWrite(pool,admin,replay)).status,401);
+        assert.equal((await replay()).status,401);
+        assert.deepEqual(await one("SELECT count(*) AS n FROM subscription_payments"),before);
+    });
 });

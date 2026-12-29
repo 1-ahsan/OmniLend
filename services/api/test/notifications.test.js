@@ -1,3 +1,4 @@
+import { changeDuringWrite } from "./platform-authorization.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -27,7 +28,7 @@ test("notification integration", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "(016|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054|055|056)_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054|055|056|057|058|059|060|061|062|063|064|065|066|067|068|069|070|071)_.*", log: () => {}
     };
     await runner({ ...migration, direction: "up" });
     ({ pool } = await import("../src/config/database.js"));
@@ -139,6 +140,47 @@ test("notification integration", async t => {
         for (const metadata of [{}, ...[false, null, "true", "bad", 1, [], {}].map(important => ({ important }))]) {
             await pool.query("UPDATE notifications SET metadata=$1 WHERE id=$2", [metadata, alert.id]);
             assert.deepEqual(await findAlert(), { ...item, important: false });
+        }
+    });
+    await t.test("read state rechecks grants and sessions and isolates platform recipients", async () => {
+        const platform = { ...event, platform:true, tenantId:null, recipientUserId:secondAdmin.id };
+        const alert = await service.notify(platform);
+        const path = "/" + alert.id + "/read";
+        await api(admin,path,"PATCH",404);
+        await changeDuringWrite(pool,secondAdmin.id,() => api(secondAdmin,path,"PATCH",403),"notification:own");
+        assert.equal(await count(secondAdmin),1);
+        const read = await api(secondAdmin,path,"PATCH");
+        assert.deepEqual(await api(secondAdmin,path,"PATCH"),read);
+        await service.notify(platform);
+        const otherCount = await count(admin);
+        await changeDuringWrite(pool,secondAdmin.id,() => api(secondAdmin,"/read-all","PATCH",401));
+        secondAdmin.token_version++;
+        assert.equal(await count(secondAdmin),1);
+        assert.equal((await api(secondAdmin,"/read-all","PATCH")).updated,1);
+        assert.equal(await count(admin),otherCount);
+        const own = await service.notify(event);
+        const before = await count(owner);
+        await changeDuringWrite(pool,owner.id,() => api(owner,"/read-all","PATCH",403),"notification:own");
+        await changeDuringWrite(pool,owner.id,() => api(owner,"/"+own.id+"/read","PATCH",401));
+        owner.token_version++;
+        assert.equal(await count(owner),before);
+        assert.equal((await api(owner,"/read-all","PATCH")).updated,before);
+    });
+    await t.test("read-state failures after UPDATE roll back both platform and tenant inboxes", async t => {
+        const alert = await service.notify({ ...event, platform:true, tenantId:null, recipientUserId:admin.id });
+        await service.notify(event);
+        for (const [user,path,method] of [[admin,"/"+alert.id+"/read","markRead"], [owner,"/read-all","markAllRead"]]) {
+            const before = await count(user);
+            const original = service.repository[method];
+            let changed = false;
+            t.mock.method(service.repository,method,async function (...args) {
+                const result = await original.apply(this,args);
+                changed = Boolean(result);
+                throw new Error("Simulated failure after read-state update");
+            });
+            await api(user,path,"PATCH",500);
+            assert.ok(changed);
+            assert.equal(await count(user),before);
         }
     });
     await t.test("migration rollback", async () => {

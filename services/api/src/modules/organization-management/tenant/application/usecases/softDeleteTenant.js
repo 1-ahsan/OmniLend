@@ -2,7 +2,8 @@ import { check } from "../../../../../shared/validation/references.js";
 import { tenantId } from "../validators/TenantValidator.js";
 
 export default class SoftDeleteTenant {
-    constructor(tenantRepository, unitOfWork, userService, tenantAudit) {
+    constructor(tenantRepository, unitOfWork, userService, tenantAudit, authorizationService) {
+        this.authorizationService = authorizationService;
         this.tenantRepository = tenantRepository;
         this.unitOfWork = unitOfWork;
         this.userService = userService;
@@ -13,6 +14,7 @@ export default class SoftDeleteTenant {
         tenantId(id);
         return this.unitOfWork.execute(async client => {
             const tenant = await this.tenantRepository.lockForMutation(id, client);
+            await this.authorizationService.authorizePlatformWrite(actor, "tenant:delete", client);
             check(tenant, 404, "Tenant not found");
             check(tenant.status === "suspended", 409, "Only suspended tenants can be deleted");
 

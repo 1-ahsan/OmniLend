@@ -25,8 +25,10 @@ export class StockTransferService {
                     const pair=id?await repo.branches(id):{source:uuid(body.sourceBranchId),destination:actor.branchId};
                     check(pair.source!==pair.destination,400,"Different branches required");
                     await repo.lockBranches(pair.source,pair.destination);
+                    await this.authorizationService.authorizeWrite(actor, "stock_transfer:"+operation, client);
+                } else {
+                    await repo.authorize(read);
                 }
-                await repo.authorize(read??operation);
                 const old=id?await repo.find(id,!read):null;
                 if (["eligible","approve","reject","dispatch"].includes(operation))
                     check(actor.branchId===old.sourceBranchId,403,"Source manager required");

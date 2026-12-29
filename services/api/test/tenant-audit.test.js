@@ -124,9 +124,17 @@ function fixture(failure) {
         return { id: owner };
     } }, null, { generate: () => "private-password" }, new AccountEvents(null, service));
     const users = new UserService({ lifecycle: accounts, repository: new UserRepository(pool) });
-    const mutate = (Operation, ...args) => new Operation(repository, unit, audit).execute(id, ...args, actor);
-    const remove = () => new Delete(repository, unit, users, audit).execute(id, actor);
-    return { state, history, mutate, remove, register: () => new Create(repository, unit, users, audit).execute(form, actor) };
+    const guard = action => ({ async authorizePlatformWrite(original, permission, client) {
+        assert.equal(original, actor);
+        assert.equal(permission, "tenant:" + action);
+        assert.equal(client.getTransactionStatus(), "T");
+    } });
+    const grants = new Map([[Update,"update"], [Suspend,"suspend"], [Activate,"activate"], [Payment,"payment"]]);
+    const mutate = (Operation, ...args) => new Operation(repository, unit, audit, guard(grants.get(Operation)))
+        .execute(id, ...args, actor);
+    const remove = () => new Delete(repository, unit, users, audit, guard("delete")).execute(id, actor);
+    const register = () => new Create(repository, unit, users, audit, guard("create")).execute(form, actor);
+    return { state, history, mutate, remove, register };
 }
 
 test("registration, profile, lifecycle and due date use one client per mutation and safe projections", async () => {

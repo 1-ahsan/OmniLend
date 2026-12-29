@@ -14,8 +14,9 @@ export default class CalendarOperation {
     async run(user, write, operation) {
         try {
             return await this.unitOfWork.execute(async client => {
-                if (write) await this.service.lockTenant(user.tenantId, client);
-                const actor = await this.designations.actor(user, write ? "manage" : "view", client, this.resource);
+                const actor = write
+                    ? await this.service.writeActor(user, this.resource, "manage", client)
+                    : await this.designations.actor(user, "view", client, this.resource);
                 check(!write || actor.owner, 403, "Owner required");
                 const today = await this.service.getTenantBusinessDate(actor.tenantId, null, client);
                 return operation(actor, today, client);

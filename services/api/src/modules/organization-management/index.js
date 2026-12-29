@@ -10,6 +10,7 @@ import SoftDeleteBranch from './branch/application/usecases/branches/SoftDeleteB
 import GetBranchOverview from './branch/application/usecases/branches/GEtBranchOverview.js';
 
 import { lockTenantForUpdate } from "./tenant/index.js";
+import { authorizationService } from "../../system-foundations/authorization/index.js";
 import { discardBranchDrafts } from "../sales/sale-draft/sale-draft.module.js";
 import { personCorrectionService } from "../identity/person/person.module.js";
 import { auditLogService } from "../../shared/audit-logging/index.js";
@@ -40,6 +41,7 @@ const postgresManagerRepository=  new PostgresManagerRepository(pool);
 
 
 const branchDependencies = {
+    authorizationService,
     corrections: personCorrectionService,
     unitOfWork: postgresUnitOfWork,
     branchRepository: postgresBranchRepository,

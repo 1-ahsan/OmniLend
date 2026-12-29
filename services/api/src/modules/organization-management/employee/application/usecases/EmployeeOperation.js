@@ -15,9 +15,7 @@ export default class EmployeeOperation {
         const data = validate(this.action,input,legacy);
         return this.uow.execute(async c => {
             const write = !["view","history"].includes(this.permission) && this.action!=="transfers";
-            if (write) await this.policies.lockTenant(user.tenantId,c);
-            const a = await this.repo.actor(user,this.permission,c);
-            if (legacy) await this.policies.authorizeManagerWrite(a,this.action,c);
+            const a = write ? await this.writeActor(user, legacy, c) : await this.repo.actor(user,this.permission,c);
             const row = ["create","list"].includes(this.action) ? null :
                 legacy ? await this.employees.managerForUpdate(a,id(employeeId),c)
                     : await this.employees.getEmployee(a,id(employeeId),c,write);
@@ -28,6 +26,20 @@ export default class EmployeeOperation {
             if (error.code==="23505") throw Object.assign(new Error("Duplicate employee, account or pending transfer"),{statusCode:409});
             throw error;
         });
+    }
+
+    async writeActor(user, legacy, client) {
+        requireState(await this.policies.lockEligibleTenant(user.tenantId, client),
+            "Invalid or expired access token.", 401);
+        const permission = "employee:" + this.permission;
+        await this.authorizationService.authorizeWrite(user, permission, client);
+        const owner = user.accountType === "tenant_owner";
+        requireState(owner || (user.accountType === "tenant_manager" && user.branchId), "Access denied", 403);
+        if (legacy) {
+            requireState(owner, "Owner required", 403);
+            await this.authorizationService.authorizeWrite(user, "manager:" + this.action, client);
+        }
+        return { ...user, owner, permission };
     }
 
     async assignment(a, branch, designation, c, employeeId, active = true) {

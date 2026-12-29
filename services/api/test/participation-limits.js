@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { runner } from "node-pg-migrate";
-import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
+import { identityToken } from "./identity-token.js";
 import { participationRaces } from "./participation-concurrency.js";
 import { validLimit } from "../src/modules/organization-policies/domain/entities/ParticipationLimit.js";
 
@@ -15,7 +15,7 @@ export async function participationTests(t, fixture) {
     const profile = n => ({...input,cnic:String(8000000000000+n)});
     async function send(actor,path,method="GET",body,key=randomUUID()) {
         const result = await fetch(base+path,{method,headers:{
-            Authorization:"Bearer "+new TokenService().generateAccessToken(actor),
+            Authorization:"Bearer "+identityToken(actor),
             "Content-Type":"application/json","Idempotency-Key":key
         },body:JSON.stringify(body)});
         return {status:result.status,...result.status===204 ? {} : await result.json()};
@@ -39,10 +39,10 @@ export async function participationTests(t, fixture) {
         const snapshot = async () => (await pool.query("SELECT * FROM sale_draft_participants ORDER BY position")).rows;
         const before = await snapshot();
         assert.equal(before.length,2);
-        await runner({...migration,ignorePattern:"(016|055|056)_.*",direction:"down",count:1});
+        await runner({...migration,ignorePattern:"(016|055|056|057|058|059|060|061|062|063|064|065|066|067|068|069|070|071)_.*",direction:"down",count:1});
         assert.equal((await row("SELECT name FROM test_migrations ORDER BY id DESC LIMIT 1")).name,"053_product_permissions");
         assert.equal((await row("SELECT to_regclass('participation_limit_policies') AS name")).name,null);
-        await runner({...migration,ignorePattern:"(016|055|056)_.*",direction:"up"});
+        await runner({...migration,ignorePattern:"(016|055|056|057|058|059|060|061|062|063|064|065|066|067|068|069|070|071)_.*",direction:"up"});
         assert.deepEqual(await snapshot(),before);
         await discard(manager,draft);
     });

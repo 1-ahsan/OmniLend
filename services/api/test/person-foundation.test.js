@@ -1,3 +1,5 @@
+import { saleApprovalTests } from "./sale-approval.js";
+import { commercialPolicyTests } from "./commercial-policies.js";
 import { participationTests } from "./participation-limits.js";
 import { branchCorrectionTests } from "./person-correction-branch-lifecycle.js";
 import { correctionTests } from "./person-corrections.js";
@@ -10,7 +12,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { TokenService } from "../src/system-foundations/authentication/infrastructure/security/TokenService.js";
+import { identityToken } from "./identity-token.js";
+import { tenantWriteAuthorization } from "./tenant-write-authorization.js";
 import { runner } from "node-pg-migrate";
 
 test("person and customer foundation", async t => {
@@ -32,9 +35,9 @@ test("person and customer foundation", async t => {
     process.env.JWT_SECRET = randomUUID();
     const migration = {
         databaseUrl: process.env.DATABASE_URL, dir: resolve("../database/migrations"),
-        migrationsTable: "test_migrations", ignorePattern: "(016|053|054|055|056)_.*", log: () => {}
+        migrationsTable: "test_migrations", ignorePattern: "(016|053|054|055|056|057|058|059|060|061|062|063|064|065|066|067|068|069|070|071)_.*", log: () => {}
     };
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054|055|056)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|025|026|027|028|029|030|031|032|033|034|035|036|037|038|039|040|041|042|043|044|045|046|047|048|049|050|051|052|053|054|055|056|057|058|059|060|061|062|063|064|065|066|067|068|069|070|071)_.*" });
     ({ pool } = await import("../src/config/database.js"));
     const tenant = randomUUID(), other = randomUUID(), branch = randomUUID(), second = randomUUID();
     const addTenant = (id, client = pool) => client.query(
@@ -58,7 +61,8 @@ test("person and customer foundation", async t => {
         await pool.query(`INSERT INTO users(id,tenant_id,employee_id,email,password_hash,account_type,role_id)
             SELECT $1,$2,$3,$4,'unused',$5,id FROM roles WHERE name=$6`,
             [id,tenantId,employeeId,id+"@example.test",accountType,role]);
-        return { id, tenantId, role, employeeId, accountType, token_version: 0, purpose: "access" };
+        return { id, tenantId, role, employeeId, accountType, token_version: 0, purpose: "access",
+            mustChangePassword:false, exp:Math.floor(Date.now()/1000)+900 };
     }
     const owner = await account(tenant,"tenant_owner","OWNER");
     const outsider = await account(other,"tenant_owner","OWNER");
@@ -82,27 +86,27 @@ test("person and customer foundation", async t => {
     const closureManager = await branchManager(tenant,closureBranch);
     const peer = await branchManager(tenant,third);
     const foreign = await branchManager(other,foreignBranch);
-    await runner({ ...migration, direction: "up", ignorePattern: "(016|043|044|045|046|047|048|049|050|051|052|053|054|055|056)_.*" });
+    await runner({ ...migration, direction: "up", ignorePattern: "(016|043|044|045|046|047|048|049|050|051|052|053|054|055|056|057|058|059|060|061|062|063|064|065|066|067|068|069|070|071)_.*" });
     const row = async (sql, args = []) => (await pool.query(sql, args)).rows[0];
     const original = await row("INSERT INTO customers(tenant_id,name) VALUES ($1,'Legacy') RETURNING *",[tenant]);
     const sale = await row(`INSERT INTO sales(tenant_id,customer_id,branch_id,operator_id)
         VALUES ($1,$2,$3,$4) RETURNING *`,[tenant,original.id,second,legacy.operator]);
     await t.test("ordinary and customer searches still work at migration 044",async () => {
-        await runner({...migration,direction:"up",ignorePattern:"(016|045|046|047|048|049|050|051|052|053|054|055|056)_.*"});
+        await runner({...migration,direction:"up",ignorePattern:"(016|045|046|047|048|049|050|051|052|053|054|055|056|057|058|059|060|061|062|063|064|065|066|067|068|069|070|071)_.*"});
         const {personService} = await import("../src/modules/identity/person/person.module.js");
         assert.deepEqual((await personService.search(owner,{})).data,[]);
         assert.deepEqual((await personService.search(owner,{relationship:"customer"})).data,[]);
         await assert.rejects(personService.search(owner,{relationship:"guarantor"}),{statusCode:403});
     });
     await t.test("migration rollback and replay preserve incomplete customers and sales",async () => {
-        const historical = {...migration,direction:"up",ignorePattern:"(016|050|051|052|053|054|055|056)_.*"};
+        const historical = {...migration,direction:"up",ignorePattern:"(016|050|051|052|053|054|055|056|057|058|059|060|061|062|063|064|065|066|067|068|069|070|071)_.*"};
         await runner(historical);
         assert.equal((await row("SELECT * FROM customers")).person_id,null);
         await runner({...migration,direction:"down",count:7});
         assert.deepEqual(await row("SELECT * FROM customers"),original);
         await runner(historical);
         assert.deepEqual(await row("SELECT * FROM sales"),sale);
-        await runner({...migration,direction:"up",ignorePattern:"(016|052|053|054|055|056)_.*"});
+        await runner({...migration,direction:"up",ignorePattern:"(016|052|053|054|055|056|057|058|059|060|061|062|063|064|065|066|067|068|069|070|071)_.*"});
         await assert.rejects(runner({...migration,direction:"up"}),/Customer reconciliation required/);
         assert.deepEqual(await row("SELECT * FROM sales"),sale);
         assert.equal((await row("SELECT name FROM customers")).name,original.name);
@@ -125,7 +129,7 @@ test("person and customer foundation", async t => {
     const base = `http://127.0.0.1:${server.address().port}/api`;
     async function api(actor, path = "", method = "GET", data, status = 200) {
         const response = await fetch(base + path, { method, headers: {
-            Authorization: "Bearer " + (actor ? new TokenService().generateAccessToken(actor) : "invalid"),
+            Authorization: "Bearer " + (actor ? identityToken(actor) : "invalid"),
             "Content-Type": "application/json"
         }, body: JSON.stringify(data) });
         const result = await response.json();
@@ -217,9 +221,15 @@ test("person and customer foundation", async t => {
     await guarantorTests(t,{pool,row,uow,api,tenant,manager,peer,owner,operator,outsider,input,first,approveFixture});
     await draftTests(t,{pool,row,migration,base,manager,peer,owner,outsider,foreign,operators,input,first});
     await participationTests(t,{pool,row,migration,base,owner,outsider,manager,peer,foreign,operators,tenant,first,input,uow,closureManager,approveFixture});
+    await tenantWriteAuthorization(t, { pool, row, uow, api, owner, manager, operator:operators[0],
+        tenant, input, first, customerService });
     await correctionTests(t,{pool,row,migration,base,manager,peer,operator,owner,outsider,foreign,operators,first,input,uow,tenant});
 
     await branchCorrectionTests(t,{pool,row,tenant,manager,operators,operator,owner,api,first});
+
+    // Commercial fixtures leave outstanding purchases, which preclude branch deactivation.
+    await commercialPolicyTests(t,{pool,row,migration,base,owner,outsider,manager,peer,foreign,operator:operators[0],tenant});
+    await saleApprovalTests(t,{pool,row,migration,base,owner,manager,peer,foreign,operator:operators[0],tenant,uow});
 
     await t.test("revoking sensitive access blocks disclosure without hiding masked profiles",async () => {
         await pool.query(`DELETE FROM role_permissions WHERE role_id=(SELECT id FROM roles WHERE name='MANAGER')

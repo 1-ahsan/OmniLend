@@ -1,8 +1,10 @@
+import { saleRoutes } from "./modules/sales/sale/sale.module.js";
+import { paymentRoutes, handoverRoutes } from "./modules/collections/collections.module.js";
 import { saleDraftRoutes } from "./modules/sales/sale-draft/sale-draft.module.js";
 import {stockTransferRoutes} from "./modules/inventory/stock-transfer/stock-transfer.module.js";
 import express from "express";
 import { employeeRouter } from "./modules/organization-management/employee/index.js";
-import { participationLimitRouter, designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./modules/organization-policies/index.js";
+import { saleApprovalPolicyRouter, commercialPricingRouter, installmentDurationRouter, participationLimitRouter, designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./modules/organization-policies/index.js";
 import { notificationRouter } from './shared/notifications/index.js';
 import { inventoryRoutes } from "./modules/inventory/serialized-stock/inventory.module.js";
 import { vendorLedgerRoutes, vendorPaymentRoutes } from "./modules/procurement/vendor-ledger/vendor-ledger.module.js";
@@ -11,16 +13,26 @@ import { purchaseRoutes } from "./modules/procurement/purchase/purchase.module.j
 import { vendorRoutes } from "./modules/procurement/vendor/vendor.module.js";
 import { personRoutes,personCorrectionRoutes } from "./modules/identity/person/person.module.js";
 import { customerRoutes } from "./modules/identity/customer/customer.module.js";
-import { authRoutes, authenticate } from "./system-foundations/authentication/index.js";
+import { authRoutes, authenticate, authenticateCashCancellation, authenticateCashPosting } from "./system-foundations/authentication/index.js";
 // import { authorize } from "./system-foundations/authorization/index.js"
 import { tenant } from "./modules/organization-management/tenant/index.js"
 import cors from "cors";
 import { branch,manager } from './modules/organization-management/index.js'
+import { moneyJson } from "./shared/presentation/moneyJson.js";
+import { createInstallmentPlanBodyParser } from "./modules/product-installment/presentation/routers/InstallmentPlanRouter.js";
 import { productRouter, installmentPlanRouter } from './modules/product-installment/index.js';
 
 
 const app = express();
 
+app.use("/api", createInstallmentPlanBodyParser());
+app.post("/api/cash-handovers", moneyJson("amount"));
+app.post("/api/cash-handovers/:id/decide", moneyJson("countedAmount"));
+app.post("/api/payments", moneyJson("amount"));
+app.patch("/api/tenant/:id/payment", moneyJson("amount"));
+app.use("/api/organization-policies/commercial-pricing", moneyJson(
+    "minimumCashMarkupPercent", "minimumInstallmentMarkupPercent", "minimumDownPaymentPercent"
+));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -46,6 +58,9 @@ app.use(cors({
 
 app.use(express.json());
 
+app.use("/api/policies/sale-approval", authenticate, saleApprovalPolicyRouter);
+app.use("/api/organization-policies/commercial-pricing", authenticate, commercialPricingRouter);
+app.use("/api/organization-policies/installment-duration", authenticate, installmentDurationRouter);
 app.use("/api/organization-policies/participation-limits", authenticate, participationLimitRouter);
 app.use("/api/organization-policies/bonus-policies", authenticate, bonusPolicyRouter);
 app.use("/api/organization-policies/attendance-policies", authenticate, attendancePolicyRouter);
@@ -54,10 +69,19 @@ app.use("/api/organization-policies/salary-policies", authenticate, salaryPolicy
 app.use("/api/organization-policies/manager-limits", authenticate, managerLimitRouter);
 app.use("/api/organization-policies/designations", authenticate, designationRouter);
 app.use("/api/notifications", authenticate, notificationRouter);
-app.use(["/api/persons", "/api/person-corrections", "/api/customers", "/api/sale-drafts"], (req, res, next) => {
+app.use(["/api/cash-handovers", "/api/payments", "/api/persons", "/api/person-corrections", "/api/customers", "/api/sale-drafts"], (req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
+app.use("/api", saleRoutes);
+app.use("/api/cash-handovers", (req,res,next) => {
+    const cancel = req.method === "POST" && /^\/[^/]+\/cancel\/?$/i.test(req.path);
+    return (cancel ? authenticateCashCancellation : authenticate)(req,res,next);
+}, handoverRoutes);
+app.use("/api/payments", (req,res,next) => {
+    const posting = req.method === "POST" && /^\/(?:[^/]+\/confirm\/?)?$/i.test(req.path);
+    return (posting ? authenticateCashPosting : authenticate)(req,res,next);
+}, paymentRoutes);
 app.use("/api/sale-drafts", authenticate, saleDraftRoutes);
 app.use("/api/persons", authenticate, personRoutes);
 app.use("/api/person-corrections", authenticate, personCorrectionRoutes);
@@ -95,6 +119,18 @@ app.use((error, req, res, next) => {
   }
   if (error.constraint === "pending_branch_corrections") {
     return res.status(409).json({ message: "Pending corrections changed during closure. Retry the branch operation." });
+  }
+  if (error.constraint === "unsettled_operator_cash") {
+    return res.status(409).json({message:"Resolve Operator custody and pending cash handovers first."});
+  }
+  if (error.constraint === "unsettled_sale") {
+    return res.status(409).json({message:"Settle outstanding sale obligations before branch closure."});
+  }
+  if (error.constraint === "operator_transfer_due") {
+    return res.status(409).json({message:"Operator transfer is due. New cash posting is blocked."});
+  }
+  if (error.constraint === "cash_available") {
+    return res.status(409).json({message:"Insufficient unreserved Operator cash."});
   }
   if (error.constraint === "active_employee_assignment") {
     return res.status(409).json({ message: "Active employees still use this branch or designation." });

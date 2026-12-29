@@ -1,3 +1,6 @@
+import { commercialQuotationService } from "../quotation/quotation.module.js";
+import { auditLogService } from "../../../shared/audit-logging/index.js";
+import { CommercialDraft } from "./application/CommercialDraft.js";
 import { participationLimitService } from "../../organization-policies/index.js";
 import { pool } from "../../../config/database.js";
 import { PostgresUnitOfWork } from "../../../config/PostgresUnitOfWork.js";
@@ -19,11 +22,12 @@ const repository = (actor, client) => new PostgresSaleDraftRepository(actor, cli
 const participation = new DraftParticipation(
     participationLimitService.getEffectiveLimits.bind(participationLimitService), repository
 );
+const commercial = new CommercialDraft(commercialQuotationService,auditLogService);
 const service = new SaleDraftService({
     identityForDraft: personService.forDraft.bind(personService),
     unitOfWork:new PostgresUnitOfWork(pool),keys:() => new DraftKeys(),
-    repository,
-    read:new ReadSaleDraft(participants,audit),write:new WriteSaleDraft(participants,audit,participation)
+    repository,commercial,
+    read:new ReadSaleDraft(participants,audit),write:new WriteSaleDraft(participants,audit,participation,commercial)
 });
 export const assertApprovalAllowed = participation.assertApprovalAllowed.bind(participation);
 export const discardBranchDrafts = service.discardBranchDrafts.bind(service);
