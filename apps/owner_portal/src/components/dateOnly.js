@@ -27,3 +27,18 @@ export function clampDay(value, minimum, maximum) {
   if (maximum && value > maximum) return maximum
   return value
 }
+
+// Business dates have no offset. Only timestamp fields should shift into local time.
+export function displayDay(value) {
+  const day = calendarDay(value)
+  if (day) return day.toLocaleDateString()
+  if (typeof value !== 'string' || !value.includes('T')) return '—'
+  const date = new Date(value)
+  return Number.isFinite(date.getTime()) ? date.toLocaleDateString() : '—'
+}
+
+export function displayTime(value) {
+  if (typeof value !== 'string' || !value.includes('T')) return displayDay(value)
+  const date = new Date(value)
+  return Number.isFinite(date.getTime()) ? date.toLocaleString() : '—'
+}
