@@ -1,4 +1,4 @@
-import { authenticationContext } from "../../../authentication/infrastructure/authenticationContext.js";
+import { authenticationContext, dueOperatorContext } from "../../../authentication/infrastructure/authenticationContext.js";
 import { pool } from "../../../../config/database.js";
 import { IRoleRepository } from "../../domain/Repositories/IRoleRepository.js";
 
@@ -41,8 +41,8 @@ export class PostgresRoleRepository extends IRoleRepository {
     }
 
     // Run after any wait for the grant, including the due-transfer time check.
-    async isCurrentSession(actor, client) {
-        const result = await client.query(`SELECT 1 ${authenticationContext}
+    async isCurrentSession(actor, client, dueOperator = false) {
+        const result = await client.query(`SELECT 1 ${dueOperator ? dueOperatorContext : authenticationContext}
             AND u.id=$1 AND u.tenant_id IS NOT DISTINCT FROM $2::uuid AND NOT u.must_change_password
             AND u.token_version=$3 AND u.account_type=$4 AND r.name=$5
             AND u.employee_id IS NOT DISTINCT FROM $6::uuid

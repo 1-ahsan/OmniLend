@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { identityToken } from "./identity-token.js";
 
 export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager,peer,foreign,operator,tenant,uow}) {
-    const options = {...migration,ignorePattern:"(016|055|056)_.*"};
+    const options = {...migration,ignorePattern:"(016|055|056|066|067|068|069|070)_.*"};
     await runner({...options,direction:"up"});
     // The prior authorization fixture deliberately revoked this grant.
     await pool.query(`INSERT INTO role_permissions(role_id,permission_id)

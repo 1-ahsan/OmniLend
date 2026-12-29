@@ -50,7 +50,7 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
             client.release(true); // A failed migration may leave an aborted transaction and advisory lock.
         }
     }
-    await migrate("(016|055|056|057|058|059|060|061|062|063|064|065|071)_.*");
+    await migrate("(016|055|056|057|058|059|060|061|062|063|064|065|066|067|068|069|070|071)_.*");
     const latest = async () => (await one("SELECT name FROM test_migrations ORDER BY id DESC LIMIT 1")).name;
     assert.equal(await latest(), "054_participation_limit_policies");
     const a = randomUUID(), b = randomUUID(), admin = randomUUID();
@@ -70,12 +70,14 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
     await query("UPDATE tenants SET owner_cnic='11111-1111111-1' WHERE id=$1", [b]);
     await migrate("016_.*");
     assert.equal(await latest(), "071_sale_read_permissions");
-    await t.test("057–065 and 071 roll back to the subscription ledger and reapply in order", async () => {
-        await migrate("016_.*", "down", 10);
+    await t.test("057–071 roll back to the subscription ledger and reapply in order", async () => {
+        await migrate("016_.*", "down", 15);
         assert.equal(await latest(), "056_subscription_payments");
         await migrate("016_.*");
-        const { rows } = await query("SELECT name FROM test_migrations ORDER BY id DESC LIMIT 10");
-        assert.deepEqual(rows.map(r => r.name), ["071_sale_read_permissions", "065_sale_delivery", "064_sale_reservations", "063_sale_approval", "062_draft_inventory_reservations", "061_sale_approval_policies", "060_commercial_draft_items", "059_commercial_policy_boundaries",
+        const { rows } = await query("SELECT name FROM test_migrations ORDER BY id DESC LIMIT 15");
+        assert.deepEqual(rows.map(r => r.name), ["071_sale_read_permissions",
+            "070_payment_permissions", "069_payment_reversals", "068_cash_handovers", "067_payment_allocations", "066_payment_lifecycle",
+            "065_sale_delivery", "064_sale_reservations", "063_sale_approval", "062_draft_inventory_reservations", "061_sale_approval_policies", "060_commercial_draft_items", "059_commercial_policy_boundaries",
             "058_commercial_policies", "057_optional_sale_draft_buyer"]);
     });
     await query(`INSERT INTO users(id,email,password_hash,account_type,role_id)

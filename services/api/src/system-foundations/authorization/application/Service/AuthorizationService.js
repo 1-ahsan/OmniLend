@@ -43,8 +43,15 @@ export class AuthorizationService {
         } else if (!actor.tenantId || actor.accountType === "platform_admin" ||
             !await this.roleRepository.lockWriteScope(actor, client)) throw invalid();
         const grants = await this.roleRepository.findPermissionsByUserId(actor.id, client, permission);
-        if (!await this.roleRepository.isCurrentSession(actor, client) ||
-            actor.exp <= Date.now() / 1000) throw invalid();
+        if (!await this.roleRepository.isCurrentSession(actor, client)) {
+            const cash = ["cash_handover:cancel","payment:record","payment:confirm"].includes(permission);
+            if (platform || !cash || actor.role !== "DATA_OPERATOR" ||
+                !await this.roleRepository.isCurrentSession(actor, client, true)) throw invalid();
+            if (permission !== "cash_handover:cancel") {
+                throw Object.assign(new Error("Operator transfer is due. New cash posting is blocked."), {statusCode:409});
+            }
+        }
+        if (actor.exp <= Date.now() / 1000) throw invalid();
         if (!grants.includes(permission)) {
             throw Object.assign(new Error("You don't have permission"), { statusCode: 403 });
         }

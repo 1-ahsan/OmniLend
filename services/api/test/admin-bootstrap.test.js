@@ -130,7 +130,7 @@ test("administrator bootstrap on a fresh installation", async t => {
 
 test("SUPER_ADMIN retains seeded permissions across upgrade to migration 071", async t => {
     const { migrate, permissions, grants } = await fixture(t);
-    await migrate("(016|02[5-9]|03[0-9]|04[0-9]|05[0-9]|060|061|062|063|064|065|071)_.*");
+    await migrate("(016|02[5-9]|03[0-9]|04[0-9]|05[0-9]|060|061|062|063|064|065|066|067|068|069|070|071)_.*");
     permissions();
     const original = adminCodes(await grants());
     assert.ok(original.includes("tenant:create"));
