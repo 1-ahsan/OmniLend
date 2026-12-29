@@ -102,10 +102,13 @@ export class PostgresPaymentRepository {
             AND role='operator'`,[this.scope[0],branchId,operatorId]);
     }
 
+    // Take this before sale, receipt or handover row locks, including in future reversals.
+    async lockCash(operatorId) {
+        await this.client.query("SELECT lock_cash_operator($1,$2)",[this.scope[0],operatorId]);
+    }
+
     async custody(branchId=this.scope[1], operatorId=this.scope[2]) {
-        const row = await this.one(`SELECT coalesce(sum(p.amount),0.00) AS custody
-            FROM payments p JOIN sales s ON s.id=p.sale_id AND s.tenant_id=p.tenant_id
-            WHERE p.tenant_id=$1 AND s.branch_id=$2 AND p.received_by=$3 AND p.status='confirmed'`,
+        const row = await this.one("SELECT custody FROM operator_cash($1,$2,$3)",
             [this.scope[0],branchId,operatorId]);
         return row.custody;
     }

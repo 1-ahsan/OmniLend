@@ -1,3 +1,4 @@
+import { handoverTests } from "./collections-handovers.js";
 import { paymentHttp } from "./collections-http.js";
 import { waitForBlock } from "./purchase-concurrency.js";
 import test from "node:test";
@@ -18,12 +19,26 @@ test("Collections in disposable PostgreSQL", async t=>{
         const expected=old.map(p=>({...p,status:"legacy",request_key:null,confirmed_at:null,
             closed_at:null,closed_by:null,close_reason:null}));
         assert.deepEqual(await snapshot(),expected);
-        await migrate("down",3);
+        await migrate("down",4);
         assert.deepEqual(await snapshot(),old);
         await migrate();
         assert.deepEqual(await snapshot(),expected);
         assert.equal((await pool.query("SELECT FROM payment_allocations")).rowCount,0);
         await assert.rejects(pool.query("DELETE FROM payments"),{code:"23514"});
+    });
+    await t.test("068 before 070, including upgrade of an already migrated 2C fixture",async()=>{
+        const grants=()=>pool.query("SELECT FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id WHERE p.code LIKE 'cash_handover:%'");
+        assert.equal((await grants()).rowCount,6);
+        await migrate("down",2);
+        assert.equal((await grants()).rowCount,0);
+        await migrate("up",undefined,"(016|068|069)_.*");
+        assert.equal((await pool.query("SELECT FROM permissions WHERE code LIKE 'payment:%'")).rowCount,4);
+        await assert.rejects(migrate(),/068_cash_handovers is preceding already run migration 070_payment_permissions/);
+        await migrate("down",1,"(016|068|069)_.*");
+        await migrate();
+        assert.equal((await grants()).rowCount,6);
+        assert.equal((await pool.query("SELECT FROM cash_handovers")).rowCount,0);
+        assert.equal((await snapshot())[0].id,old[0].id);
     });
     const {createPaymentService}=await import("../src/modules/collections/collections.module.js");
     const {peer,manager,branchId}=context;
@@ -146,7 +161,7 @@ test("Collections in disposable PostgreSQL", async t=>{
         await assert.rejects(pool.query("UPDATE payments SET status='confirmed',confirmed_at=clock_timestamp() WHERE id=$1",
             [p.id]),{code:"23514"});
         await assert.rejects(pool.query("UPDATE payment_allocations SET amount=10"),{code:"23514"});
-        await assert.rejects(migrate("down",2),/Cannot discard allocation history/);
+        await assert.rejects(migrate("down",3),/Cannot discard allocation history/);
         await migrate();
     });
     await t.test("direct SQL cannot split the required down payment or exceed an installment",async()=>{
@@ -196,6 +211,7 @@ test("Collections in disposable PostgreSQL", async t=>{
     });
     await t.test("payment HTTP, scoped history, receipt data and production Sales gates",
         child=>paymentHttp(child,{...context,operator:peer,peer:operator},sales));
+    await t.test("aggregate custody and handovers",child=>handoverTests(child,context,service));
     await t.test("grant revoked during tenant lock wait prevents posting",async()=>{
         const p=await record(await sale(),"1000");
         const client=await pool.connect();

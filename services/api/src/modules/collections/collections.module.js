@@ -1,9 +1,11 @@
-import { lockTenantForUpdate } from "../organization-management/tenant/index.js";
 import { pool } from "../../config/database.js";
 import { PostgresUnitOfWork } from "../../config/PostgresUnitOfWork.js";
 import { auditLogService } from "../../shared/audit-logging/index.js";
 import { notificationService } from "../../shared/notifications/index.js";
 import { authorizationService } from "../../system-foundations/authorization/index.js";
+import { HandoverService } from "./application/HandoverService.js";
+import { PostgresHandoverRepository } from "./infrastructure/PostgresHandoverRepository.js";
+import { HandoverController, createHandoverRoutes } from "./presentation/handover-routes.js";
 import { ownerRecipientIds } from "../organization-management/employee/index.js";
 import { PostgresPaymentRepository } from "./infrastructure/PostgresPaymentRepository.js";
 import { PaymentService } from "./application/PaymentService.js";
@@ -19,13 +21,21 @@ const dependencies = {
 
 export function createPaymentService(saleService) {
     return new PaymentService({
-        ...dependencies, lockTenantForUpdate, sales:saleService, audit:auditLogService, notifications:notificationService,
+        ...dependencies, sales:saleService, audit:auditLogService, notifications:notificationService,
         ownerRecipientIds
     });
 }
 
 const queries = new PaymentQueries(dependencies);
-export const receiptService = new ReceiptService({payment:queries.receipt.bind(queries)});
+export const handoverService = new HandoverService({
+    ...dependencies, audit:auditLogService, notifications:notificationService, ownerRecipientIds,
+    handoverRepository:(actor,client) => new PostgresHandoverRepository(actor,client)
+});
+export const receiptService = new ReceiptService({
+    payment:queries.receipt.bind(queries),
+    cash_handover:handoverService.receipt.bind(handoverService)
+});
+export const handoverRoutes = createHandoverRoutes(new HandoverController(handoverService,receiptService));
 
 export function createCollectionsRoutes(saleService) {
     const controller = new PaymentController(createPaymentService(saleService), queries, receiptService);

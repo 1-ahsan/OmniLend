@@ -16,11 +16,12 @@ export class PaymentService {
             actor.employeeId && actor.branchId && actor.tenantId, 403, "Payment access denied");
         return this.unitOfWork.execute(async client => {
             const repo = this.repository(actor, client);
-            await this.lockTenantForUpdate(actor.tenantId, client);
+            // Authorization holds shared tenant and branch locks. Serialize only this cash custodian.
             await this.authorization.authorizeWrite(actor, "payment:" + operation, client);
             const branch = await repo.branch();
             requirePayment(branch && !branch.deleted_at && ["active","inactive"].includes(branch.status),
                 403, "Branch unavailable");
+            await repo.lockCash(actor.employeeId);
             const result = await execute({ actor, client, repo });
             if (result.replay) return receipt(result.replay);
             const data = receipt(result.row);
