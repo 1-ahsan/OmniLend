@@ -1,3 +1,4 @@
+import { paymentRoutes } from "./modules/collections/collections.module.js";
 import { saleDraftRoutes } from "./modules/sales/sale-draft/sale-draft.module.js";
 import {stockTransferRoutes} from "./modules/inventory/stock-transfer/stock-transfer.module.js";
 import express from "express";
@@ -24,6 +25,7 @@ import { productRouter, installmentPlanRouter } from './modules/product-installm
 const app = express();
 
 app.use("/api", createInstallmentPlanBodyParser());
+app.post("/api/payments", moneyJson("amount"));
 app.patch("/api/tenant/:id/payment", moneyJson("amount"));
 app.use("/api/organization-policies/commercial-pricing", moneyJson(
     "minimumCashMarkupPercent", "minimumInstallmentMarkupPercent", "minimumDownPaymentPercent"
@@ -63,10 +65,11 @@ app.use("/api/organization-policies/salary-policies", authenticate, salaryPolicy
 app.use("/api/organization-policies/manager-limits", authenticate, managerLimitRouter);
 app.use("/api/organization-policies/designations", authenticate, designationRouter);
 app.use("/api/notifications", authenticate, notificationRouter);
-app.use(["/api/persons", "/api/person-corrections", "/api/customers", "/api/sale-drafts"], (req, res, next) => {
+app.use(["/api/payments", "/api/persons", "/api/person-corrections", "/api/customers", "/api/sale-drafts"], (req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
+app.use("/api/payments", authenticate, paymentRoutes);
 app.use("/api/sale-drafts", authenticate, saleDraftRoutes);
 app.use("/api/persons", authenticate, personRoutes);
 app.use("/api/person-corrections", authenticate, personCorrectionRoutes);

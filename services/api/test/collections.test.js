@@ -1,3 +1,4 @@
+import { paymentHttp } from "./collections-http.js";
 import { waitForBlock } from "./purchase-concurrency.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -17,7 +18,7 @@ test("Collections in disposable PostgreSQL", async t=>{
         const expected=old.map(p=>({...p,status:"legacy",request_key:null,confirmed_at:null,
             closed_at:null,closed_by:null,close_reason:null}));
         assert.deepEqual(await snapshot(),expected);
-        await migrate("down",2);
+        await migrate("down",3);
         assert.deepEqual(await snapshot(),old);
         await migrate();
         assert.deepEqual(await snapshot(),expected);
@@ -53,11 +54,19 @@ test("Collections in disposable PostgreSQL", async t=>{
     const grant=async code=>pool.query(`INSERT INTO role_permissions(role_id,permission_id)
         SELECT r.id,p.id FROM roles r,permissions p WHERE r.name='DATA_OPERATOR' AND p.code=$1`,[code]);
     const id=await sale();
-    await assert.rejects(record(id,"1000"),{statusCode:403});
-    for (const code of ["payment:record","payment:confirm","payment:void"]) {
-        await pool.query("INSERT INTO permissions(code,description) VALUES ($1,$1)",[code]);
-        await grant(code);
-    }
+    await t.test("070 grants and rollback",async()=>{
+        const permissions=()=>rows(`SELECT r.name,p.code FROM role_permissions rp
+            JOIN roles r ON r.id=rp.role_id JOIN permissions p ON p.id=rp.permission_id
+            WHERE p.code LIKE 'payment:%' ORDER BY r.name,p.code`);
+        await migrate("down",1);
+        assert.deepEqual(await permissions(),[]);
+        await assert.rejects(record(id,"1000"),{statusCode:403});
+        await migrate();
+        assert.deepEqual(await permissions(),[
+            ...["confirm","record","view","void"].map(action=>({name:"DATA_OPERATOR",code:"payment:"+action})),
+            {name:"MANAGER",code:"payment:view"},{name:"OWNER",code:"payment:view"}
+        ]);
+    });
     await t.test("scope, missing approval, legacy quarantine and monetary validation",async()=>{
         await assert.rejects(record(legacy,"1000"),{statusCode:409});
         await assert.rejects(service.record(manager,{}),{statusCode:403});
@@ -137,7 +146,7 @@ test("Collections in disposable PostgreSQL", async t=>{
         await assert.rejects(pool.query("UPDATE payments SET status='confirmed',confirmed_at=clock_timestamp() WHERE id=$1",
             [p.id]),{code:"23514"});
         await assert.rejects(pool.query("UPDATE payment_allocations SET amount=10"),{code:"23514"});
-        await assert.rejects(migrate("down",1),/Cannot discard allocation history/);
+        await assert.rejects(migrate("down",2),/Cannot discard allocation history/);
         await migrate();
     });
     await t.test("direct SQL cannot split the required down payment or exceed an installment",async()=>{
@@ -185,6 +194,8 @@ test("Collections in disposable PostgreSQL", async t=>{
             }
         }
     });
+    await t.test("payment HTTP, scoped history, receipt data and production Sales gates",
+        child=>paymentHttp(child,{...context,operator:peer,peer:operator},sales));
     await t.test("grant revoked during tenant lock wait prevents posting",async()=>{
         const p=await record(await sale(),"1000");
         const client=await pool.connect();

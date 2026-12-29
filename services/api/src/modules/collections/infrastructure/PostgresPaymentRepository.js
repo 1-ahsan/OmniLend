@@ -1,3 +1,12 @@
+import { readPage } from "../../../config/readPage.js";
+
+const fields = `p.id,p.sale_id AS "saleId",s.branch_id AS "branchId",p.received_by AS "receivedBy",
+    p.payment_method AS "paymentMethod",p.amount,p.status,p.payment_date AS "paymentDate",
+    p.confirmed_at AS "confirmedAt",p.closed_at AS "closedAt"`;
+const visiblePayments = `FROM payments p JOIN sales s ON s.tenant_id=p.tenant_id AND s.id=p.sale_id
+    WHERE p.tenant_id=$1 AND ($2::uuid IS NULL OR s.branch_id=$2)
+        AND ($3::uuid IS NULL OR p.received_by=$3)`;
+
 export class PostgresPaymentRepository {
     constructor(actor, client) {
         this.client = client;
@@ -62,6 +71,35 @@ export class PostgresPaymentRepository {
             FROM sales s WHERE s.tenant_id=p.tenant_id AND s.id=p.sale_id AND p.tenant_id=$1
             AND s.branch_id=$2 AND p.received_by=$3 AND p.id=$4 AND p.status='recorded' RETURNING p.*`,
             [...this.scope,id,reason]);
+    }
+
+    async rows(sql, args) {
+        return (await this.client.query(sql,[this.scope[0],...args])).rows;
+    }
+
+    history(page, saleId, status) {
+        return readPage(this,page,`SELECT ${fields} ${visiblePayments}
+            AND ($4::uuid IS NULL OR p.sale_id=$4) AND ($5::text IS NULL OR p.status=$5)
+            ORDER BY p.payment_date DESC,p.id DESC`,[this.scope[1],this.scope[2],saleId,status]);
+    }
+
+    details(id, confirmedOnly=false) {
+        return this.one(`SELECT ${fields},p.closed_by AS "closedBy",p.close_reason AS "closeReason",
+            COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                'kind',a.kind,'amount',a.amount::text,'installmentId',a.installment_id,
+                'installmentNo',i.installment_no,'dueDate',i.due_date,'installmentAmount',i.amount::text)
+                ORDER BY a.kind,i.due_date,i.installment_no,i.id)
+                FROM payment_allocations a LEFT JOIN sale_installments i
+                    ON (i.tenant_id,i.sale_id,i.id)=(a.tenant_id,a.sale_id,a.installment_id)
+                WHERE (a.tenant_id,a.sale_id,a.payment_id)=(p.tenant_id,p.sale_id,p.id)), '[]'::jsonb)
+                AS allocations
+            ${visiblePayments} AND p.id=$4 AND (NOT $5::boolean OR p.status='confirmed')`,
+            [...this.scope,id,confirmedOnly]);
+    }
+
+    operator(branchId, operatorId) {
+        return this.one(`SELECT id FROM employees WHERE tenant_id=$1 AND branch_id=$2 AND id=$3
+            AND role='operator'`,[this.scope[0],branchId,operatorId]);
     }
 
     async custody(branchId=this.scope[1], operatorId=this.scope[2]) {

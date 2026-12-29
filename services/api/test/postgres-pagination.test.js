@@ -84,7 +84,7 @@ test("pagination forwards the original database error without retrying", async t
     assert.equal(rows.mock.callCount(), 1);
 });
 
-test("readPage has a single dependency-free implementation and three direct consumers", () => {
+test("readPage has a single dependency-free implementation and four direct consumers", () => {
     const root = new URL("../src/", import.meta.url);
     const definitions = [];
     const consumers = [];
@@ -94,10 +94,12 @@ test("readPage has a single dependency-free implementation and three direct cons
             definitions.push(file);
             assert.doesNotMatch(source, /\bimport\b/);
         } else if (/\breadPage\(/.test(source)) {
-            assert.match(source, /from ["']\.\.\/\.\.\/\.\.\/\.\.\/config\/readPage\.js["']/);
+            const specifier = source.match(/import\s*\{\s*readPage\s*\}\s*from\s*["']([^"']+)["']/)?.[1];
+            assert.ok(specifier, file);
+            assert.equal(new URL(specifier, new URL(file, root)).href, new URL("config/readPage.js", root).href);
             consumers.push(file);
         }
     }
     assert.deepEqual(definitions, ["config/readPage.js"]);
-    assert.equal(consumers.length, 3);
+    assert.equal(consumers.length, 4);
 });
