@@ -1,4 +1,6 @@
 import { changeDuringWrite } from "./platform-authorization.js";
+import { PostgresSaleDraftRepository } from "../src/modules/sales/sale-draft/infrastructure/PostgresSaleDraftRepository.js";
+import { assertCapacity } from "../src/modules/sales/sale-draft/domain/ParticipationCapacity.js";
 import { deliveryTests } from "./sale-delivery.js";
 import { runner } from "node-pg-migrate";
 import assert from "node:assert/strict";
@@ -44,6 +46,26 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
     const drafts="/sale-drafts";
     const draft=await call(201,manager,drafts,"POST",{buyer,guarantors:[guarantor]});
     const path=drafts+"/"+draft.id;
+    const lookups=(await pool.query(`SELECT cnic_lookup FROM sale_draft_participants
+        WHERE tenant_id=$1 AND draft_id=$2 ORDER BY position`,[tenant,draft.id])).rows.map(r=>r.cnic_lookup);
+    assert.equal(lookups.length,2);
+    const roles=new Map(lookups.map((lookup,i)=>[lookup.toString("hex"),{customer:1-i,guarantor:i}]));
+    const counts=(actor,source=null)=>new PostgresSaleDraftRepository(actor,pool).counts(lookups,source);
+    async function checkRoles(expected) {
+        assert.deepEqual(await counts(manager),expected);
+        assert.deepEqual(await counts(peer),expected);
+        assert.deepEqual(await counts(foreign),new Map());
+    }
+    await t.test("draft roles span branches but exclude the source and other tenants",async()=>{
+        await checkRoles(roles);
+        assert.deepEqual(await counts(peer,draft.id),new Map());
+        const partial=await call(201,peer,drafts,"POST",{guarantors:[profile("9234567811113")]});
+        const {cnic_lookup:lookup}=await row("SELECT cnic_lookup FROM sale_draft_participants WHERE draft_id=$1",[partial.id]);
+        const repo=new PostgresSaleDraftRepository(manager,pool);
+        assert.deepEqual(await repo.counts([lookup],null),new Map([[lookup.toString("hex"),{customer:0,guarantor:1}]]));
+        await call(204,peer,drafts+"/"+partial.id,"DELETE",{version:1});
+        assert.deepEqual(await repo.counts([lookup],null),new Map());
+    });
     const terms={version:1,mode:"installment",months:6,downPayment:"30.00",items:[unit]};
     await call(200,manager,path+"/commercial","PUT",terms);
     await t.test("063 through 065 and 071 replay with held draft and no stock mutation",async()=>{
@@ -135,6 +157,18 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
         assert.equal(sale.awaitingDownPayment,true);
         assert.equal(sale.awaitingDelivery,true);
         assert.equal(sale.totalAmount,"120.00");
+        await checkRoles(roles);
+        const approved=await counts(peer,draft.id);
+        assert.deepEqual(approved,roles);
+        for (const [i,category] of ["customer","guarantor"].entries()) {
+            const participant={position:i,lookup:lookups[i]};
+            const separate={maxCustomerParticipation:1,maxGuarantorParticipation:1,maxCombinedParticipation:null};
+            assert.throws(()=>assertCapacity(separate,approved,[],[participant],true),{category,statusCode:409});
+            const swapped={...participant,position:1-i};
+            assertCapacity(separate,approved,[],[swapped],true);
+            assert.throws(()=>assertCapacity({...separate,maxCombinedParticipation:1},approved,[],[swapped],true),
+                {category:"combined",statusCode:409});
+        }
         assert.equal(sale.downPaymentDue,"30.00");
         assert.equal(sale.policySnapshot.pricing.id,prices.id);
         await call(200,owner,policy,"PUT",{minimumGuarantors:0,dueDay:1});
@@ -193,6 +227,7 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
         assert.deepEqual(results.map(r=>r.status).sort(),[200,409],JSON.stringify(results));
         await stock("AVAILABLE",1);
         assert.equal((await call(200,manager,url)).cancellationReason,"Customer declined");
+        await checkRoles(new Map());
         assert.equal((await row("SELECT count(*) FROM audit_logs WHERE action='sale.cancelled' AND entity_id=$1",[sale.id])).count,"1");
     });
     await t.test("operator draft, reviewed existing buyer, pending correction and zero upfront cancellation",async()=>{

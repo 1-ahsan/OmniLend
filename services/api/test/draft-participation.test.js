@@ -24,9 +24,12 @@ test("Sales counts protected lookups across branches in the actor tenant excludi
     for (const scope of [actor, { ...actor, branchId: "branch-b" }, { ...actor, tenantId: "tenant-b" }]) {
         const repo = new PostgresSaleDraftRepository(scope, {
             async query(sql, params) {
-                assert.match(sql, /FROM sale_draft_participants WHERE tenant_id=\$1 AND cnic_lookup=ANY\(\$2::bytea\[\]\)/i);
+                assert.match(sql, /FROM sale_draft_participants\s+WHERE tenant_id=\$1\b/i);
+                assert.match(sql, /WHERE cnic_lookup=ANY\(\$2::bytea\[\]\)/i);
                 assert.match(sql, /draft_id IS DISTINCT FROM \$3::uuid/i);
-                assert.doesNotMatch(sql, /branch|person_id|encrypted/i);
+                assert.doesNotMatch(sql, /branch|encrypted/i);
+                assert.doesNotMatch(sql.split(/UNION ALL/i)[0], /person_id/i);
+                assert.equal(sql.match(/WHERE s\.tenant_id=\$1\b/gi)?.length, 2);
                 assert.deepEqual(params, [scope.tenantId, [buyer.lookup], "source"]);
                 return { rows: [{ cnic_lookup: buyer.lookup, customer: "1", guarantor: "2" }] };
             }

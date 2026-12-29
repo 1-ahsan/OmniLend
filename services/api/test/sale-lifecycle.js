@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { PostgresSaleDraftRepository } from "../src/modules/sales/sale-draft/infrastructure/PostgresSaleDraftRepository.js";
 import { randomUUID } from "node:crypto";
 import { businessDate } from "../src/modules/sales/sale/domain/SaleLifecycle.js";
 
@@ -69,8 +70,15 @@ export async function lifecycleTests(t,{manager,sale,row,pool,uow,createSaleServ
         assert.equal((await row("SELECT status FROM sales WHERE id=$1",[sale.id])).status,"approved");
     });
     await t.test("effective full settlement and reopening leave delivery and original terms unchanged",async()=>{
+        const {cnic_lookup:lookup}=await row(`SELECT p.cnic_lookup FROM sales s
+            JOIN customers c ON c.id=s.customer_id AND c.tenant_id=s.tenant_id
+            JOIN persons p ON p.id=c.person_id AND p.tenant_id=c.tenant_id WHERE s.id=$1`,[sale.id]);
+        const counts=()=>new PostgresSaleDraftRepository(manager,pool).counts([lookup],null);
+        const active=new Map([[lookup.toString("hex"),{customer:1,guarantor:0}]]);
+        assert.deepEqual(await counts(),active);
         state={...empty,effectiveTotal:"240.00",allocations:rows.map(r=>allocation(r))};
         assert.equal((await sync()).status,"completed");
+        assert.deepEqual(await counts(),new Map());
         const settled=await detail();
         assert.equal(settled.lifecycle,"settled");
         assert.equal(settled.outstanding,"0.00");
@@ -80,6 +88,9 @@ export async function lifecycleTests(t,{manager,sale,row,pool,uow,createSaleServ
             status:i===0?"reversed":"confirmed"}))};
         assert.equal((await sync()).status,"approved");
         const reopened=await detail();
+        assert.deepEqual(await counts(),active);
+        assert.equal((await sync()).status,"approved");
+        assert.deepEqual(await counts(),active);
         assert.equal(reopened.lifecycle,"overdue");
         assert.equal(reopened.overdueAmount,first.amount);
         assert.equal(reopened.awaitingDelivery,false);
