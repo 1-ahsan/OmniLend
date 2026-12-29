@@ -3,6 +3,7 @@ import { check } from "../../../identity/person/domain/Person.js";
 
 const header = `id,branch_id AS "branchId",customer_id AS "customerId",
             tenant_id AS "tenantId",source_draft_id AS "sourceDraftId",status,sale_mode AS mode,
+            delivered_at AS "deliveredAt",delivered_by AS "deliveredBy",
             sale_date AS "approvedAt",total_amount::text AS "totalAmount",repayment_months AS months,
             down_payment_due::text AS "downPaymentDue",policy_snapshot AS "policySnapshot",
             cancellation_reason AS "cancellationReason",cancelled_at AS "cancelledAt"`;
@@ -66,6 +67,31 @@ export class PostgresSaleRepository extends ISaleRepository {
         return sale;
     }
 
+    async deliveryForKey(hash) {
+        const result = await this.client.query(`SELECT id FROM sales
+            WHERE tenant_id=$1 AND delivered_by=$2 AND delivery_key_hash=$3`,
+            [this.actor.tenantId,this.actor.id,hash]);
+        return result.rows[0]?.id;
+    }
+
+    async issue(id,hash,ranges) {
+        const params = [...this.scope,id];
+        const result = await this.client.query(`UPDATE sales SET delivered_at=clock_timestamp(),
+            delivered_by=$4,delivery_key_hash=$5 WHERE tenant_id=$1 AND branch_id=$2 AND id=$3
+            AND status='approved' AND delivered_at IS NULL`,[...params,this.actor.id,hash]);
+        check(result.rowCount===1,409,"Sale already delivered or cancelled");
+        // Expand at most two reconciled price ranges, using the database delivery instant.
+        for (const {fromMonth,toMonth,amount} of ranges) {
+            const inserted = await this.client.query(`INSERT INTO sale_installments
+                (tenant_id,sale_id,installment_no,due_date,amount)
+                SELECT s.tenant_id,s.id,n,sale_due_date(s.delivered_at,n,
+                    (s.policy_snapshot#>>'{approval,dueDay}')::int),$6
+                FROM sales s CROSS JOIN generate_series($4::int,$5::int) n
+                WHERE s.tenant_id=$1 AND s.branch_id=$2 AND s.id=$3`,[...params,fromMonth,toMonth,amount]);
+            check(inserted.rowCount===toMonth-fromMonth+1,409,"Incomplete installment schedule");
+        }
+    }
+
     async cancel(id,reason) {
         const changed = await this.client.query(`UPDATE sales SET status='cancelled',cancelled_at=clock_timestamp(),
             cancelled_by=$4,cancellation_reason=$5 WHERE tenant_id=$1 AND branch_id=$2 AND id=$3
@@ -91,7 +117,7 @@ export class EmptyReceiptReader {
     async read(actor,sale,client) {
         const result = await client.query("SELECT FROM payments WHERE tenant_id=$1 AND sale_id=$2 LIMIT 1",
             [actor.tenantId,sale.id]);
-        check(!result.rowCount && sale.status!=="completed",
+        check(!result.rowCount && sale.status!=="completed" && !(sale.deliveredAt && sale.downPaymentDue!=="0.00"),
             503,"Collections reconciliation unavailable");
         return {hasPendingReceipts:false,effectiveDownPayment:"0.00",effectiveTotal:"0.00"};
     }

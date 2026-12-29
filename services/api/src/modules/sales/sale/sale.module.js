@@ -14,6 +14,7 @@ import { PostgresSaleDraftRepository } from "../sale-draft/infrastructure/Postgr
 import { DraftKeys } from "../sale-draft/infrastructure/DraftKeys.js";
 import { PostgresSaleRepository,EmptyReceiptReader } from "./infrastructure/PostgresSaleRepository.js";
 import { ApproveSale } from "./application/ApproveSale.js";
+import { DeliverSale } from "./application/DeliverSale.js";
 import { CancelSale } from "./application/CancelSale.js";
 import { SaleService } from "./application/SaleService.js";
 import { createSaleRoutes } from "./presentation/sale-routes.js";
@@ -32,7 +33,7 @@ export function createSaleService(collections) {
             limits:participationLimitService,policies:commercialPolicyService,quotation:commercialQuotationService,
             people:personService,corrections:personCorrectionService,customers:customerService,guarantors:guarantorService
         }),
-        cancel:new CancelSale()
+        deliver:new DeliverSale(),cancel:new CancelSale()
     });
 }
 

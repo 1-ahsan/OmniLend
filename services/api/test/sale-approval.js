@@ -1,3 +1,4 @@
+import { deliveryTests } from "./sale-delivery.js";
 import { runner } from "node-pg-migrate";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -44,8 +45,8 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
     const path=drafts+"/"+draft.id;
     const terms={version:1,mode:"installment",months:6,downPayment:"30.00",items:[unit]};
     await call(200,manager,path+"/commercial","PUT",terms);
-    await t.test("063 through 064 replay with held draft and no stock mutation",async()=>{
-        await runner({...options,direction:"down",count:2});
+    await t.test("063 through 065 replay with held draft and no stock mutation",async()=>{
+        await runner({...options,direction:"down",count:3});
         await stock("RESERVED",0);
         await runner({...options,direction:"up"});
         await stock("RESERVED",0);
@@ -114,7 +115,8 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
         await assert.rejects(pool.query("UPDATE sale_items SET unit_price=1 WHERE sale_id=$1",[sale.id]),{code:"23514"});
         for (const table of ["payments","sale_installments"])
             assert.equal(await row("SELECT FROM "+table+" WHERE sale_id=$1",[sale.id]),undefined);
-        await assert.rejects(runner({...options,direction:"down",count:1}),/Preserve sale reservation history/);
+        await assert.rejects(runner({...options,direction:"down",count:2}),/Preserve sale reservation history/);
+        // 065 can roll back before delivery even when 064 refuses to discard approved history.
         await runner({...options,direction:"up"});
         await stock("RESERVED",0);
     });
@@ -136,6 +138,7 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
         }});
         const cancel=()=>integrated.execute(manager,"cancel",sale.id,{reason:"Test"});
         await assert.rejects(cancel(),/pending receipts/);
+        await call(409,operator,url+"/deliver","POST",{});
         await assert.rejects(uow.execute(async client=>{
             await client.query("INSERT INTO payments(tenant_id,sale_id,amount,received_by) VALUES($1,$2,30,$3)",
                 [tenant,sale.id,manager.employeeId]);
@@ -191,4 +194,5 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
             await stock("AVAILABLE",1);
         }
     });
+    await deliveryTests(t,{pool,row,manager,operator,owner,profile,call,send,tenant,uow,options,createSaleService});
 }
