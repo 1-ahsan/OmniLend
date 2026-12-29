@@ -25,7 +25,7 @@ export class CommercialDraft {
         const {id,version} = current;
         let quote = null;
         if (input.items.length) {
-            quote = await this.quotation.prepareDraftEdit(actor,input,client);
+            quote = await this.quotation.prepareDraftEdit(actor,input,client,id);
             check(await repo.activeProducts(input.items),409,"Product unavailable");
         }
         const profiles = [];

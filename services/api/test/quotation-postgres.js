@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { PostgresUnitOfWork } from "../src/config/PostgresUnitOfWork.js";
 
-export async function quotationTests(t, { pool, row, manager, operator, peer, foreign, api, owner, base }) {
+export async function quotationTests(t, { pool, row, migrateStock, manager, operator, peer, foreign, api, owner, base }) {
     const { commercialQuotationService: service } = await import("../src/modules/sales/quotation/quotation.module.js");
     const { inventoryService } = await import("../src/modules/inventory/serialized-stock/inventory.module.js");
     const uow = new PostgresUnitOfWork(pool);
@@ -29,7 +29,7 @@ export async function quotationTests(t, { pool, row, manager, operator, peer, fo
         }
         assert.equal(await count(),before);
     });
-    const checkDraft = await commercialDraftTests(t,{pool,row,manager,operator,owner,peer,foreign,base,api,units});
+    const checkDraft = await commercialDraftTests(t,{pool,row,migrateStock,manager,operator,owner,peer,foreign,base,api,units});
     return async resource => {
         if (resource === "commercial-pricing") {
             await t.test("cash is independent of duration and missing duration blocks installment preparation",async()=>{
@@ -66,6 +66,21 @@ export async function quotationTests(t, { pool, row, manager, operator, peer, fo
             await api(201,manager,"../purchase-returns","POST",{purchaseId:receipt.id,reason:"Test",
                 units:[{serialNumber:"quote-a"},{serialNumber:"quote-b"}]});
             await assert.rejects(service.quote(operator,installment),{statusCode:409,message:"Selected inventory unavailable"});
+        });
+        await t.test("a pending vendor return blocks a commercial draft edit without changing the draft",async()=>{
+            const draft=await api(201,operator,"../sale-drafts","POST",{});
+            const path="../sale-drafts/"+draft.id+"/commercial";
+            try {
+                await api(200,operator,path,"PUT",{version:1,mode:"cash",items:[{productId:units[0].productId}]});
+                const before=await api(200,operator,path);
+                assert.equal(before.version,2);
+                assert.ok(await row("SELECT FROM purchase_return_unit_claims WHERE tenant_id=$1 AND inventory_unit_id=$2",
+                    [manager.tenantId,units[0].inventoryUnitId]));
+                await api(409,operator,path,"PUT",{version:before.version,mode:"cash",items:[units[0]]});
+                assert.deepEqual(await api(200,operator,path),before);
+            } finally {
+                await pool.query("DELETE FROM sale_drafts WHERE tenant_id=$1 AND id=$2",[manager.tenantId,draft.id]);
+            }
         });
     };
 }

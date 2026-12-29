@@ -73,7 +73,15 @@ export class PostgresInventoryRepository extends IInventoryRepository {
         return result.rowCount === 1;
     }
 
-    async unitCosts(actor, ids, client) {
+    async unitCosts(actor, ids, client, draftId = null) {
+        // Ordinary cost reads remain independent of the commercial draft schema.
+        const params = [actor.tenantId, actor.branchId, ids];
+        const ownReservation = draftId ? `
+                    OR (u.status='RESERVED' AND EXISTS (
+                        SELECT FROM sale_draft_items d
+                        WHERE d.tenant_id=u.tenant_id AND d.draft_id=$4
+                            AND d.inventory_unit_id=u.id AND d.product_id=u.product_id))` : "";
+        if (draftId) params.push(draftId);
         // Current location controls access. Purchase provenance follows the original branch.
         const result = await client.query(`SELECT u.id AS "inventoryUnitId", u.product_id AS "productId",
             u.origin_branch_id AS "originBranchId", cost.purchase_id AS "purchaseId",
@@ -89,12 +97,13 @@ export class PostgresInventoryRepository extends IInventoryRepository {
                 FOR SHARE OF i,p
             ) cost ON true
             WHERE u.tenant_id=$1 AND u.branch_id=$2 AND u.id=ANY($3::uuid[])
-                AND u.source_type='PURCHASE' AND u.status='AVAILABLE'
+                AND u.source_type='PURCHASE' AND (u.status='AVAILABLE'
+                    ${ownReservation})
                 AND EXISTS (SELECT FROM inventory_unit_identifiers s WHERE s.tenant_id=u.tenant_id
                     AND s.inventory_unit_id=u.id AND s.identifier_type='SERIAL')
                 AND NOT EXISTS (SELECT FROM purchase_return_unit_claims c WHERE c.tenant_id=u.tenant_id
                     AND c.inventory_unit_id=u.id)
-            ORDER BY u.id FOR SHARE OF u,product`, [actor.tenantId, actor.branchId, ids]);
+            ORDER BY u.id FOR SHARE OF u,product`, params);
         return result.rows;
     }
 

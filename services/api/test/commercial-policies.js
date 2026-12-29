@@ -37,7 +37,28 @@ export async function commercialPolicyTests(t, {pool,row,migration,base,owner,ou
             }
         }
     });
-    const verifyQuotes = await quotationTests(t,{pool,row,manager,operator,peer,foreign,owner,base,api:call});
+    await t.test("sale policy defaults, scope, validation and atomic audit",async()=>{
+        const path="../policies/sale-approval";
+        const defaults={minimumGuarantors:0,dueDay:1};
+        const next={minimumGuarantors:2,dueDay:31};
+        assert.deepEqual(await call(200,owner,path),defaults);
+        for (const actor of [manager,operator]) {
+            await call(403,actor,path);
+            await call(403,actor,path,"PUT",next);
+        }
+        for (const invalid of [{dueDay:32},{dueDay:0},{minimumGuarantors:-1},{minimumGuarantors:0.1},{tenantId:tenant}])
+            await call(400,owner,path,"PUT",{...next,...invalid});
+        assert.deepEqual(await call(200,owner,path,"PUT",next),next);
+        assert.deepEqual(await call(200,owner,path),next);
+        assert.deepEqual(await call(200,outsider,path),defaults);
+        assert.ok(await row("SELECT FROM audit_logs WHERE tenant_id=$1 AND action='sale-policy.updated'",[tenant]));
+        await pool.query("ALTER TABLE audit_logs ADD CONSTRAINT fail_policy CHECK(action <> 'sale-policy.updated') NOT VALID");
+        try { await call(500,owner,path,"PUT",defaults); }
+        finally { await pool.query("ALTER TABLE audit_logs DROP CONSTRAINT fail_policy"); }
+        assert.deepEqual(await call(200,owner,path),next);
+    });
+    const migrateStock = direction => runner({...options,direction,count:1});
+    const verifyQuotes = await quotationTests(t,{pool,row,migrateStock,manager,operator,peer,foreign,owner,base,api:call});
     for (const [resource,input,next] of [
         ["commercial-pricing",{minimumCashMarkupPercent:"1000.00",minimumInstallmentMarkupPercent:"1000.00",
             minimumDownPaymentPercent:"100.00"},{...pricing,minimumCashMarkupPercent:0}],
@@ -113,6 +134,8 @@ export async function commercialPolicyTests(t, {pool,row,migration,base,owner,ou
             minimum_months,maximum_months,effective_from,effective_to)
             VALUES($1,$2,1,3,'2000-01-01','2001-01-01')`,[tenant,outsider.id]),{code:"23503"});
     });
+    await runner({...options,direction:"down",count:2});
+    options.ignorePattern="(016|055|056|061|062)_.*";
     await t.test("060 rollback and reapplication preserve existing drafts and participants",async()=>{
         const draft = await call(201,manager,"../sale-drafts","POST",{guarantors:[
             {name:"Upgrade",cnic:"9234512345678",phone:"03001234567",address:"City",income:"90.00"}]});

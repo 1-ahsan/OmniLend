@@ -1,3 +1,6 @@
+import { createSaleApprovalPolicyRouter } from "./presentation/routers/saleApprovalPolicyRouter.js";
+import { GetSaleApprovalPolicy, SetSaleApprovalPolicy } from "./application/usecases/commercial/SaleApprovalPolicy.js";
+import PostgresSaleApprovalPolicyRepository from "./infrastructure/repositories/PostgresSaleApprovalPolicyRepository.js";
 import { pool } from "../../config/database.js";
 import { PostgresUnitOfWork } from "../../config/PostgresUnitOfWork.js";
 import { authorize, authorizationService } from "../../system-foundations/authorization/index.js";
@@ -154,3 +157,11 @@ export const bonusPolicyRouter = createBonusPolicyRouter(new BonusPolicyControll
     reset: new ResetBonusPolicy(bonusDependencies),
     discontinue: new DiscontinueBonusPolicy(bonusDependencies)
 }), authorize);
+
+const approvalDependencies = {
+    resource: "sale-policy", repository: new PostgresSaleApprovalPolicyRepository(),
+    designations: repository, service: organizationPolicyService, unitOfWork,
+    audit: auditLogService, notifications: notificationService
+};
+export const saleApprovalPolicyRouter = createSaleApprovalPolicyRouter(
+    new GetSaleApprovalPolicy(approvalDependencies), new SetSaleApprovalPolicy(approvalDependencies), authorize);
