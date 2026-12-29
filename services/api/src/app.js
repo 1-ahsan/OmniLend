@@ -1,3 +1,4 @@
+import { saleRoutes } from "./modules/sales/sale/sale.module.js";
 import { saleDraftRoutes } from "./modules/sales/sale-draft/sale-draft.module.js";
 import {stockTransferRoutes} from "./modules/inventory/stock-transfer/stock-transfer.module.js";
 import express from "express";
@@ -68,6 +69,7 @@ app.use(["/api/persons", "/api/person-corrections", "/api/customers", "/api/sale
   res.set("Cache-Control", "no-store");
   next();
 });
+app.use("/api", saleRoutes);
 app.use("/api/sale-drafts", authenticate, saleDraftRoutes);
 app.use("/api/persons", authenticate, personRoutes);
 app.use("/api/person-corrections", authenticate, personCorrectionRoutes);

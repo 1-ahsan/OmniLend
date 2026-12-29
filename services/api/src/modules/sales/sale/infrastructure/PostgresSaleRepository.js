@@ -1,0 +1,98 @@
+import { ISaleRepository } from "../domain/ISaleRepository.js";
+import { check } from "../../../identity/person/domain/Person.js";
+
+const header = `id,branch_id AS "branchId",customer_id AS "customerId",
+            tenant_id AS "tenantId",source_draft_id AS "sourceDraftId",status,sale_mode AS mode,
+            sale_date AS "approvedAt",total_amount::text AS "totalAmount",repayment_months AS months,
+            down_payment_due::text AS "downPaymentDue",policy_snapshot AS "policySnapshot",
+            cancellation_reason AS "cancellationReason",cancelled_at AS "cancelledAt"`;
+
+export class PostgresSaleRepository extends ISaleRepository {
+    constructor(actor, client) {
+        super();
+        this.client = client;
+        this.scope = [actor.tenantId, actor.branchId];
+        this.actor = actor;
+    }
+
+    async lockScope(active) {
+        const tenant = (await this.client.query("SELECT status,deleted_at FROM tenants WHERE id=$1 FOR UPDATE",
+            [this.actor.tenantId])).rows[0];
+        const branches = await this.client.query(`SELECT status,deleted_at FROM branches
+            WHERE tenant_id=$1 AND id=$2 FOR SHARE`,this.scope);
+        check(tenant && !tenant.deleted_at && ["active","trial"].includes(tenant.status),403,"Tenant unavailable");
+        const branch = branches.rows[0];
+        check(branch && !branch.deleted_at && (!active || branch.status==="active"),403,"Sale scope unavailable");
+    }
+
+    async lockUnits(draftId, count) {
+        const result = await this.client.query(`SELECT u.id FROM inventory_units u JOIN sale_draft_items i
+            ON (u.tenant_id,u.id,u.product_id)=(i.tenant_id,i.inventory_unit_id,i.product_id)
+            WHERE u.tenant_id=$1 AND u.branch_id=$2 AND i.draft_id=$3 AND u.status='RESERVED'
+            ORDER BY u.id FOR UPDATE OF u`,[...this.scope,draftId]);
+        check(result.rowCount===count,409,"Draft reservation unavailable");
+    }
+
+    async insert(id,draft,customerId,quote,snapshot) {
+        const result = await this.client.query(`INSERT INTO sales(tenant_id,branch_id,id,source_draft_id,
+            source_version,customer_id,operator_id,manager_id,total_amount,status,sale_mode,
+            repayment_months,down_payment_due,policy_snapshot)
+            SELECT $1,$2,$3,$4,$5,$6,u.employee_id,$7,$8,'approved',$9,$10,$11,$12
+            FROM users u WHERE u.tenant_id=$1 AND u.id=$13 AND u.employee_id IS NOT NULL`,
+            [...this.scope,id,draft.id,draft.version,customerId,this.actor.employeeId,quote.sellingPrice,
+                quote.mode,quote.months,quote.downPayment ?? quote.sellingPrice,snapshot,draft.createdBy]);
+        check(result.rowCount===1,409,"Draft creator unavailable");
+        const lines = await this.client.query(`INSERT INTO sale_items(tenant_id,sale_id,product_id,inventory_unit_id,unit_price)
+            SELECT tenant_id,$2,product_id,inventory_unit_id,selling_price FROM sale_draft_items
+            WHERE tenant_id=$1 AND draft_id=$3 ORDER BY position`,[this.actor.tenantId,id,draft.id]);
+        check(lines.rowCount===quote.items.length,409,"Incomplete sale");
+        const consumed = await this.client.query(`DELETE FROM sale_drafts
+            WHERE tenant_id=$1 AND branch_id=$2 AND id=$3 AND version=$4`,[...this.scope,draft.id,draft.version]);
+        check(consumed.rowCount===1,409,"Draft changed");
+    }
+
+    async lock(id) {
+        const params = [...this.scope,id];
+        const sale = (await this.client.query(`SELECT ${header} FROM sales WHERE tenant_id=$1 AND branch_id=$2 AND id=$3 AND source_draft_id IS NOT NULL
+            FOR UPDATE`,params)).rows[0];
+        check(sale,404,"Sale unavailable");
+        sale.items = (await this.client.query(`SELECT i.product_id AS "productId",i.inventory_unit_id AS "inventoryUnitId",
+            i.unit_price::text AS "sellingPrice",i.reservation_released AS released,
+            CASE WHEN i.reservation_released THEN NULL WHEN u.branch_id=$2 THEN u.status END AS status
+            FROM sale_items i JOIN inventory_units u ON (u.tenant_id,u.id)=(i.tenant_id,i.inventory_unit_id)
+            WHERE i.tenant_id=$1 AND i.sale_id=$3
+            ORDER BY u.id FOR UPDATE OF u`,params)).rows;
+        check(sale.items.length && sale.items.every(i=>i.released || i.status),409,"Missing sale inventory");
+        return sale;
+    }
+
+    async cancel(id,reason) {
+        const changed = await this.client.query(`UPDATE sales SET status='cancelled',cancelled_at=clock_timestamp(),
+            cancelled_by=$4,cancellation_reason=$5 WHERE tenant_id=$1 AND branch_id=$2 AND id=$3
+            AND status='approved'`,[...this.scope,id,this.actor.id,reason]);
+        check(changed.rowCount===1,409,"Sale cannot be cancelled");
+    }
+
+    async settle(id,status) {
+        const result = await this.client.query(`UPDATE sales SET status=$4 WHERE tenant_id=$1 AND branch_id=$2
+            AND id=$3 AND status IN ('approved','completed')`,[...this.scope,id,status]);
+        check(result.rowCount===1,409,"Sale cannot be reconciled");
+    }
+
+    async owners() {
+        return (await this.client.query(`SELECT id FROM users WHERE tenant_id=$1 AND account_type='tenant_owner'
+            AND deleted_at IS NULL AND status='active'`,[this.actor.tenantId])).rows.map(row=>row.id);
+    }
+}
+
+// With no Collections adapter, an empty receipt set is the only provable state.
+// No interpretation of payment amounts, lifecycle columns or allocation tables here.
+export class EmptyReceiptReader {
+    async read(actor,sale,client) {
+        const result = await client.query("SELECT FROM payments WHERE tenant_id=$1 AND sale_id=$2 LIMIT 1",
+            [actor.tenantId,sale.id]);
+        check(!result.rowCount && sale.status!=="completed",
+            503,"Collections reconciliation unavailable");
+        return {hasPendingReceipts:false,effectiveDownPayment:"0.00",effectiveTotal:"0.00"};
+    }
+}
