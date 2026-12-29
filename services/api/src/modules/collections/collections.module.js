@@ -21,9 +21,9 @@ const dependencies = {
     repository:(actor, client) => new PostgresPaymentRepository(actor, client)
 };
 
-export function createPaymentService(saleService) {
+export function createPaymentService(saleService,compensation) {
     return new PaymentService({
-        ...dependencies, sales:saleService, audit:auditLogService, notifications:notificationService,
+        ...dependencies, compensation, sales:saleService, audit:auditLogService, notifications:notificationService,
         ownerRecipientIds
     });
 }
@@ -39,9 +39,10 @@ export const receiptService = new ReceiptService({
 });
 export const handoverRoutes = createHandoverRoutes(new HandoverController(handoverService,receiptService));
 
-export function createCollectionsRoutes(saleService) {
-    const controller = new PaymentController(createPaymentService(saleService), queries, receiptService);
+export function createCollectionsRoutes(saleService,compensation) {
+    const controller = new PaymentController(createPaymentService(saleService,compensation), queries, receiptService);
     return createPaymentRoutes(controller);
 }
 
-export const paymentRoutes = createCollectionsRoutes(new SaleReceivables(saleService));
+export const paymentService = createPaymentService(new SaleReceivables(saleService));
+export const paymentRoutes = createPaymentRoutes(new PaymentController(paymentService,queries,receiptService));

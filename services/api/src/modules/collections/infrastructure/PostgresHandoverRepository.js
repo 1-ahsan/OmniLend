@@ -1,11 +1,12 @@
 const fields = `id,branch_id AS "branchId",operator_id AS "operatorId",manager_id AS "managerId",
-    amount,counted_amount AS "countedAmount",status,initiated_at AS "initiatedAt",decided_at AS "decidedAt"`;
+    manager_initiated AS "managerInitiated",handed_over_at AS "handedOverAt",amount,counted_amount AS "countedAmount",status,initiated_at AS "initiatedAt",decided_at AS "decidedAt"`;
 const scope = `tenant_id=$1 AND ($2::uuid IS NULL OR branch_id=$2)
     AND ($3::uuid IS NULL OR operator_id=$3)`;
 
 export class PostgresHandoverRepository {
     constructor(actor, client) {
         this.client = client;
+        this.requester = actor.role==="MANAGER" ? actor.employeeId : null;
         this.scope = [actor.tenantId, actor.role === "OWNER" ? null : actor.branchId,
             actor.role === "DATA_OPERATOR" ? actor.employeeId : null];
     }
@@ -24,9 +25,23 @@ export class PostgresHandoverRepository {
             ${lock ? "FOR UPDATE" : ""}`,[...this.scope,id]);
     }
 
-    replay(key) {
+    replay(key,operatorId) {
+        if (this.requester) return this.one(`SELECT ${fields} FROM cash_handovers
+            WHERE tenant_id=$1 AND branch_id=$2 AND manager_id=$3 AND request_key=$4 AND manager_initiated`,
+            [...this.scope.slice(0,2),this.requester,key]);
         return this.one(`SELECT ${fields} FROM cash_handovers WHERE ${scope} AND request_key=$4`,
-            [...this.scope,key]);
+            [...this.scope.slice(0,2),operatorId,key]);
+    }
+
+    operator(id) {
+        return this.one(`SELECT id FROM employees WHERE tenant_id=$1 AND branch_id=$2 AND id=$3
+            AND role='operator' AND employment_status='active' FOR SHARE`,[...this.scope.slice(0,2),id]);
+    }
+
+    acknowledge(id) {
+        return this.one(`UPDATE cash_handovers SET handed_over_at=clock_timestamp()
+            WHERE ${scope} AND id=$4 AND manager_initiated AND status='pending'
+            AND handed_over_at IS NULL RETURNING ${fields}`,[...this.scope,id]);
     }
 
     manager(id) {
@@ -46,11 +61,11 @@ export class PostgresHandoverRepository {
             [...args,manager ? "manager" : "operator"]);
     }
 
-    reserve(managerId,amount,key) {
-        return this.one(`INSERT INTO cash_handovers(tenant_id,branch_id,operator_id,manager_id,amount,request_key)
-            SELECT $1,$2,$3,$4,$5,$6 FROM operator_cash($1,$2,$3) WHERE available >= $5
-            ON CONFLICT (tenant_id,operator_id,request_key) DO NOTHING RETURNING ${fields}`,
-            [...this.scope,managerId,amount,key]);
+    reserve(operatorId,managerId,amount,key,requested) {
+        return this.one(`INSERT INTO cash_handovers(tenant_id,branch_id,operator_id,manager_id,amount,request_key,manager_initiated)
+            SELECT $1,$2,$3,$4,$5,$6,$7 FROM operator_cash($1,$2,$3) WHERE available >= $5
+            ON CONFLICT DO NOTHING RETURNING ${fields}`,
+            [...this.scope.slice(0,2),operatorId,managerId,amount,key,requested]);
     }
 
     finish(id,status,countedAmount) {

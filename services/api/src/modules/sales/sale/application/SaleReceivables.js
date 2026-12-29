@@ -12,12 +12,13 @@ export class SaleReceivables {
         const repo=service.repository(actor,client);
         await repo.lockScope(false);
         const context={actor,client,repo};
-        let previous,lockedId;
+        let previous,lockedId,assignment;
         return {
             async lockReceivable({saleId,amount},connection) {
                 check(connection===client,400,"Transaction mismatch");
                 lockedId=saleId;
                 let sale=await service.describe(context,await repo.lock(saleId));
+                assignment={employeeId:sale.recoveryAgentId,assignmentRevision:sale.recoveryAssignmentRevision};
                 check(sale.status!=="cancelled",409,"Sale cancelled");
                 check(sale.status!=="completed" || sale.outstanding==="0.00",503,"Missing settlement evidence");
                 if (!sale.deliveredAt && operation!=="reverse") {
@@ -49,7 +50,7 @@ export class SaleReceivables {
                 await repo.applyProgress(sale.id,state.installments);
                 if (previous) await service.record(context,"sale.delivered",previous,current);
                 const result=await service.settle(context,sale,current);
-                return {saleId:sale.id,status:result.status,deliveredAt:result.deliveredAt,outstanding:result.outstanding};
+                return {assignment,saleId:sale.id,status:result.status,deliveredAt:result.deliveredAt,outstanding:result.outstanding};
             }
         };
     }

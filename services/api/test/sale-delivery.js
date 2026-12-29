@@ -5,7 +5,20 @@ import { randomUUID } from "node:crypto";
 import { changeDuringWrite } from "./platform-authorization.js";
 import { waitForBlock } from "./purchase-concurrency.js";
 
-export async function deliveryTests(t,{pool,row,manager,operator,owner,profile,call,send,tenant,uow,options,createSaleService}) {
+export async function deliveryTests(t,{recoveryAgentId,pool,row,manager,operator,owner,profile,call,send,tenant,uow,options,createSaleService}) {
+    const {paymentService}=await import("../src/modules/collections/collections.module.js");
+    const original=paymentService.compensation;
+    paymentService.compensation={
+        recordRecoveryBonus(event,c) {
+            assert.equal(event.employeeId,recoveryAgentId);
+            assert.equal(c.getTransactionStatus(),"T");
+        },
+        reverseRecoveryBonus(event,c) {
+            assert.ok(event.paymentId);
+            assert.equal(c.getTransactionStatus(),"T");
+        }
+    };
+    t.after(()=>{paymentService.compensation=original;});
     let serial=0;
     const policy=dueDay=>call(200,owner,"/policies/sale-approval","PUT",{minimumGuarantors:0,dueDay});
     async function approve(downPayment,quantity=1,mode="installment") {
@@ -21,7 +34,7 @@ export async function deliveryTests(t,{pool,row,manager,operator,owner,profile,c
         const draft=await call(201,operator,"/sale-drafts","POST",{buyer:profile("923456789001"+n)});
         const path="/sale-drafts/"+draft.id;
         await call(200,operator,path+"/commercial","PUT",{version:1,mode,items,...mode==="cash"?{}:{months:7,downPayment}});
-        return call(200,manager,path+"/approve","POST",{version:2});
+        return call(200,manager,path+"/approve","POST",{version:2,...mode==="installment"?{recoveryAgentId}:{}});
     }
     const schedule=async id=>(await pool.query(`SELECT installment_no AS n,amount::text,due_date::text AS due
         FROM sale_installments WHERE sale_id=$1 ORDER BY installment_no`,[id])).rows;
@@ -86,7 +99,8 @@ export async function deliveryTests(t,{pool,row,manager,operator,owner,profile,c
             await assert.rejects(pool.query(sql,[sale.id]),{code:"23514"});
         await pool.query("UPDATE sale_installments SET status='partial' WHERE sale_id=$1 AND installment_no=1",[sale.id]);
         assert.deepEqual(await schedule(sale.id),rows);
-        await assert.rejects(runner({...options,direction:"down",count:7}),/Preserve sale delivery history/);
+        const delivery=await import("../../database/migrations/065_sale_delivery.js");
+        await assert.rejects(uow.execute(c=>delivery.down({sql:sql=>c.query(sql)})),/Preserve sale delivery history/);
         await runner({...options,direction:"up"});
     });
     await t.test("operator and cancellation race produces only one inventory outcome",async()=>{

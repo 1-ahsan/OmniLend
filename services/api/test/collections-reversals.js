@@ -32,9 +32,13 @@ export async function reversalTests(t, context, sales) {
             return {status};
         }
     };
-    const service=createPaymentService(adapter);
+    const compensation={reverseRecoveryBonus(event,c){
+        assert.equal(c,clients.get(event.saleId));
+        assert.ok(event.paymentId);
+    }};
+    const service=createPaymentService(adapter,compensation);
     const api=express();
-    api.use("/test",express.json(),authenticate,createCollectionsRoutes(adapter));
+    api.use("/test",express.json(),authenticate,createCollectionsRoutes(adapter,compensation));
     api.use(app);
     api.use((error,req,res,next)=>res.status(error.statusCode || 500).json({message:error.message}));
     const server=api.listen(0,"127.0.0.1");

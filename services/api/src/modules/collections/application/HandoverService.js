@@ -25,7 +25,7 @@ export class HandoverService {
         const manager = actor?.role === "MANAGER";
         const owner = actor?.role === "OWNER";
         const allowed = operation === "view" ? operator || manager || owner
-            : operation === "decide" ? manager : operator;
+            : ["decide","request","withdraw"].includes(operation) ? manager : operator;
         check(allowed && actor.tenantId && (owner || (actor.branchId && actor.employeeId)),403,"Access denied");
         return this.unitOfWork.execute(async client=>{
             // authorizeWrite holds tenant, branch, assignment and grant SHARE locks through commit.
@@ -34,47 +34,66 @@ export class HandoverService {
         });
     }
 
-    async #audit(actor,client,before,after) {
-        const action = "cash_handover."+after.status;
+    async #audit(actor,client,before,after,eventName=after.status) {
+        const action = "cash_handover."+eventName;
         const event = {tenantId:actor.tenantId,entityType:"cash_handover",entityId:after.id};
         const metadata = {important:true};
         await this.audit.log({...event,branchId:actor.branchId,userId:actor.id,action,metadata,
             oldValues:before,newValues:after},client);
         const recipientUserIds = await this.ownerRecipientIds(actor.tenantId,client);
         if (recipientUserIds.length) await this.notifications.notifyMany({...event,recipientUserIds,
-            actorUserId:actor.id,type:action,title:"Cash handover",message:"Handover "+after.status+".",metadata},client);
+            actorUserId:actor.id,type:action,title:"Cash handover",message:"Handover "+eventName+".",metadata},client);
         return after;
     }
 
-    initiate(actor,input) {
-        return this.#run(actor,"initiate",async (repo,client)=>{
-            const managerId = identifier(input?.managerId);
+    initiate(actor,input) { return this.#reserve(actor,input,false); }
+    request(actor,input) { return this.#reserve(actor,input,true); }
+
+    #reserve(actor,input,requested) {
+        return this.#run(actor,requested ? "request" : "initiate",async (repo,client)=>{
+            const managerId = requested ? actor.employeeId : identifier(input?.managerId);
+            const operatorId = requested ? identifier(input?.operatorId) : actor.employeeId;
             const amount = receiptAmount(input?.amount);
             const key = identifier(input?.requestKey);
-            await this.repository(actor,client).lockCash(actor.employeeId);
-            const replay = await repo.replay(key);
+            await this.repository(actor,client).lockCash(operatorId);
+            const replay = await repo.replay(key,operatorId);
             if (replay) {
-                check(replay.managerId===managerId && replay.amount===amount,409,"Request key conflict");
+                check(replay.managerInitiated===requested && replay.managerId===managerId
+                    && replay.operatorId===operatorId && replay.amount===amount,409,"Request key conflict");
                 return replay;
             }
             check(await repo.manager(managerId),404,"Branch manager unavailable");
-            const row = await repo.reserve(managerId,amount,key);
+            check(await repo.operator(operatorId),404,"Branch operator unavailable");
+            const row = await repo.reserve(operatorId,managerId,amount,key,requested);
             check(row,409,"Insufficient available cash or conflicting request key");
             return this.#audit(actor,client,null,row);
         });
     }
 
+    withdraw(actor,id) { return this.#finish(actor,id,"withdraw"); }
+    handOver(actor,id) { return this.#finish(actor,id,"hand_over"); }
     cancel(actor,id) { return this.#finish(actor,id,"cancel"); }
     decide(actor,id,amount) { return this.#finish(actor,id,"decide",amount); }
 
     #finish(actor,id,operation,value) {
         return this.#run(actor,operation,async (repo,client)=>{
             const current = await repo.find(identifier(id));
-            const cancel = operation==="cancel";
-            check(current && (cancel || current.managerId===actor.employeeId),404,"Handover unavailable");
+            const cancel = operation==="cancel" || operation==="withdraw";
+            check(current && (actor.role==="DATA_OPERATOR" ? current.operatorId===actor.employeeId : current.managerId===actor.employeeId),404,"Handover unavailable");
             await this.repository(actor,client).lockCash(current.operatorId);
             const row = await repo.find(current.id,true);
             check(row,404,"Handover unavailable");
+            if (operation==="hand_over") {
+                check(row.managerInitiated,409,"Manager request required");
+                if (row.handedOverAt) return row;
+                const result=await repo.acknowledge(row.id);
+                check(result,409,"Request no longer pending");
+                return this.#audit(actor,client,row,result,"handed_over");
+            }
+            if (cancel) {
+                check(row.managerInitiated===(operation==="withdraw") && !row.handedOverAt,
+                    409,"Handover cannot be cancelled");
+            } else check(!row.managerInitiated || row.handedOverAt,409,"Awaiting Operator handover");
             const counted = cancel ? null : count(value);
             const status = cancel ? "cancelled" : counted===row.amount ? "confirmed" : "rejected";
             if (row.status===status && row.countedAmount===counted) return row;
@@ -82,7 +101,7 @@ export class HandoverService {
             const result = await repo.finish(row.id,status,counted);
             check(result,409,"Handover changed");
             // Rejection must commit so the reservation is released and the mismatch audited.
-            return this.#audit(actor,client,row,result);
+            return this.#audit(actor,client,row,result,operation==="withdraw" ? "withdrawn" : status);
         });
     }
 

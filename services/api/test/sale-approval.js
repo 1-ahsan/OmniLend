@@ -68,19 +68,23 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
     });
     const terms={version:1,mode:"installment",months:6,downPayment:"30.00",items:[unit]};
     await call(200,manager,path+"/commercial","PUT",terms);
-    await t.test("063 through 071 replay with held draft and no stock mutation",async()=>{
-        await runner({...options,direction:"down",count:9});
+    await t.test("063 through 074 replay with held draft and no stock mutation",async()=>{
+        await runner({...options,direction:"down",count:12});
         await stock("RESERVED",0);
         await runner({...options,direction:"up"});
         await stock("RESERVED",0);
     });
-    const approve=()=>send(manager,path+"/approve","POST",{version:2});
+    const {id:recoveryAgentId}=await row(`INSERT INTO employees(tenant_id,branch_id,name,role,designation_id)
+        SELECT tenant_id,$2,'Recovery','agent',id FROM employee_designations
+        WHERE tenant_id=$1 AND system_code='RECOVERY_AGENT' RETURNING id`,[tenant,manager.branchId]);
+    await call(400,manager,path+"/approve","POST",{version:2});
+    const approve=()=>send(manager,path+"/approve","POST",{version:2,recoveryAgentId});
     await call(403,operator,path+"/approve","POST",{version:2});
     await call(404,foreign,path+"/approve","POST",{version:2});
     await call(404,peer,path+"/approve","POST",{version:2});
     await call(409,manager,path+"/approve","POST",{version:1});
     await call(200,owner,policy,"PUT",{minimumGuarantors:2,dueDay:31});
-    await call(409,manager,path+"/approve","POST",{version:2});
+    await call(409,manager,path+"/approve","POST",{version:2,recoveryAgentId});
     await call(200,owner,policy,"PUT",{minimumGuarantors:1,dueDay:31});
     await t.test("approval rechecks reduced capacity without charging the source twice",async()=>{
         async function publish(value) {
@@ -97,13 +101,13 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
     await t.test("changed pricing blocks approval without losing the existing hold",async()=>{
         const replace = data=>call(200,owner,commercial+"commercial-pricing/"+prices.id,"PUT",data);
         prices=await replace({...pricing,minimumInstallmentMarkupPercent:25});
-        await call(409,manager,path+"/approve","POST",{version:2});
+        await call(409,manager,path+"/approve","POST",{version:2,recoveryAgentId});
         await stock("RESERVED",0);
         prices=await replace(pricing);
     });
     await t.test("audit failure rolls back identity, sale and reservation handoff",async()=>{
         await pool.query("ALTER TABLE audit_logs ADD CONSTRAINT reject_sale CHECK(action<>'sale.approved') NOT VALID");
-        try { await call(500,manager,path+"/approve","POST",{version:2}); }
+        try { await call(500,manager,path+"/approve","POST",{version:2,recoveryAgentId}); }
         finally { await pool.query("ALTER TABLE audit_logs DROP CONSTRAINT reject_sale"); }
         await stock("RESERVED",0);
         assert.ok(await row("SELECT FROM sale_drafts WHERE id=$1",[draft.id]));
@@ -120,11 +124,12 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
     } finally { await pool.query("ALTER TABLE branch_inventory DROP CONSTRAINT no_bounce"); }
     const url="/sales/"+sale.id;
     await t.test("071 grants read only, rolls back and reapplies independently",async()=>{
-        await runner({...options,direction:"down",count:1});
+        const reads=await import("../../database/migrations/071_sale_read_permissions.js");
+        await reads.down({sql:sql=>pool.query(sql)});
         await call(403,operator,url);
         await call(403,owner,url);
         await call(200,manager,url);
-        await runner({...options,direction:"up"});
+        await reads.up({sql:sql=>pool.query(sql)});
         const revoked=await changeDuringWrite(pool,operator.id,()=>send(operator,url),"sale:view");
         assert.equal(revoked.status,403);
         for (const actor of [owner,operator]) {
@@ -183,8 +188,9 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
         await assert.rejects(pool.query("UPDATE sale_items SET unit_price=1 WHERE sale_id=$1",[sale.id]),{code:"23514"});
         for (const table of ["payments","sale_installments"])
             assert.equal(await row("SELECT FROM "+table+" WHERE sale_id=$1",[sale.id]),undefined);
-        await assert.rejects(runner({...options,direction:"down",count:8}),/Preserve sale reservation history/);
-        // 065 can roll back before delivery even when 064 refuses to discard approved history.
+        const reservations=await import("../../database/migrations/064_sale_reservations.js");
+        await assert.rejects(uow.execute(c=>reservations.down({sql:sql=>c.query(sql)})),/Preserve sale reservation history/);
+        await assert.rejects(runner({...options,direction:"down",count:3}),/Preserve recovery history/);
         await runner({...options,direction:"up"});
         await stock("RESERVED",0);
     });
@@ -237,7 +243,7 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
         const other=await call(201,operator,drafts,"POST",{buyer:{personId}});
         const p=drafts+"/"+other.id;
         await call(200,operator,p+"/commercial","PUT",{...terms,downPayment:"0.00"});
-        const approveExisting=(status,v)=>call(status,manager,p+"/approve","POST",{version:2,reviewedVersions:{[personId]:v}});
+        const approveExisting=(status,v)=>call(status,manager,p+"/approve","POST",{version:2,recoveryAgentId,reviewedVersions:{[personId]:v}});
         await approveExisting(409,2);
         const correction=await call(201,operator,"/person-corrections","POST",{personId,personVersion:1,changes:{name:"Updated"}});
         await approveExisting(409,1);
@@ -257,7 +263,7 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
             await call(409,manager,root+"/approve","POST",{version:2});
             const newBuyer=profile(mode==="cash" ? "9234567811113" : "9234567811114");
             await call(200,manager,root,"PUT",{version:2,buyer:newBuyer});
-            const result=await call(200,manager,root+"/approve","POST",{version:3});
+            const result=await call(200,manager,root+"/approve","POST",{version:3,...mode==="installment"?{recoveryAgentId}:{}});
             assert.equal(result.downPaymentDue,amount);
             assert.equal(result.outstanding,amount);
             assert.ok(result.awaitingDelivery && result.awaitingDownPayment);
@@ -289,5 +295,5 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
         assert.equal((await call(200,peer,detail)).settled,false);
         await call(200,peer,detail+"/cancel","POST",{reason:"Fixture cancellation"});
     });
-    await deliveryTests(t,{pool,row,manager,operator,owner,profile,call,send,tenant,uow,options,createSaleService});
+    await deliveryTests(t,{recoveryAgentId,pool,row,manager,operator,owner,profile,call,send,tenant,uow,options,createSaleService});
 }

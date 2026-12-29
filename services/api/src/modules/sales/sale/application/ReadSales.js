@@ -20,6 +20,34 @@ function project(actor,sale,progress,detail) {
 export class ReadSales {
     constructor(dependencies) { Object.assign(this,dependencies); }
 
+    async overdue(actor,repo,client,filters,agent) {
+        const today=businessDate(this.clock()), data=[];
+        let after,skip=filters.offset;
+        do {
+            const {sales}=await repo.readHeaders(filters,undefined,after);
+            const assigned=sales.filter(s=>s.status==="approved" && s.recoveryAgentId
+                && (!agent || s.recoveryAgentId===agent));
+            if (assigned.length) {
+                const schedules=await repo.schedules(assigned.map(s=>s.id));
+                const states=await this.collections.readMany(actor,assigned,client);
+                for (const sale of assigned) {
+                    const progress=lifecycle(sale,schedules.get(sale.id),states.get(sale.id),today);
+                    for (const line of progress.installments) {
+                        if (!line.overdue) continue;
+                        if (skip>0) { skip--; continue; }
+                        data.push({saleId:sale.id,recoveryAgentId:sale.recoveryAgentId,
+                            recoveryAssignmentRevision:sale.recoveryAssignmentRevision,
+                            installmentId:line.id,installmentNo:line.installmentNo,dueDate:line.dueDate,
+                            amount:line.amount,paid:line.paid,outstanding:line.outstanding});
+                        if (data.length>filters.limit) return data;
+                    }
+                }
+            }
+            after=sales.length===100 ? sales.at(-1) : null;
+        } while (after);
+        return data;
+    }
+
     async execute(actor,id,query={}) {
         const owner = actor?.role==="OWNER" && actor.accountType==="tenant_owner" && actor.branchId===null;
         check(actor?.tenantId && (owner || (["MANAGER","DATA_OPERATOR"].includes(actor.role)

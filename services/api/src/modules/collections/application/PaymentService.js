@@ -74,6 +74,14 @@ export class PaymentService {
         });
     }
 
+    async recoveryBonus(operation,actor,client,row,assignment) {
+        requirePayment(this.compensation,503,"Compensation unavailable");
+        await this.compensation[operation]({tenantId:actor.tenantId,branchId:actor.branchId,
+            saleId:row.sale_id,paymentId:row.id,amount:row.amount,receivedBy:row.received_by,
+            actorId:actor.id,actorEmployeeId:actor.employeeId,confirmedAt:row.confirmed_at,
+            reversedAt:row.closed_at,...assignment},client);
+    }
+
     confirm(actor, paymentId) {
         return this.write(actor, "confirm", async context => {
             const { repo, client, sales } = context;
@@ -89,6 +97,8 @@ export class PaymentService {
             requirePayment(row);
             const changes = await sales.syncCollectionState({ ...scope, ...settlement,
                 cause:"payment.confirmed", paymentId:row.id }, client);
+            if (changes?.assignment?.employeeId)
+                await this.recoveryBonus("recordRecoveryBonus",actor,client,row,changes.assignment);
             return { row, before, details:{ splits, settlement, changes, custody:await repo.custody() } };
         });
     }
@@ -128,6 +138,8 @@ export class PaymentService {
             const settlement = restoredSettlement(sale, remaining);
             const changes = await sales.syncCollectionState({ ...scope, ...settlement,
                 cause:"payment.reversed", paymentId:id }, client);
+            // Only the original payment ledger entry determines reversal attribution.
+            await this.recoveryBonus("reverseRecoveryBonus",actor,client,row);
             return { row, before, details:{ settlement, changes,
                 custody:await repo.custody(actor.branchId,before.received_by) } };
         });

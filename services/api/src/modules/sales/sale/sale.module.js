@@ -21,14 +21,14 @@ import { ReadSales } from "./application/ReadSales.js";
 import { SaleService } from "./application/SaleService.js";
 import { createSaleRoutes } from "./presentation/sale-routes.js";
 
-export function createSaleService(collections,clock=()=>new Date()) {
+export function createSaleService(collections,clock=()=>new Date(),compensation) {
     const shared = {
         transactions:new PostgresUnitOfWork(pool),authorization:authorizationService,
         repository:(actor,client)=>new PostgresSaleRepository(actor,client),
         collections,clock
     };
     return new SaleService({
-        ...shared,read:new ReadSales(shared),audit:auditLogService,notifications:notificationService,
+        ...shared,compensation,read:new ReadSales(shared),audit:auditLogService,notifications:notificationService,
         approve:new ApproveSale({
             drafts:(actor,client)=>new PostgresSaleDraftRepository(actor,client),keys:()=>new DraftKeys(),
             approvalPolicy:new PostgresSaleApprovalPolicyRepository(),capacity:assertApprovalAllowed,

@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { check,fields } from "../../../identity/person/domain/Person.js";
+import { check,fields,uuid } from "../../../identity/person/domain/Person.js";
 import { assertTerms } from "../domain/Sale.js";
 
 export class ApproveSale {
     constructor(dependencies) { Object.assign(this,dependencies); }
 
     async execute({actor,repo,client},id,body) {
-        fields(body,["version","reviewedVersions"]);
+        fields(body,["version","reviewedVersions","recoveryAgentId","referringEmployeeId"]);
         const {version,reviewedVersions={}}=body;
         check(Number.isInteger(version) && version>0 && reviewedVersions && typeof reviewedVersions==="object"
             && !Array.isArray(reviewedVersions),400,"Invalid approval review");
@@ -31,6 +31,11 @@ export class ApproveSale {
             months:terms.months ?? undefined,downPayment:terms.requestedDownPayment ?? undefined};
         const quote = await this.quotation.prepareDraftEdit(actor,input,client,id);
         assertTerms(terms,quote);
+        const agent=terms.mode==="installment" ? uuid(body.recoveryAgentId) : null;
+        check(agent || body.recoveryAgentId===undefined,400,"Cash sale cannot have a recovery agent");
+        const referrer=body.referringEmployeeId===undefined ? null : uuid(body.referringEmployeeId);
+        if (agent) await repo.validateAgent(agent);
+        if (referrer) await repo.validateReferrer(referrer);
         const snapshot = {approval,...policies,participation:await this.limits.getEffectiveLimits(actor.tenantId,client),
             minimumDownPayment:quote.minimumDownPayment ?? null,timezone:"Asia/Karachi"};
         const [buyer,...guarantees] = await this.resolve(actor,client,draft,participants,reviewedVersions);
@@ -38,7 +43,8 @@ export class ApproveSale {
         const {customerId} = await this.customers.forSaleApproval(actor,buyer,saleId,client);
         // Migration 045 requires guarantee membership before the approved header exists.
         await this.guarantors.forSaleApproval(actor,guarantees,saleId,customerId,client);
-        await repo.insert(saleId,draft,customerId,quote,snapshot);
+        await repo.insert(saleId,draft,customerId,quote,snapshot,referrer);
+        if (agent) await repo.assign(saleId,agent,1);
         return repo.lock(saleId);
     }
 

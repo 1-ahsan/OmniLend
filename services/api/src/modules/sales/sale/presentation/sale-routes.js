@@ -20,5 +20,12 @@ export function createSaleRoutes(service) {
     router.get("/sales/:id",authenticate,authorize("sale:view"),controller.handle("view"));
     router.post("/sales/:id/deliver",authenticate,authorize("sale:deliver"),controller.handle("deliver"));
     router.post("/sales/:id/cancel",authenticate,authorize("sale:cancel"),controller.handle("cancel"));
+    router.post("/sales/:id/reassign",authenticate,authorize("sale:reassign"),controller.handle("reassign"));
+    for (const path of ["/recovery-agents","/recovery-agents/overdue-installments"]) {
+        router.get(path,authenticate,authorize("sale:view"),async (req,res)=>{
+            res.set("Cache-Control","no-store");
+            res.json(await service.recovery(req.user,path.endsWith("installments"),req.query));
+        });
+    }
     return router;
 }

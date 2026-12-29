@@ -29,7 +29,7 @@ export async function fixture(t) {
     process.env.JWT_SECRET = randomUUID();
     const migrate = (direction="up",count,ignorePattern="016_.*") => runner({
         databaseUrl:process.env.DATABASE_URL,dir:resolve("../database/migrations"),
-        migrationsTable:"test_migrations",ignorePattern:"071_.*|"+ignorePattern,direction,count,log:()=>{}
+        migrationsTable:"test_migrations",ignorePattern:"07[1-4]_.*|"+ignorePattern,direction,count,log:()=>{}
     });
     await migrate("up",undefined,"(016|02[5-9]|0[3-9][0-9])_.*");
     ({pool} = await import("../src/config/database.js"));

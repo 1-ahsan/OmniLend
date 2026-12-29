@@ -1,7 +1,17 @@
 import { ISaleRepository } from "../domain/ISaleRepository.js";
 import { check } from "../../../identity/person/domain/Person.js";
 
-const header = `id,branch_id AS "branchId",customer_id AS "customerId",
+const eligible = `FROM employees e JOIN employee_designations d
+    ON (d.tenant_id,d.id)=(e.tenant_id,e.designation_id)
+    WHERE e.tenant_id=$1 AND e.branch_id=$2 AND e.employment_status='active'
+    AND e.role='agent' AND d.is_system AND d.is_active AND d.system_code='RECOVERY_AGENT'`;
+
+const header = `id,referring_employee_id AS "referringEmployeeId",
+            (SELECT recovery_agent_id FROM sale_recovery_assignments a
+             WHERE (a.tenant_id,a.sale_id)=(sales.tenant_id,sales.id)
+             ORDER BY revision DESC LIMIT 1) AS "recoveryAgentId",
+            coalesce((SELECT max(revision) FROM sale_recovery_assignments a
+             WHERE (a.tenant_id,a.sale_id)=(sales.tenant_id,sales.id)),0) AS "recoveryAssignmentRevision",branch_id AS "branchId",customer_id AS "customerId",
             tenant_id AS "tenantId",source_draft_id AS "sourceDraftId",status,sale_mode AS mode,
             delivered_at AS "deliveredAt",delivered_by AS "deliveredBy",
             sale_date AS "approvedAt",total_amount::text AS "totalAmount",repayment_months AS months,
@@ -79,14 +89,36 @@ export class PostgresSaleRepository extends ISaleRepository {
         check(result.rowCount===count,409,"Draft reservation unavailable");
     }
 
-    async insert(id,draft,customerId,quote,snapshot) {
+    async agents(limit,offset) {
+        return (await this.client.query(`SELECT e.id,e.name ${eligible}
+            ORDER BY e.name,e.id LIMIT $3 OFFSET $4`,[...this.scope,limit,offset])).rows;
+    }
+
+    async validateAgent(id) {
+        const result=await this.client.query(`SELECT e.id ${eligible} AND e.id=$3 FOR SHARE`,[...this.scope,id]);
+        check(result.rowCount,404,"Recovery agent unavailable");
+    }
+
+    async validateReferrer(id) {
+        const result=await this.client.query(`SELECT id FROM employees WHERE tenant_id=$1
+            AND id=$2 AND employment_status='active' FOR SHARE`,[this.actor.tenantId,id]);
+        check(result.rowCount,404,"Referrer unavailable");
+    }
+
+    async assign(saleId,agentId,revision,reason=null) {
+        await this.client.query(`INSERT INTO sale_recovery_assignments
+            (tenant_id,sale_id,recovery_agent_id,revision,assigned_by,reason)
+            VALUES ($1,$2,$3,$4,$5,$6)`,[this.actor.tenantId,saleId,agentId,revision,this.actor.id,reason]);
+    }
+
+    async insert(id,draft,customerId,quote,snapshot,referrer) {
         const result = await this.client.query(`INSERT INTO sales(tenant_id,branch_id,id,source_draft_id,
             source_version,customer_id,operator_id,manager_id,total_amount,status,sale_mode,
-            repayment_months,down_payment_due,policy_snapshot)
-            SELECT $1,$2,$3,$4,$5,$6,u.employee_id,$7,$8,'approved',$9,$10,$11,$12
+            repayment_months,down_payment_due,policy_snapshot,referring_employee_id)
+            SELECT $1,$2,$3,$4,$5,$6,u.employee_id,$7,$8,'approved',$9,$10,$11,$12,$14
             FROM users u WHERE u.tenant_id=$1 AND u.id=$13 AND u.employee_id IS NOT NULL`,
             [...this.scope,id,draft.id,draft.version,customerId,this.actor.employeeId,quote.sellingPrice,
-                quote.mode,quote.months,quote.downPayment ?? quote.sellingPrice,snapshot,draft.createdBy]);
+                quote.mode,quote.months,quote.downPayment ?? quote.sellingPrice,snapshot,draft.createdBy,referrer]);
         check(result.rowCount===1,409,"Draft creator unavailable");
         const lines = await this.client.query(`INSERT INTO sale_items(tenant_id,sale_id,product_id,inventory_unit_id,unit_price)
             SELECT tenant_id,$2,product_id,inventory_unit_id,selling_price FROM sale_draft_items
