@@ -25,7 +25,10 @@ export class WriteSaleDraft {
         }
         const current = creating ? null : await repo.find(id,true);
         if (!creating) {
-            if (!current && action==="discard") return;
+            if (!current && action==="discard") {
+                check(!await repo.consumed(id),409,"Draft already approved");
+                return;
+            }
             check(current,404,"Draft unavailable");
             check(current.version===body.version,409,"Draft version changed");
         }

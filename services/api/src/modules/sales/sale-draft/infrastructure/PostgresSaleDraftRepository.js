@@ -37,11 +37,30 @@ export class PostgresSaleDraftRepository extends ISaleDraftRepository {
         const { rows } = await this.client.query(`SELECT cnic_lookup,
             count(*) FILTER (WHERE position=0) AS customer,
             count(*) FILTER (WHERE position>0) AS guarantor
-            FROM sale_draft_participants WHERE tenant_id=$1 AND cnic_lookup=ANY($2::bytea[])
-              AND draft_id IS DISTINCT FROM $3::uuid GROUP BY cnic_lookup`, [this.tenant, lookups, sourceDraftId]);
+            FROM (
+                SELECT cnic_lookup,position FROM sale_draft_participants
+                WHERE tenant_id=$1 AND draft_id IS DISTINCT FROM $3::uuid
+                UNION ALL
+                SELECT p.cnic_lookup,0 FROM sales s JOIN customers c
+                  ON (c.tenant_id,c.id)=(s.tenant_id,s.customer_id)
+                JOIN persons p ON (p.tenant_id,p.id)=(c.tenant_id,c.person_id)
+                WHERE s.tenant_id=$1 AND s.status='approved' AND s.total_amount>0
+                UNION ALL
+                SELECT p.cnic_lookup,1 FROM sales s JOIN sale_guarantors g
+                  ON (g.tenant_id,g.sale_id)=(s.tenant_id,s.id)
+                JOIN persons p ON (p.tenant_id,p.id)=(g.tenant_id,g.person_id)
+                WHERE s.tenant_id=$1 AND s.status='approved' AND s.total_amount>0
+            ) roles WHERE cnic_lookup=ANY($2::bytea[]) GROUP BY cnic_lookup`, [this.tenant, lookups, sourceDraftId]);
         return new Map(rows.map(row => [row.cnic_lookup.toString("hex"), {
             customer: Number(row.customer), guarantor: Number(row.guarantor)
         }]));
+    }
+
+    async consumed(id) {
+        // Historical draft-only installations have no source_draft_id yet.
+        const result = await this.client.query(`SELECT FROM sales s WHERE tenant_id=$1 AND branch_id=$2
+            AND to_jsonb(s)->>'source_draft_id'=$3::uuid::text LIMIT 1`,[this.tenant,this.branch,id]);
+        return result.rowCount===1;
     }
 
     async participants(id) {

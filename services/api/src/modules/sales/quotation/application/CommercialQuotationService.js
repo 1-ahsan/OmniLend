@@ -26,11 +26,11 @@ export class CommercialQuotationService {
         check(await this.#inventory.lockCostScope(actor,client,"draftEdit"),403,"Quotation access denied");
     }
 
-    prepareDraftEdit(actor, input, client) {
-        return this.#prepare(actor,input,client,true);
+    prepareDraftEdit(actor, input, client, draftId) {
+        return this.#prepare(actor,input,client,true,draftId);
     }
 
-    async #prepare(actor,input,client,editing) {
+    async #prepare(actor,input,client,editing,draftId) {
         check(typeof client?.query === "function" && client.getTransactionStatus?.() === "T",
             400, "Active transaction required");
         check(["MANAGER","DATA_OPERATOR"].includes(actor?.role) && actor.id && actor.employeeId &&
@@ -49,7 +49,7 @@ export class CommercialQuotationService {
                 months<=policies.duration.maximumMonths,400,"Duration outside policy");
         }
         if (!selection.length) return null;
-        const rows = await this.#inventory.unitCosts(actor, selection.map(item => item.inventoryUnitId), client);
+        const rows = await this.#inventory.unitCosts(actor, selection.map(item => item.inventoryUnitId), client, draftId);
         let units;
         try {
             units = resolvedCosts(selection, rows);

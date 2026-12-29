@@ -1,6 +1,6 @@
 # Sale draft API (BE-S1A/B)
 
-Use Bearer authentication and JSON. Draft responses use Cache-Control no-store. Keep profiles out of URLs, browser storage and logs. Tenant, actor and operating branch come from authentication. There is no assignment, automatic expiry, submission or approval endpoint.
+Use Bearer authentication and JSON. Draft responses use Cache-Control no-store. Keep profiles out of URLs, browser storage and logs. Tenant, actor and operating branch come from authentication. Branch Managers can approve directly. See [sale approval and cancellation](../../../../BE-SALES-2C.md).
 
 | Method and path | Permission | Request | Success |
 | --- | --- | --- | --- |
@@ -40,15 +40,13 @@ Errors use a message field. Handle 400 for invalid input, 401/403 for authentica
 
 Apply 046 then 047 together after 045. Migration 057 removes the deferred buyer requirement. Deploy it before enabling incomplete saves. Upgrade all readers before accepting buyerless writes because legacy readers misidentify the first guarantor as buyer. Rollback of 057 fails while buyerless drafts exist. Assign buyers or explicitly discard those drafts before reverting. Rolling back 046–047 deletes draft data. Use the existing PERSON_LOOKUP_KEY_V1 and PERSON_ENCRYPTION_KEY_V<n> (distinct canonical base64 encodings of 32 random bytes), with PERSON_ENCRYPTION_VERSION selecting a positive integer n. Retain previous encryption keys. The lookup key must stay stable. Draft encryption uses a derived AES-256-GCM key and binds tenant, draft, version, participant position and lookup digest. Encrypted audit snapshots use the same context. Audit rows and request fingerprints cascade only from draft deletion. Tenant numbering survives discard.
 
-Future approval must lock the tenant, branch and current draft, check the expected version and branch Manager, re-resolve CNICs and establish relationships only through the approval services. Replace draft participation with approved participation atomically. Count saved and submitted applications and active contracts once per role across the tenant. Exclude completed contracts. The three limits default to unlimited. Only saved drafts currently contribute to enforcement.
-
-For future corrections, store proposed changes separately with the canonical Person version, requester and handling branch. Allow only the handling branch Manager to decide. Recheck version on approval and audit the decision separately from disposable draft history. Continue using the approved profile while pending.
+Approval locks the tenant, branch and draft, validates the reviewed version and converts the draft to a sale in one transaction. Participation counts saved drafts and outstanding approved sales across the tenant. Approval excludes its own source draft. Cancelled and settled sales release capacity. A consumed draft cannot be edited, discarded or approved again.
 
 ## Permanent corrections (BE-C4)
 
-See [Person corrections](../../identity/person/CORRECTIONS.md) for the correction API and review flow. Continue using the approved profile while a correction is pending. Draft edits and discard do not resolve the correction. A pending correction for the buyer or any guarantor blocks future sale approval across the tenant. Provisional CNIC edits remain subject to the existing draft identity checks.
+See [Person corrections](../../identity/person/CORRECTIONS.md) for the correction API and review flow. Continue using the approved profile while a correction is pending. Draft edits and discard do not resolve the correction. A pending correction for the buyer or any guarantor blocks sale approval across the tenant. Provisional CNIC edits remain subject to the existing draft identity checks.
 
-Use the dedicated correction-preparation endpoint only for authorized correction work. Keep normal draft permanent profiles masked. Refresh correction status and current Person versions after resolution or branch closure. The future approval transaction must check all reviewed versions again. A draft is independent of its participants' correction requests.
+Use the dedicated correction-preparation endpoint only for authorized correction work. Keep normal draft permanent profiles masked. Refresh correction status and current Person versions after resolution or branch closure. The approval transaction must check all reviewed versions again. A draft is independent of its participants' correction requests.
 
 ## Participation conflicts
 

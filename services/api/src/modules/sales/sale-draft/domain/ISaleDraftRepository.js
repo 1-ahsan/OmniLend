@@ -3,6 +3,7 @@ export class ISaleDraftRepository {
     async list() { throw new Error("Not implemented"); }
     async find() { throw new Error("Not implemented"); }
     async counts(lookups, sourceDraftId) { throw new Error("Not implemented"); }
+    async consumed(id) { throw new Error("Not implemented"); }
     async participants() { throw new Error("Not implemented"); }
     async replay() { throw new Error("Not implemented"); }
     async commercial(id) { throw new Error("Not implemented"); }
