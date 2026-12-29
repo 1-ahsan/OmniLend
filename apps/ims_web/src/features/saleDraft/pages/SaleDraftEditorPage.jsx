@@ -1,3 +1,4 @@
+import ParticipantCorrection from '../components/ParticipantCorrection.jsx';
 import { pendingCreate, reconcileCreate, recoveryTime } from '../utils/createRecovery.js';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useBeforeUnload, useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -139,7 +140,8 @@ function Editor({ draft, back, reload }) {
                 {people.map((person, index) => <section key={index} className="space-y-2 rounded-md border border-gray-200 bg-white p-4">
                     <h2 className="font-semibold">{label(index)}</h2>
                     {person ? <>
-                        <p>{person.name} · ***{person.phone.slice(-4)} · {person.kind === 'existing' ? 'Existing Person' : 'Provisional'}</p>
+                        <ParticipantCorrection person={person} />
+                        <p>{person.kind === 'existing' ? 'Existing Person' : 'Provisional'} · ***{person.phone.slice(-4)}</p>
                         <div className="flex gap-4 text-blue-700">
                             {person.kind === 'provisional' && <button onClick={() => edit({ index, initial: person })}>Edit profile</button>}
                             <button onClick={() => edit({ index })}>Replace</button>
