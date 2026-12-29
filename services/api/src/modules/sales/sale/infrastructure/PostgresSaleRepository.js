@@ -16,14 +16,59 @@ export class PostgresSaleRepository extends ISaleRepository {
         this.actor = actor;
     }
 
-    async lockScope(active) {
+    async lockScope(active,branchId=this.actor.branchId) {
         const tenant = (await this.client.query("SELECT status,deleted_at FROM tenants WHERE id=$1 FOR UPDATE",
             [this.actor.tenantId])).rows[0];
         const branches = await this.client.query(`SELECT status,deleted_at FROM branches
-            WHERE tenant_id=$1 AND id=$2 FOR SHARE`,this.scope);
+            WHERE tenant_id=$1 AND ($2::uuid IS NULL OR id=$2) ORDER BY id FOR SHARE`,[this.actor.tenantId,branchId]);
         check(tenant && !tenant.deleted_at && ["active","trial"].includes(tenant.status),403,"Tenant unavailable");
+        if (this.actor.role==="OWNER") {
+            check(!branchId || branches.rowCount===1,404,"Branch unavailable");
+            return;
+        }
         const branch = branches.rows[0];
         check(branch && !branch.deleted_at && (!active || branch.status==="active"),403,"Sale scope unavailable");
+    }
+
+    async readHeaders(filters,id,after) {
+        const {branch,limit,offset,lifecycle,overdue} = filters;
+        const params = [this.actor.tenantId,branch,id ?? null];
+        let where = "tenant_id=$1 AND ($2::uuid IS NULL OR branch_id=$2) AND ($3::uuid IS NULL OR id=$3) AND source_draft_id IS NOT NULL";
+        if (lifecycle==="cancelled") where+=" AND status='cancelled'";
+        else if (lifecycle || overdue===true) where+=" AND status<>'cancelled'";
+        if (lifecycle==="awaiting_delivery") where+=" AND delivered_at IS NULL";
+        if (lifecycle==="awaiting_payment") where+=" AND down_payment_due>0";
+        if (lifecycle==="overdue" || overdue===true || lifecycle==="active_repayment") where+=" AND delivered_at IS NOT NULL";
+        const derived = lifecycle!==undefined || overdue!==undefined;
+        let total;
+        if (!derived && !id) {
+            total=Number((await this.client.query("SELECT count(*) FROM sales WHERE "+where,params)).rows[0].count);
+        }
+        const result = await this.client.query(`SELECT ${header},sale_date::text AS cursor
+            FROM sales WHERE ${where} AND ($4::timestamptz IS NULL OR (sale_date,id)<($4,$5::uuid))
+            ORDER BY sale_date DESC,id DESC LIMIT $6 OFFSET $7`,
+            [...params,after?.cursor,after?.id,derived ? 100 : limit,derived ? 0 : offset]);
+        return {sales:result.rows,total};
+    }
+
+    async schedules(ids) {
+        const groups = new Map(ids.map(id=>[id,[]]));
+        const {rows} = await this.client.query(`SELECT i.id,i.sale_id AS "saleId",
+            i.installment_no AS "installmentNo",i.due_date::text AS "dueDate",i.amount::text
+            FROM sale_installments i JOIN sales s ON (s.tenant_id,s.id)=(i.tenant_id,i.sale_id)
+            WHERE s.tenant_id=$1 AND ($2::uuid IS NULL OR s.branch_id=$2) AND i.sale_id=ANY($3::uuid[])
+            ORDER BY i.sale_id,i.installment_no`,[...this.scope,ids]);
+        for (const {saleId,...line} of rows) groups.get(saleId).push(line);
+        return groups;
+    }
+
+    async readItems(sale) {
+        return (await this.client.query(`SELECT i.product_id AS "productId",i.inventory_unit_id AS "inventoryUnitId",
+            i.unit_price::text AS "sellingPrice",i.reservation_released AS released,
+            CASE WHEN i.reservation_released THEN NULL WHEN u.branch_id=$2 THEN u.status END AS status
+            FROM sale_items i JOIN inventory_units u ON (u.tenant_id,u.id)=(i.tenant_id,i.inventory_unit_id)
+            WHERE i.tenant_id=$1 AND i.sale_id=$3 ORDER BY u.id`,
+            [this.actor.tenantId,sale.branchId,sale.id])).rows;
     }
 
     async lockUnits(draftId, count) {
@@ -115,10 +160,16 @@ export class PostgresSaleRepository extends ISaleRepository {
 // No interpretation of payment amounts, lifecycle columns or allocation tables here.
 export class EmptyReceiptReader {
     async read(actor,sale,client) {
-        const result = await client.query("SELECT FROM payments WHERE tenant_id=$1 AND sale_id=$2 LIMIT 1",
-            [actor.tenantId,sale.id]);
-        check(!result.rowCount && sale.status!=="completed" && !(sale.deliveredAt && sale.downPaymentDue!=="0.00"),
-            503,"Collections reconciliation unavailable");
-        return {hasPendingReceipts:false,effectiveDownPayment:"0.00",effectiveTotal:"0.00"};
+        return (await this.readMany(actor,[sale],client)).get(sale.id);
+    }
+
+    async readMany(actor,sales,client) {
+        const result = await client.query(`SELECT FROM payments WHERE tenant_id=$1
+            AND sale_id=ANY($2::uuid[]) LIMIT 1`,[actor.tenantId,sales.map(s=>s.id)]);
+        const requiresEvidence = result.rowCount || sales.some(sale=>sale.status==="completed"
+            || (sale.deliveredAt && sale.downPaymentDue!=="0.00"));
+        check(!requiresEvidence,503,"Collections reconciliation unavailable");
+        return new Map(sales.map(s=>[s.id,{hasPendingReceipts:false,effectiveDownPayment:"0.00",
+            effectiveTotal:"0.00",allocations:[]}]));
     }
 }

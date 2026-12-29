@@ -1,3 +1,4 @@
+import { lifecycleTests } from "./sale-lifecycle.js";
 import { runner } from "node-pg-migrate";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -41,9 +42,11 @@ export async function deliveryTests(t,{pool,row,manager,operator,owner,profile,c
         assert.deepEqual(await dates("2024-12-31T18:59:59Z"),["2025-01-31","2025-02-28","2025-03-31"]);
     });
     const key=randomUUID();
+    let deliveredSale;
     await t.test("zero upfront delivery is operator-only, atomic, idempotent and immutable",async()=>{
         await policy(31);
         const sale=await approve("0.00",2);
+        deliveredSale=sale;
         await policy(1);
         // A delivery cannot commit with an incomplete schedule even if application insertion is skipped.
         await assert.rejects(uow.execute(async client=>{
@@ -83,7 +86,7 @@ export async function deliveryTests(t,{pool,row,manager,operator,owner,profile,c
             await assert.rejects(pool.query(sql,[sale.id]),{code:"23514"});
         await pool.query("UPDATE sale_installments SET status='partial' WHERE sale_id=$1 AND installment_no=1",[sale.id]);
         assert.deepEqual(await schedule(sale.id),rows);
-        await assert.rejects(runner({...options,direction:"down",count:1}),/Preserve sale delivery history/);
+        await assert.rejects(runner({...options,direction:"down",count:2}),/Preserve sale delivery history/);
         await runner({...options,direction:"up"});
     });
     await t.test("operator and cancellation race produces only one inventory outcome",async()=>{
@@ -97,6 +100,28 @@ export async function deliveryTests(t,{pool,row,manager,operator,owner,profile,c
         assert.equal((await schedule(sale.id)).length,delivery.status===200?7:0);
     });
 
+    await t.test("paginated sale summaries, stable ordering and filter totals",async()=>{
+        const first=await send(operator,"/sales?limit=2");
+        assert.equal(first.status,200);
+        const all=await call(200,owner,"/sales?branchId="+manager.branchId);
+        assert.deepEqual(first.data,all.slice(0,2));
+        assert.deepEqual(await call(200,manager,"/sales?page=2&limit=2"),all.slice(2,4));
+        assert.deepEqual(first.pagination,{limit:2,page:1,total:all.length,totalPages:Math.ceil(all.length/2)});
+        const none=await send(operator,"/sales?page=999&limit=2");
+        assert.deepEqual(none.data,[]);
+        assert.equal(none.pagination.total,all.length);
+        const cancelled=await send(owner,"/sales?lifecycle=cancelled&limit=1&branchId="+manager.branchId);
+        assert.equal(cancelled.pagination.total,all.filter(s=>s.status==="cancelled").length);
+        assert.equal(cancelled.data[0].outstanding,"0.00");
+        const active=await call(200,operator,"/sales?lifecycle=active_repayment&overdue=false");
+        assert.ok(active.length>0);
+        const detail=await call(200,operator,"/sales/"+active[0].id);
+        assert.equal(detail.installments.length,7);
+        assert.ok(detail.installments.every(r=>r.status==="pending" && r.paid==="0.00"));
+        assert.deepEqual(await call(200,manager,"/sales?overdue=true"),[]);
+    });
+
+    await lifecycleTests(t,{manager,sale:deliveredSale,row,pool,uow,createSaleService});
     // The adapter reads only synthetic allocations in this private database.
     await pool.query(`CREATE TABLE test_sale_allocations(sale_id uuid PRIMARY KEY, state text,
         upfront numeric(14,2), total numeric(14,2))`);

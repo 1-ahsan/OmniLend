@@ -1,6 +1,9 @@
 // Every operation uses the authenticated branch and the caller's transaction.
 export class ISaleRepository {
-    async lockScope(active) { throw new Error("Not implemented"); }
+    async readHeaders(filters,id,after) { throw new Error("Not implemented"); }
+    async schedules(ids) { throw new Error("Not implemented"); }
+    async readItems(sale) { throw new Error("Not implemented"); }
+    async lockScope(active,branch) { throw new Error("Not implemented"); }
     async lockUnits(draftId,count) { throw new Error("Not implemented"); }
     async insert(id,draft,customerId,quote,snapshot) { throw new Error("Not implemented"); }
     async lock(id) { throw new Error("Not implemented"); }

@@ -1,3 +1,4 @@
+import { changeDuringWrite } from "./platform-authorization.js";
 import { deliveryTests } from "./sale-delivery.js";
 import { runner } from "node-pg-migrate";
 import assert from "node:assert/strict";
@@ -45,8 +46,8 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
     const path=drafts+"/"+draft.id;
     const terms={version:1,mode:"installment",months:6,downPayment:"30.00",items:[unit]};
     await call(200,manager,path+"/commercial","PUT",terms);
-    await t.test("063 through 065 replay with held draft and no stock mutation",async()=>{
-        await runner({...options,direction:"down",count:3});
+    await t.test("063 through 065 and 071 replay with held draft and no stock mutation",async()=>{
+        await runner({...options,direction:"down",count:4});
         await stock("RESERVED",0);
         await runner({...options,direction:"up"});
         await stock("RESERVED",0);
@@ -96,6 +97,39 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
         sale=results.find(r=>r.status===200).data;
     } finally { await pool.query("ALTER TABLE branch_inventory DROP CONSTRAINT no_bounce"); }
     const url="/sales/"+sale.id;
+    await t.test("071 grants read only, rolls back and reapplies independently",async()=>{
+        await runner({...options,direction:"down",count:1});
+        await call(403,operator,url);
+        await call(403,owner,url);
+        await call(200,manager,url);
+        await runner({...options,direction:"up"});
+        const revoked=await changeDuringWrite(pool,operator.id,()=>send(operator,url),"sale:view");
+        assert.equal(revoked.status,403);
+        for (const actor of [owner,operator]) {
+            const detail=await call(200,actor,url);
+            assert.equal(detail.outstanding,"120.00");
+            assert.equal(detail.awaitingDownPayment,true);
+            assert.equal(detail.awaitingDelivery,true);
+            for (const field of ["customerId","sourceDraftId","cancellationReason","deliveredBy"])
+                assert.ok(!(field in detail));
+            assert.equal(detail.policySnapshot.pricing,undefined);
+            await call(403,actor,url+"/cancel","POST",{reason:"Denied"});
+            await call(403,actor,path+"/approve","POST",{version:2});
+        }
+        for (const actor of [peer,foreign]) {
+            await call(404,actor,url);
+            assert.deepEqual(await call(200,actor,"/sales"),[]);
+        }
+        await call(403,operator,"/sales?branchId="+peer.branchId);
+        await call(404,owner,"/sales?branchId="+foreign.branchId);
+        assert.deepEqual(await call(200,owner,"/sales?branchId="+peer.branchId),[]);
+        assert.equal((await call(200,owner,"/sales?branchId="+manager.branchId))[0].id,sale.id);
+        for (const filter of ["awaiting_payment","awaiting_delivery"]) {
+            assert.equal((await call(200,manager,"/sales?lifecycle="+filter))[0].id,sale.id);
+        }
+        for (const query of ["limit=101","limit=1.5","page=0","overdue=yes","lifecycle=bad","tenantId="+tenant])
+            await call(400,manager,"/sales?"+query);
+    });
     await t.test("self approval consumes draft once and preserves immutable prices, terms and capacity",async()=>{
         await stock("RESERVED",0);
         assert.equal(sale.awaitingDownPayment,true);
@@ -115,7 +149,7 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
         await assert.rejects(pool.query("UPDATE sale_items SET unit_price=1 WHERE sale_id=$1",[sale.id]),{code:"23514"});
         for (const table of ["payments","sale_installments"])
             assert.equal(await row("SELECT FROM "+table+" WHERE sale_id=$1",[sale.id]),undefined);
-        await assert.rejects(runner({...options,direction:"down",count:2}),/Preserve sale reservation history/);
+        await assert.rejects(runner({...options,direction:"down",count:3}),/Preserve sale reservation history/);
         // 065 can roll back before delivery even when 064 refuses to discard approved history.
         await runner({...options,direction:"up"});
         await stock("RESERVED",0);
@@ -193,6 +227,30 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
             await call(200,manager,"/sales/"+result.id+"/cancel","POST",{reason:"Change of plans"});
             await stock("AVAILABLE",1);
         }
+    });
+    await t.test("owner sees both branches, staff cannot cross branches, financial and delivery flags are separate",async()=>{
+        const receipt=await call(201,peer,"/purchases","POST",{
+            vendor:{name:"Other branch supplier",phone:"03001234999",contactPerson:"Other",address:"City"},
+            items:[{productId:product.id,quantity:1,unitCost:"100.00",units:[{serialNumber:"sale-lifecycle-peer"}]}]});
+        const otherUnit=await row('SELECT id AS "inventoryUnitId",product_id AS "productId" FROM inventory_units WHERE purchase_id=$1',[receipt.id]);
+        const saved=await call(201,peer,drafts,"POST",{buyer:profile("9234567811199")});
+        const root=drafts+"/"+saved.id;
+        await call(200,peer,root+"/commercial","PUT",{mode:"cash",items:[otherUnit],version:1});
+        const approved=await call(200,peer,root+"/approve","POST",{version:2});
+        const detail="/sales/"+approved.id;
+        for (const actor of [manager,operator,foreign]) await call(404,actor,detail);
+        assert.equal((await call(200,owner,detail)).id,approved.id);
+        const results=await call(200,owner,"/sales");
+        assert.ok(results.some(s=>s.id===sale.id) && results.some(s=>s.id===approved.id));
+        assert.deepEqual((await call(200,owner,"/sales?branchId="+peer.branchId)).map(s=>s.id),[approved.id]);
+        const preview=createSaleService({read:async()=>({hasPendingReceipts:false,allocations:[],
+            effectiveTotal:approved.totalAmount,effectiveDownPayment:approved.totalAmount})});
+        const paid=await preview.execute(peer,"view",approved.id);
+        assert.equal(paid.settled,true);
+        assert.equal(paid.awaitingDelivery,true);
+        assert.equal(paid.deliveredAt,null);
+        assert.equal((await call(200,peer,detail)).settled,false);
+        await call(200,peer,detail+"/cancel","POST",{reason:"Fixture cancellation"});
     });
     await deliveryTests(t,{pool,row,manager,operator,owner,profile,call,send,tenant,uow,options,createSaleService});
 }

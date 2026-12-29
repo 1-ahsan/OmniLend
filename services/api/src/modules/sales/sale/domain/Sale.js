@@ -23,7 +23,7 @@ export function reconcile(sale,state) {
         && (paid===0n || upfront===due),409,"Inconsistent confirmed allocations");
     return {hasPendingReceipts:state.hasPendingReceipts, effectiveTotal:formatMoney(paid),
         effectiveDownPayment:formatMoney(upfront), outstanding:formatMoney(subtract(total,paid,14)),
-        awaitingDownPayment:upfront<due, awaitingDelivery:!sale.deliveredAt && sale.items.every(i=>!i.released && i.status==="RESERVED")};
+        awaitingDownPayment:upfront<due, awaitingDelivery:!sale.deliveredAt && (sale.items?.every(i=>!i.released && i.status==="RESERVED") ?? true)};
 }
 
 export function display(sale,state) {

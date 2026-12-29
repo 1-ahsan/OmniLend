@@ -1,4 +1,5 @@
 import { check,uuid } from "../../../identity/person/domain/Person.js";
+import { businessDate,installmentProgress } from "../domain/SaleLifecycle.js";
 import { display } from "../domain/Sale.js";
 
 export class SaleService {
@@ -16,6 +17,8 @@ export class SaleService {
     }
 
     execute(actor,action,id,body,key) {
+        if (action==="view") return this.read.execute(actor,uuid(id),body);
+        if (action==="list") return this.read.execute(actor,undefined,body);
         return this.transactions.execute(async client=>{
             const context = await this.scope(actor,client,"sale:"+action);
             const {repo}=context;
@@ -34,7 +37,6 @@ export class SaleService {
                 return this.deliver.receipt(issued);
             }
             const previous = await this.describe(context,locked);
-            if (action==="view") return previous;
             check(action==="cancel",400,"Unknown sale operation");
             const result = display(await this.cancel.execute(context,previous,body));
             await this.record(context,"sale.cancelled",previous,result);
@@ -42,10 +44,12 @@ export class SaleService {
         });
     }
 
-    async describe({actor,client},sale) {
+    async describe({actor,client,repo},sale) {
         if (sale.status==="cancelled") return display(sale);
         const state = await this.collections.read(actor,sale,client);
         const result = display(sale,state);
+        const rows = sale.deliveredAt ? (await repo.schedules([sale.id])).get(sale.id) : [];
+        installmentProgress(sale,rows,state,businessDate(this.clock()));
         return result;
     }
 

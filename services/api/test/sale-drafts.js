@@ -16,7 +16,7 @@ export async function draftTests(t,{pool,row,migration,base,manager,peer,owner,o
     await t.test("046/047 rollback and replay preserve approved records",async () => {
         await runner({...migration,direction:"down",count:7});
         assert.equal((await row("SELECT to_regclass('sale_drafts') AS name")).name,null);
-        await runner({...migration,direction:"up",ignorePattern:"(016|055|056|058|059|060|061|062|063|064|065)_.*"});
+        await runner({...migration,direction:"up",ignorePattern:"(016|055|056|058|059|060|061|062|063|064|065|071)_.*"});
         assert.deepEqual(await permanent(),before);
     });
 
@@ -199,7 +199,7 @@ export async function draftTests(t,{pool,row,migration,base,manager,peer,owner,o
         await call(204,creator,"DELETE",empty.id,{version:1});
     });
     // Restore the fixture through 054 for the following policy rollback tests.
-    await runner({...migration,direction:"down",count:1,ignorePattern:"(016|055|056|058|059|060|061|062|063|064|065)_.*"});
+    await runner({...migration,direction:"down",count:1,ignorePattern:"(016|055|056|058|059|060|061|062|063|064|065|071)_.*"});
     for (const change of ["status='inactive'","deleted_at=now()"]) {
         await t.test("branch change wins against draft mutation "+change,async () => {
             const saved = await call(201,creator,"POST",null,{buyer});
