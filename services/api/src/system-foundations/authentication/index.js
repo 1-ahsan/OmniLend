@@ -43,5 +43,7 @@ const authController = new AuthController(loginUser, changePassword, new GetSelf
 
 
 export const authenticate = authenticateToken(tokenService, authRepository);
+export const authenticateCashCancellation = authenticateToken(tokenService, authRepository, false, "cancel");
+export const authenticateCashPosting = authenticateToken(tokenService, authRepository, false, "post");
 const restricted = authenticateToken(tokenService, authRepository, true);
 export const authRoutes = createAuthRoutes(authController, authenticate, restricted);

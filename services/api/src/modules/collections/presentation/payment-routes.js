@@ -25,6 +25,11 @@ export class PaymentController {
         res.json({data:await this.writes.confirm(req.user, req.params.id)});
     };
 
+    reverse = async (req, res) => {
+        const { reason } = body(req, ["reason"]);
+        res.json({data:await this.writes.reverse(req.user, req.params.id, reason)});
+    };
+
     void = async (req, res) => {
         const { reason } = body(req, ["reason"]);
         res.json({data:await this.writes.void(req.user, req.params.id, reason)});
@@ -46,5 +51,6 @@ export function createPaymentRoutes(controller) {
     router.post("/", authorize("payment:record"), controller.record);
     router.post("/:id/confirm", authorize("payment:confirm"), controller.confirm);
     router.post("/:id/void", authorize("payment:void"), controller.void);
+    router.post("/:id/reverse", authorize("payment:reverse"), controller.reverse);
     return router;
 }

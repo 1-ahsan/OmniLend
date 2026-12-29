@@ -28,6 +28,23 @@ export class PostgresPaymentRepository {
             AND (p.id=$4 OR p.request_key=$5) ${lock ? "FOR UPDATE OF p" : ""}`, [...this.scope,id,key]);
     }
 
+    reversalTarget(id, lock=false) {
+        return this.one(`SELECT p.*, EXISTS(SELECT FROM payment_allocations a
+                WHERE (a.tenant_id,a.sale_id,a.payment_id)=(p.tenant_id,p.sale_id,p.id)
+                    AND a.kind='down_payment') AS funds_down
+            FROM payments p JOIN sales s ON s.tenant_id=p.tenant_id AND s.id=p.sale_id
+            WHERE p.tenant_id=$1 AND s.branch_id=$2 AND p.id=$3 AND p.payment_method='cash'
+                AND p.status<>'legacy' ${lock ? "FOR UPDATE OF p" : ""}`,[...this.scope.slice(0,2),id]);
+    }
+
+    reverse(id, reason) {
+        return this.one(`UPDATE payments p SET status='reversed',closed_by=$3,closed_at=clock_timestamp(),close_reason=$5
+            FROM sales s WHERE s.id=p.sale_id AND s.tenant_id=p.tenant_id AND p.tenant_id=$1 AND s.branch_id=$2
+                AND p.id=$4 AND p.status='confirmed'
+                AND p.amount <= (SELECT available FROM operator_cash(p.tenant_id,s.branch_id,p.received_by))
+            RETURNING p.*`,[...this.scope,id,reason]);
+    }
+
     async balances(sale) {
         const params = [...this.scope.slice(0,2),sale.saleId];
         const row = await this.one(`SELECT s.customer_id,s.total_amount,

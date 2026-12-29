@@ -1,9 +1,10 @@
-import { allocate, identifier, receiptAmount, requirePayment } from "../domain/payment.js";
+import { allocate, restoredSettlement, identifier, receiptAmount, requirePayment } from "../domain/payment.js";
 
 function receipt(row) {
     requirePayment(row);
     return { id:row.id, saleId:row.sale_id, receivedBy:row.received_by, amount:row.amount,
-        status:row.status, confirmedAt:row.confirmed_at, closedAt:row.closed_at };
+        status:row.status, confirmedAt:row.confirmed_at, closedAt:row.closed_at,
+        ...(row.status==="reversed" && {closedBy:row.closed_by, closeReason:row.close_reason}) };
 }
 
 export class PaymentService {
@@ -12,7 +13,8 @@ export class PaymentService {
     }
 
     async write(actor, operation, execute) {
-        requirePayment(actor?.role === "DATA_OPERATOR" &&
+        const reversal = operation === "reverse";
+        requirePayment(actor?.role === (reversal ? "MANAGER" : "DATA_OPERATOR") &&
             actor.employeeId && actor.branchId && actor.tenantId, 403, "Payment access denied");
         return this.unitOfWork.execute(async client => {
             const repo = this.repository(actor, client);
@@ -21,7 +23,7 @@ export class PaymentService {
             const branch = await repo.branch();
             requirePayment(branch && !branch.deleted_at && ["active","inactive"].includes(branch.status),
                 403, "Branch unavailable");
-            await repo.lockCash(actor.employeeId);
+            if (!reversal) await repo.lockCash(actor.employeeId);
             const result = await execute({ actor, client, repo });
             if (result.replay) return receipt(result.replay);
             const data = receipt(result.row);
@@ -83,6 +85,46 @@ export class PaymentService {
             const changes = await this.sales.syncCollectionState({ ...scope, ...settlement,
                 cause:"payment.confirmed", paymentId:row.id }, client);
             return { row, before, details:{ splits, settlement, changes, custody:await repo.custody() } };
+        });
+    }
+
+    reverse(actor, paymentId, reason) {
+        return this.write(actor, "reverse", async ({ repo, client }) => {
+            const id = identifier(paymentId);
+            const text = typeof reason === "string" ? reason.trim() : "";
+            requirePayment(text && [...text].length <= 500 && !text.includes("\0"),
+                400, "Reversal reason must contain 1 to 500 characters");
+            // The immutable receiver determines the cash lock. No financial row locks before it.
+            const target = await repo.reversalTarget(id);
+            requirePayment(target, 404, "Receipt unavailable");
+            await repo.lockCash(target.received_by);
+            const current = await repo.reversalTarget(id);
+            if (current.status === "reversed") {
+                requirePayment(current.closed_by === actor.employeeId && current.close_reason === text,
+                    409, "Payment already reversed");
+                return { replay:current };
+            }
+            requirePayment(current.status === "confirmed", 409, "Confirmed payment required");
+            requirePayment(typeof this.sales?.lockReceivable === "function" &&
+                typeof this.sales.syncCollectionState === "function", 503, "Sales settlement unavailable");
+            const scope = { tenantId:actor.tenantId, branchId:actor.branchId, saleId:current.sale_id };
+            const sale = await this.sales.lockReceivable(scope, client);
+            requirePayment(sale?.saleId === scope.saleId && sale.branchId === scope.branchId,
+                404, "Sale unavailable");
+            requirePayment(["approved","completed"].includes(sale.status), 409, "Sale cannot be reopened");
+            const before = await repo.reversalTarget(id,true);
+            requirePayment(before.status === "confirmed");
+            if (before.funds_down) requirePayment(sale.delivered === false, 409,
+                "Down payment requires verified undelivered sale");
+            const row = await repo.reverse(id,text);
+            requirePayment(row, 409, "Insufficient unreserved Operator cash");
+            const remaining = await repo.balances(sale);
+            requirePayment(remaining, 409, "Sale requires reconciliation");
+            const settlement = restoredSettlement(sale, remaining);
+            const changes = await this.sales.syncCollectionState({ ...scope, ...settlement,
+                cause:"payment.reversed", paymentId:id }, client);
+            return { row, before, details:{ settlement, changes,
+                custody:await repo.custody(actor.branchId,before.received_by) } };
         });
     }
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { authenticationContext } from "../src/system-foundations/authentication/infrastructure/authenticationContext.js";
+import { authenticationContext, dueOperatorContext } from "../src/system-foundations/authentication/infrastructure/authenticationContext.js";
 import { pool } from "../src/config/database.js";
 import { PostgresAuthRepository } from "../src/system-foundations/authentication/infrastructure/repositories/PostgresAuthRepository.js";
 import { PostgresManagerRepository } from "../src/modules/organization-management/manager/infrastructure/repositories/PostgresManagerRepository.js";
@@ -66,7 +66,9 @@ test("authentication eligibility is the original standalone SQL fragment", () =>
     assert.equal(Buffer.byteLength(authenticationContext), 1474);
     assert.equal(digest(authenticationContext), "48f12cd54c07a2bf7b4edceaa5a999b11ec629808df58c67016ea2473cbaa32d");
     const source = read("../src/system-foundations/authentication/infrastructure/authenticationContext.js");
-    assert.equal(source.trim(), "export const authenticationContext = `" + authenticationContext + "`;");
+    assert.doesNotMatch(source, /\bimport\b/);
+    assert.equal(dueOperatorContext, authenticationContext.replace("NOT EXISTS (SELECT FROM employee_transfers",
+        "EXISTS (SELECT FROM employee_transfers") + " AND r.name='DATA_OPERATOR' AND u.account_type='tenant_user'");
 });
 
 test("all seventeen eligibility sites import the dependency-free authentication component", () => {

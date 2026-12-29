@@ -1,3 +1,4 @@
+import { reversalTests } from "./collections-reversals.js";
 import { handoverTests } from "./collections-handovers.js";
 import { paymentHttp } from "./collections-http.js";
 import { waitForBlock } from "./purchase-concurrency.js";
@@ -19,7 +20,7 @@ test("Collections in disposable PostgreSQL", async t=>{
         const expected=old.map(p=>({...p,status:"legacy",request_key:null,confirmed_at:null,
             closed_at:null,closed_by:null,close_reason:null}));
         assert.deepEqual(await snapshot(),expected);
-        await migrate("down",4);
+        await migrate("down",5);
         assert.deepEqual(await snapshot(),old);
         await migrate();
         assert.deepEqual(await snapshot(),expected);
@@ -29,12 +30,15 @@ test("Collections in disposable PostgreSQL", async t=>{
     await t.test("068 before 070, including upgrade of an already migrated 2C fixture",async()=>{
         const grants=()=>pool.query("SELECT FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id WHERE p.code LIKE 'cash_handover:%'");
         assert.equal((await grants()).rowCount,6);
-        await migrate("down",2);
+        await migrate("down",3);
         assert.equal((await grants()).rowCount,0);
         await migrate("up",undefined,"(016|068|069)_.*");
         assert.equal((await pool.query("SELECT FROM permissions WHERE code LIKE 'payment:%'")).rowCount,4);
         await assert.rejects(migrate(),/068_cash_handovers is preceding already run migration 070_payment_permissions/);
         await migrate("down",1,"(016|068|069)_.*");
+        await migrate("up",undefined,"(016|069)_.*");
+        await assert.rejects(migrate(),/069_payment_reversals is preceding already run migration 070_payment_permissions/);
+        await migrate("down",1,"(016|069)_.*");
         await migrate();
         assert.equal((await grants()).rowCount,6);
         assert.equal((await pool.query("SELECT FROM cash_handovers")).rowCount,0);
@@ -74,12 +78,14 @@ test("Collections in disposable PostgreSQL", async t=>{
             JOIN roles r ON r.id=rp.role_id JOIN permissions p ON p.id=rp.permission_id
             WHERE p.code LIKE 'payment:%' ORDER BY r.name,p.code`);
         await migrate("down",1);
+        assert.deepEqual(await permissions(),[{name:"MANAGER",code:"payment:reverse"}]);
+        await migrate("down",1);
         assert.deepEqual(await permissions(),[]);
         await assert.rejects(record(id,"1000"),{statusCode:403});
         await migrate();
         assert.deepEqual(await permissions(),[
             ...["confirm","record","view","void"].map(action=>({name:"DATA_OPERATOR",code:"payment:"+action})),
-            {name:"MANAGER",code:"payment:view"},{name:"OWNER",code:"payment:view"}
+            {name:"MANAGER",code:"payment:reverse"},{name:"MANAGER",code:"payment:view"},{name:"OWNER",code:"payment:view"}
         ]);
     });
     await t.test("scope, missing approval, legacy quarantine and monetary validation",async()=>{
@@ -161,7 +167,7 @@ test("Collections in disposable PostgreSQL", async t=>{
         await assert.rejects(pool.query("UPDATE payments SET status='confirmed',confirmed_at=clock_timestamp() WHERE id=$1",
             [p.id]),{code:"23514"});
         await assert.rejects(pool.query("UPDATE payment_allocations SET amount=10"),{code:"23514"});
-        await assert.rejects(migrate("down",3),/Cannot discard allocation history/);
+        await assert.rejects(migrate("down",4),/Cannot discard allocation history/);
         await migrate();
     });
     await t.test("direct SQL cannot split the required down payment or exceed an installment",async()=>{
@@ -197,10 +203,10 @@ test("Collections in disposable PostgreSQL", async t=>{
                 await client.query("SELECT FROM branches WHERE id=$1 FOR UPDATE",[branchId]);
                 const attempt=confirm(p.id);
                 await waitForBlock(client);
-                // Migration 026 protects the active branch assignment.
+                // Cash must clear before the branch can close.
                 await assert.rejects(client.query(`UPDATE branches SET status='inactive',
                     deleted_at=CASE WHEN $2 THEN now() ELSE NULL END WHERE id=$1`,[branchId,deleted]),
-                    {code:"23514",constraint:"active_employee_assignment"});
+                    {code:"23514",constraint:"unsettled_operator_cash"});
                 await client.query("ROLLBACK");
                 assert.equal((await attempt).status,"confirmed");
             } finally {
@@ -230,4 +236,6 @@ test("Collections in disposable PostgreSQL", async t=>{
             client.release();
         }
     });
+    await grant("payment:confirm");
+    await t.test("Manager corrections and lifecycle",child=>reversalTests(child,context,sales));
 });

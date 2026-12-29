@@ -1,4 +1,5 @@
-export const authenticationContext = `
+function eligibility(dueOperator) {
+    return `
     FROM users u JOIN roles r ON r.id=u.role_id
     LEFT JOIN tenants t ON t.id=u.tenant_id
     LEFT JOIN employees e ON e.id=u.employee_id AND e.tenant_id=u.tenant_id
@@ -11,7 +12,7 @@ export const authenticationContext = `
         OR (t.status IN ('active','trial') AND t.deleted_at IS NULL AND (
             (u.account_type='tenant_owner' AND r.name='OWNER' AND u.employee_id IS NULL)
             OR (e.employment_status='active' AND d.is_system AND d.is_login_eligible AND d.is_active
-                AND NOT EXISTS (SELECT FROM employee_transfers x WHERE x.tenant_id=e.tenant_id
+                AND ${dueOperator ? "" : "NOT "}EXISTS (SELECT FROM employee_transfers x WHERE x.tenant_id=e.tenant_id
                     AND x.employee_id=e.id AND x.status='pending' AND x.effective_at<=clock_timestamp())
                 AND (e.branch_id IS NULL OR (b.status='active' AND b.deleted_at IS NULL))
                 AND ((e.role='manager' AND d.system_code='BRANCH_MANAGER' AND u.account_type='tenant_manager' AND r.name='MANAGER')
@@ -19,3 +20,8 @@ export const authenticationContext = `
                       AND r.name='DATA_OPERATOR')))
         ))
       )`;
+}
+
+export const authenticationContext = eligibility(false);
+// Only a due Operator can use a narrow settlement route. All other eligibility rules still apply.
+export const dueOperatorContext = eligibility(true) + " AND r.name='DATA_OPERATOR' AND u.account_type='tenant_user'";

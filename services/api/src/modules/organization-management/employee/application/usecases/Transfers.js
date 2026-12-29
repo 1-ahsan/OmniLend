@@ -68,6 +68,11 @@ export class ProcessTransfers extends TransferOperation {
                 const result=await this.uow.execute(c=>this.process(key,c));
                 if (result) results.push(result);
             } catch (error) {
+                // Keep the transfer pending until settlement. A failed transfer would re-enable cash posting.
+                if (error.constraint === "unsettled_operator_cash") {
+                    results.push({id:key.id,status:"pending",reason:"Outstanding Operator cash"});
+                    continue;
+                }
                 console.error("Transfer will retry",key.id,error.code ?? error.name);
                 results.push({id:key.id,status:"retry"});
             }

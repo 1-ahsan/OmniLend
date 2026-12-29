@@ -27,6 +27,10 @@ export function allocate(sale, applied, amount) {
     return project(sale, applied, parseMoney(amount, 14));
 }
 
+export function restoredSettlement(sale, applied) {
+    return project(sale, applied, null).settlement;
+}
+
 function project(sale, applied, incoming) {
     const total = parseMoney(sale.totalAmount, 14);
     const required = parseMoney(sale.requiredDownPayment, 14);
@@ -35,16 +39,18 @@ function project(sale, applied, incoming) {
     requirePayment(priorDown === 0n || priorDown === required);
     amounts.delete(null);
     const down = subtract(required, priorDown, 14);
-    let rest = incoming;
-    requirePayment(rest >= down, 409, "Full down payment required");
+    const posting = incoming !== null;
+    let rest = incoming ?? 0n;
+    if (posting) requirePayment(rest >= down, 409, "Full down payment required");
+    else requirePayment(!down || !amounts.size, 409, "Reverse dependent receipts first");
     const splits = [];
     function apply(kind, installmentId, value) {
         if (value === 0n) return;
         splits.push({ kind, installmentId, amount:formatMoney(value) });
         rest = subtract(rest, value, 14);
     }
-    apply("down_payment", null, down);
-    let scheduled = required, outstanding = 0n;
+    if (posting) apply("down_payment", null, down);
+    let scheduled = required, outstanding = posting ? 0n : down;
     const ids = new Set();
     const lines = [...sale.installments].sort((a,b) => a.dueDate.localeCompare(b.dueDate)
         || a.installmentNo - b.installmentNo || a.id.localeCompare(b.id));
@@ -66,6 +72,6 @@ function project(sale, applied, incoming) {
     });
     requirePayment(scheduled === total && amounts.size === 0, 409, "Inconsistent approved terms");
     requirePayment(rest === 0n, 409, "Receipt exceeds outstanding sale balance");
-    return { splits, settlement:{ installments, downPaid:formatMoney(required),
+    return { splits, settlement:{ installments, downPaid:formatMoney(posting ? required : priorDown),
         applied:formatMoney(total - outstanding), outstanding:formatMoney(outstanding) } };
 }
