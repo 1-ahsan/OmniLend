@@ -77,6 +77,10 @@ export class SaleService {
             check(current.downPaymentDue!=="0.00",409,"Operator delivery required before collection");
             current = await this.issue(context,current);
         }
+        return this.settle(context,sale,current);
+    }
+
+    async settle(context,sale,current) {
         const status = current.outstanding==="0.00" ? "completed" : "approved";
         if (sale.status===status) return current;
         await context.repo.settle(sale.id,status);

@@ -1,3 +1,5 @@
+import { saleService } from "../sales/sale/sale.module.js";
+import { SaleReceivables } from "../sales/sale/application/SaleReceivables.js";
 import { pool } from "../../config/database.js";
 import { PostgresUnitOfWork } from "../../config/PostgresUnitOfWork.js";
 import { auditLogService } from "../../shared/audit-logging/index.js";
@@ -42,5 +44,4 @@ export function createCollectionsRoutes(saleService) {
     return createPaymentRoutes(controller);
 }
 
-// Wire the approved Sales service here when its transaction interfaces are available.
-export const paymentRoutes = createCollectionsRoutes();
+export const paymentRoutes = createCollectionsRoutes(new SaleReceivables(saleService));

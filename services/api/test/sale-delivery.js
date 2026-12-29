@@ -86,7 +86,7 @@ export async function deliveryTests(t,{pool,row,manager,operator,owner,profile,c
             await assert.rejects(pool.query(sql,[sale.id]),{code:"23514"});
         await pool.query("UPDATE sale_installments SET status='partial' WHERE sale_id=$1 AND installment_no=1",[sale.id]);
         assert.deepEqual(await schedule(sale.id),rows);
-        await assert.rejects(runner({...options,direction:"down",count:2}),/Preserve sale delivery history/);
+        await assert.rejects(runner({...options,direction:"down",count:7}),/Preserve sale delivery history/);
         await runner({...options,direction:"up"});
     });
     await t.test("operator and cancellation race produces only one inventory outcome",async()=>{
@@ -195,6 +195,61 @@ export async function deliveryTests(t,{pool,row,manager,operator,owner,profile,c
             assert.equal(result.outstanding,"0.00");
             await stock(sale,"SOLD");
             assert.deepEqual(await schedule(sale.id),[]);
+        }
+    });
+    await t.test("real confirmation, delivery, settlement, reversal and custody share committed evidence",async()=>{
+        const sale=await approve("30.01");
+        const record=amount=>call(201,operator,"/payments","POST",{saleId:sale.id,amount});
+        const confirm=p=>call(200,operator,"/payments/"+p.id+"/confirm","POST",{});
+        const reverse=(p,status)=>call(status,manager,"/payments/"+p.id+"/reverse","POST",{reason:"Correction"});
+        const detail=()=>call(200,manager,"/sales/"+sale.id);
+        const cash=async()=>(await call(200,operator,"/payments/balance")).amount;
+        await call(409,operator,"/payments","POST",{saleId:sale.id,amount:"30.00"});
+        const first=await record("31.01");
+        assert.equal((await detail()).hasPendingReceipts,true);
+        await call(409,manager,"/sales/"+sale.id+"/cancel","POST",{reason:"Pending"});
+        await pool.query("ALTER TABLE audit_logs ADD CONSTRAINT reject_post CHECK(action<>'payment.confirmed') NOT VALID");
+        try { await call(500,operator,"/payments/"+first.id+"/confirm","POST",{}); }
+        finally { await pool.query("ALTER TABLE audit_logs DROP CONSTRAINT reject_post"); }
+        await stock(sale,"RESERVED");
+        assert.deepEqual(await schedule(sale.id),[]);
+        assert.equal(await cash(),"0.00");
+        assert.equal(await row("SELECT FROM payment_allocations WHERE sale_id=$1",[sale.id]),undefined);
+        await Promise.all([confirm(first),confirm(first)]);
+        await stock(sale,"SOLD");
+        const lines=await schedule(sale.id);
+        assert.equal(lines.length,7);
+        const partial=await detail();
+        assert.equal(partial.effectiveDownPayment,"30.01");
+        assert.equal(partial.installments[0].paid,"1.00");
+        assert.equal(partial.outstanding,"88.99");
+        assert.equal(await cash(),"31.01");
+        await reverse(first,409);
+        const last=await record("88.99");
+        await confirm(last);
+        assert.equal((await detail()).status,"completed");
+        assert.equal(await cash(),"120.00");
+        assert.equal(await row("SELECT FROM sale_installments WHERE sale_id=$1 AND status<>'paid'",[sale.id]),undefined);
+        await reverse(last,200);
+        assert.equal((await detail()).outstanding,"88.99");
+        assert.equal((await row("SELECT status FROM sales WHERE id=$1",[sale.id])).status,"approved");
+        assert.equal(await cash(),"31.01");
+        assert.deepEqual(await schedule(sale.id),lines);
+    });
+    await t.test("cash settles on confirmation and zero upfront requires explicit delivery",async()=>{
+        for (const mode of ["cash","installment"]) {
+            const sale=await approve("0.00",1,mode);
+            const input={saleId:sale.id,amount:sale.totalAmount};
+            if (mode==="installment") {
+                await call(409,operator,"/payments","POST",input);
+                await call(200,operator,"/sales/"+sale.id+"/deliver","POST",{});
+            }
+            const p=await call(201,operator,"/payments","POST",input);
+            await call(200,operator,"/payments/"+p.id+"/confirm","POST",{});
+            const detail=await call(200,manager,"/sales/"+sale.id);
+            assert.equal(detail.lifecycle,"settled");
+            assert.equal(detail.installments.length,mode==="cash" ? 0 : 7);
+            await stock(sale,"SOLD");
         }
     });
 }

@@ -25,6 +25,11 @@ export class DeliverSale {
         check(hash ? due===0n && !sale.hasPendingReceipts && sale.effectiveTotal==="0.00"
             : due>0n && sale.effectiveDownPayment===sale.downPaymentDue,
             409,"Delivery requirements not met");
+        return this.issue(repo,sale,hash);
+    }
+
+    async issue(repo,sale,hash) {
+        const due = parseMoney(sale.downPaymentDue,14);
         const balance = subtract(parseMoney(sale.totalAmount,14),due,14);
         const day = sale.policySnapshot.approval.dueDay;
         check(Number.isInteger(day) && day>=1 && day<=31,409,"Invalid approved due day");

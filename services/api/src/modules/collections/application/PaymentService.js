@@ -18,13 +18,14 @@ export class PaymentService {
             actor.employeeId && actor.branchId && actor.tenantId, 403, "Payment access denied");
         return this.unitOfWork.execute(async client => {
             const repo = this.repository(actor, client);
-            // Authorization holds shared tenant and branch locks. Serialize only this cash custodian.
+            const sales=this.sales?.beginPayment
+                ? await this.sales.beginPayment(actor,operation,client) : this.sales;
             await this.authorization.authorizeWrite(actor, "payment:" + operation, client);
             const branch = await repo.branch();
             requirePayment(branch && !branch.deleted_at && ["active","inactive"].includes(branch.status),
                 403, "Branch unavailable");
             if (!reversal) await repo.lockCash(actor.employeeId);
-            const result = await execute({ actor, client, repo });
+            const result = await execute({ actor, client, repo, sales });
             if (result.replay) return receipt(result.replay);
             const data = receipt(result.row);
             const event = { tenantId:actor.tenantId, entityType:"payment", entityId:data.id };
@@ -41,12 +42,16 @@ export class PaymentService {
         });
     }
 
-    async plan({ actor, repo, client }, saleId, amount) {
+    async plan({ actor, repo, client, sales }, saleId, amount, isConfirmation=false) {
         const scope = { tenantId:actor.tenantId, branchId:actor.branchId, saleId };
-        requirePayment(typeof this.sales?.lockReceivable === "function", 503, "Sales receivable unavailable");
-        const sale = await this.sales.lockReceivable(scope, client);
+        requirePayment(typeof sales?.lockReceivable === "function", 503, "Sales receivable unavailable");
+        const sale = await sales.lockReceivable({ ...scope, amount }, client);
         requirePayment(sale?.saleId === saleId && sale.branchId === scope.branchId, 404, "Sale unavailable");
         requirePayment(sale.status === "approved", 409, "Approved sale required");
+        if (sale.awaitingIssue) {
+            requirePayment(!isConfirmation,409,"Delivery required before posting");
+            return {scope};
+        }
         const balances = await repo.balances(sale);
         requirePayment(balances, 409, "Sale requires reconciliation");
         return { scope, ...allocate(sale, balances, amount) };
@@ -71,25 +76,25 @@ export class PaymentService {
 
     confirm(actor, paymentId) {
         return this.write(actor, "confirm", async context => {
-            const { repo, client } = context;
+            const { repo, client, sales } = context;
             const current = await repo.own({ id:identifier(paymentId) }, false);
             requirePayment(current, 404, "Receipt unavailable");
             if (current.status === "confirmed") return { replay:current };
             requirePayment(current.status === "recorded");
-            requirePayment(typeof this.sales?.syncCollectionState === "function", 503, "Sales settlement unavailable");
-            const { scope, splits, settlement } = await this.plan(context, current.sale_id, current.amount);
+            requirePayment(typeof sales?.syncCollectionState === "function", 503, "Sales settlement unavailable");
+            const { scope, splits, settlement } = await this.plan(context, current.sale_id, current.amount, true);
             const before = await repo.own({ id:current.id });
             requirePayment(before?.status === "recorded");
             const row = await repo.confirm(before, splits);
             requirePayment(row);
-            const changes = await this.sales.syncCollectionState({ ...scope, ...settlement,
+            const changes = await sales.syncCollectionState({ ...scope, ...settlement,
                 cause:"payment.confirmed", paymentId:row.id }, client);
             return { row, before, details:{ splits, settlement, changes, custody:await repo.custody() } };
         });
     }
 
     reverse(actor, paymentId, reason) {
-        return this.write(actor, "reverse", async ({ repo, client }) => {
+        return this.write(actor, "reverse", async ({ repo, client, sales }) => {
             const id = identifier(paymentId);
             const text = typeof reason === "string" ? reason.trim() : "";
             requirePayment(text && [...text].length <= 500 && !text.includes("\0"),
@@ -105,10 +110,10 @@ export class PaymentService {
                 return { replay:current };
             }
             requirePayment(current.status === "confirmed", 409, "Confirmed payment required");
-            requirePayment(typeof this.sales?.lockReceivable === "function" &&
-                typeof this.sales.syncCollectionState === "function", 503, "Sales settlement unavailable");
+            requirePayment(typeof sales?.lockReceivable === "function" &&
+                typeof sales.syncCollectionState === "function", 503, "Sales settlement unavailable");
             const scope = { tenantId:actor.tenantId, branchId:actor.branchId, saleId:current.sale_id };
-            const sale = await this.sales.lockReceivable(scope, client);
+            const sale = await sales.lockReceivable(scope, client);
             requirePayment(sale?.saleId === scope.saleId && sale.branchId === scope.branchId,
                 404, "Sale unavailable");
             requirePayment(["approved","completed"].includes(sale.status), 409, "Sale cannot be reopened");
@@ -121,7 +126,7 @@ export class PaymentService {
             const remaining = await repo.balances(sale);
             requirePayment(remaining, 409, "Sale requires reconciliation");
             const settlement = restoredSettlement(sale, remaining);
-            const changes = await this.sales.syncCollectionState({ ...scope, ...settlement,
+            const changes = await sales.syncCollectionState({ ...scope, ...settlement,
                 cause:"payment.reversed", paymentId:id }, client);
             return { row, before, details:{ settlement, changes,
                 custody:await repo.custody(actor.branchId,before.received_by) } };

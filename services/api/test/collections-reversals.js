@@ -69,7 +69,7 @@ export async function reversalTests(t, context, sales) {
         await http(404,otherManager,endpoint,reason);
         for (const value of [undefined,null,"","   ","a".repeat(501),4])
             await http(400,manager,endpoint,{reason:value});
-        await http(503,manager,"/api/payments/"+last.id+"/reverse",reason);
+        await http(404,manager,"/api/payments/"+last.id+"/reverse",reason);
         const grant=await row(`DELETE FROM role_permissions WHERE role_id=(SELECT id FROM roles WHERE name='MANAGER')
             AND permission_id=(SELECT id FROM permissions WHERE code='payment:reverse') RETURNING *`);
         try {

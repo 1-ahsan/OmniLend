@@ -54,7 +54,7 @@ export class PostgresSaleRepository extends ISaleRepository {
     async schedules(ids) {
         const groups = new Map(ids.map(id=>[id,[]]));
         const {rows} = await this.client.query(`SELECT i.id,i.sale_id AS "saleId",
-            i.installment_no AS "installmentNo",i.due_date::text AS "dueDate",i.amount::text
+            i.installment_no AS "installmentNo",i.due_date::text AS "dueDate",i.amount::text,i.status
             FROM sale_installments i JOIN sales s ON (s.tenant_id,s.id)=(i.tenant_id,i.sale_id)
             WHERE s.tenant_id=$1 AND ($2::uuid IS NULL OR s.branch_id=$2) AND i.sale_id=ANY($3::uuid[])
             ORDER BY i.sale_id,i.installment_no`,[...this.scope,ids]);
@@ -137,6 +137,16 @@ export class PostgresSaleRepository extends ISaleRepository {
         }
     }
 
+    async applyProgress(id,lines) {
+        if (!lines.length) return;
+        const result=await this.client.query(`UPDATE sale_installments i SET status=x.status
+            FROM sales s,jsonb_to_recordset($4::jsonb) x(id uuid,status text)
+            WHERE s.tenant_id=$1 AND s.branch_id=$2 AND s.id=$3
+                AND (i.tenant_id,i.sale_id)=(s.tenant_id,s.id) AND i.id=x.id AND i.status<>'cancelled'`,
+            [...this.scope,id,JSON.stringify(lines)]);
+        check(result.rowCount===lines.length,409,"Installment mismatch");
+    }
+
     async cancel(id,reason) {
         const changed = await this.client.query(`UPDATE sales SET status='cancelled',cancelled_at=clock_timestamp(),
             cancelled_by=$4,cancellation_reason=$5 WHERE tenant_id=$1 AND branch_id=$2 AND id=$3
@@ -153,23 +163,5 @@ export class PostgresSaleRepository extends ISaleRepository {
     async owners() {
         return (await this.client.query(`SELECT id FROM users WHERE tenant_id=$1 AND account_type='tenant_owner'
             AND deleted_at IS NULL AND status='active'`,[this.actor.tenantId])).rows.map(row=>row.id);
-    }
-}
-
-// With no Collections adapter, an empty receipt set is the only provable state.
-// No interpretation of payment amounts, lifecycle columns or allocation tables here.
-export class EmptyReceiptReader {
-    async read(actor,sale,client) {
-        return (await this.readMany(actor,[sale],client)).get(sale.id);
-    }
-
-    async readMany(actor,sales,client) {
-        const result = await client.query(`SELECT FROM payments WHERE tenant_id=$1
-            AND sale_id=ANY($2::uuid[]) LIMIT 1`,[actor.tenantId,sales.map(s=>s.id)]);
-        const requiresEvidence = result.rowCount || sales.some(sale=>sale.status==="completed"
-            || (sale.deliveredAt && sale.downPaymentDue!=="0.00"));
-        check(!requiresEvidence,503,"Collections reconciliation unavailable");
-        return new Map(sales.map(s=>[s.id,{hasPendingReceipts:false,effectiveDownPayment:"0.00",
-            effectiveTotal:"0.00",allocations:[]}]));
     }
 }

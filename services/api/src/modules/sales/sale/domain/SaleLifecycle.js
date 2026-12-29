@@ -87,6 +87,7 @@ export function lifecycle(sale,rows,state,today) {
     const progress = installmentProgress(sale,rows,state,today);
     const settled = financial.outstanding==="0.00";
     const awaitingDelivery = !sale.deliveredAt;
+    evidence(sale.status!=="completed" || settled);
     const stage = settled ? "settled" : financial.awaitingDownPayment ? "awaiting_payment"
         : awaitingDelivery ? "awaiting_delivery" : progress.overdue ? "overdue" : "active_repayment";
     return {...financial,...progress,settled,awaitingDelivery,lifecycle:stage,

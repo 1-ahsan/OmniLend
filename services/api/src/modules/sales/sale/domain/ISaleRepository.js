@@ -10,6 +10,7 @@ export class ISaleRepository {
     async deliveryForKey(hash) { throw new Error("Not implemented"); }
     async issue(id,hash,ranges) { throw new Error("Not implemented"); }
     async cancel(id,reason) { throw new Error("Not implemented"); }
+    async applyProgress(id,lines) { throw new Error("Not implemented"); }
     async settle(id,status) { throw new Error("Not implemented"); }
     async owners() { throw new Error("Not implemented"); }
 }

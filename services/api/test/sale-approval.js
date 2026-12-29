@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { identityToken } from "./identity-token.js";
 
 export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager,peer,foreign,operator,tenant,uow}) {
-    const options = {...migration,ignorePattern:"(016|055|056|066|067|068|069|070)_.*"};
+    const options = {...migration,ignorePattern:"(016|055|056)_.*"};
     await runner({...options,direction:"up"});
     // The prior authorization fixture deliberately revoked this grant.
     await pool.query(`INSERT INTO role_permissions(role_id,permission_id)
@@ -68,8 +68,8 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
     });
     const terms={version:1,mode:"installment",months:6,downPayment:"30.00",items:[unit]};
     await call(200,manager,path+"/commercial","PUT",terms);
-    await t.test("063 through 065 and 071 replay with held draft and no stock mutation",async()=>{
-        await runner({...options,direction:"down",count:4});
+    await t.test("063 through 071 replay with held draft and no stock mutation",async()=>{
+        await runner({...options,direction:"down",count:9});
         await stock("RESERVED",0);
         await runner({...options,direction:"up"});
         await stock("RESERVED",0);
@@ -183,7 +183,7 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
         await assert.rejects(pool.query("UPDATE sale_items SET unit_price=1 WHERE sale_id=$1",[sale.id]),{code:"23514"});
         for (const table of ["payments","sale_installments"])
             assert.equal(await row("SELECT FROM "+table+" WHERE sale_id=$1",[sale.id]),undefined);
-        await assert.rejects(runner({...options,direction:"down",count:3}),/Preserve sale reservation history/);
+        await assert.rejects(runner({...options,direction:"down",count:8}),/Preserve sale reservation history/);
         // 065 can roll back before delivery even when 064 refuses to discard approved history.
         await runner({...options,direction:"up"});
         await stock("RESERVED",0);
@@ -208,9 +208,11 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
         await assert.rejects(cancel(),/pending receipts/);
         await call(409,operator,url+"/deliver","POST",{});
         await assert.rejects(uow.execute(async client=>{
-            await client.query("INSERT INTO payments(tenant_id,sale_id,amount,received_by) VALUES($1,$2,30,$3)",
+            await client.query("INSERT INTO payments(tenant_id,sale_id,amount,received_by,request_key) VALUES($1,$2,30,$3,gen_random_uuid())",
                 [tenant,sale.id,manager.employeeId]);
-            await saleService.syncCollectionState(manager,sale.id,client);
+            assert.equal((await saleService.lockReceivable(manager,sale.id,client)).hasPendingReceipts,true);
+            const unavailable=createSaleService({read:async()=>null});
+            await unavailable.syncCollectionState(manager,sale.id,client);
         }),{statusCode:503});
         await stock("RESERVED",0);
     });

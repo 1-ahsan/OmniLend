@@ -12,7 +12,8 @@ import { commercialQuotationService } from "../quotation/quotation.module.js";
 import { assertApprovalAllowed } from "../sale-draft/sale-draft.module.js";
 import { PostgresSaleDraftRepository } from "../sale-draft/infrastructure/PostgresSaleDraftRepository.js";
 import { DraftKeys } from "../sale-draft/infrastructure/DraftKeys.js";
-import { PostgresSaleRepository,EmptyReceiptReader } from "./infrastructure/PostgresSaleRepository.js";
+import { PostgresAllocationReader } from "../../collections/infrastructure/PostgresAllocationReader.js";
+import { PostgresSaleRepository } from "./infrastructure/PostgresSaleRepository.js";
 import { ApproveSale } from "./application/ApproveSale.js";
 import { DeliverSale } from "./application/DeliverSale.js";
 import { CancelSale } from "./application/CancelSale.js";
@@ -38,5 +39,5 @@ export function createSaleService(collections,clock=()=>new Date()) {
     });
 }
 
-export const saleService = createSaleService(new EmptyReceiptReader());
+export const saleService = createSaleService(new PostgresAllocationReader());
 export const saleRoutes = createSaleRoutes(saleService);

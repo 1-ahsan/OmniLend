@@ -52,7 +52,7 @@ export async function paymentHttp(t, context, sales) {
     await call(400,operator,base,input);
     await call(400,operator,base,{...input,receivedBy:peer.employeeId},key);
     await call(400,operator,base,'{"saleId":"'+saleId+'","amount":8500.001}',key);
-    await call(503,operator,base,input,key);
+    await call(404,operator,base,input,key);
     assert.equal((await pool.query("SELECT FROM payments WHERE sale_id=$1",[saleId])).rowCount,0);
     const {data:p}=await call(201,operator,"/test",input,key);
     assert.equal((await call(201,operator,"/test",input,key)).data.id,p.id);
@@ -60,7 +60,7 @@ export async function paymentHttp(t, context, sales) {
     const path=base+"/"+p.id;
     await call(404,peer,path+"/confirm",{});
     await call(403,manager,path+"/confirm",{});
-    await call(503,operator,path+"/confirm",{});
+    await call(404,operator,path+"/confirm",{});
     await call(404,operator,path+"/receipt");
     assert.equal((await call(200,operator,path)).data.status,"recorded");
     const before=(await call(200,operator,base+"/balance")).data;
