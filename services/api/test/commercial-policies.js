@@ -7,7 +7,7 @@ import { changeDuringWrite } from "./platform-authorization.js";
 
 export async function commercialPolicyTests(t, {pool,row,migration,base,owner,outsider,manager,peer,foreign,operator,tenant}) {
     // The shared Person fixture is at 054. Restore its exact boundary after these tests.
-    const options = { ...migration, ignorePattern:"(016|055|056)_.*" };
+    const options = { ...migration, ignorePattern:"(016|055|056|066|067|068|069|070)_.*" };
     await runner({...options,direction:"up"});
     const pricing = { minimumCashMarkupPercent:"5.25", minimumInstallmentMarkupPercent:"12.00", minimumDownPaymentPercent:"25.00" };
     const duration = { minimumMonths:3, maximumMonths:18 };

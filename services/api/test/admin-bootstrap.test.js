@@ -77,7 +77,7 @@ const adminCodes = grants => grants.filter(row => row.name === "SUPER_ADMIN").ma
 
 test("administrator bootstrap on a fresh installation", async t => {
     const { pool, migrate, permissions, admin, grants } = await fixture(t);
-    await migrate("016_.*");
+    await migrate("(016|066|067|068|069|070)_.*");
     assert.equal((await pool.query("SELECT name FROM test_migrations ORDER BY id DESC LIMIT 1")).rows[0].name,
         "060_commercial_draft_items");
     const before = await grants();
@@ -130,10 +130,10 @@ test("administrator bootstrap on a fresh installation", async t => {
 
 test("SUPER_ADMIN retains seeded permissions across upgrade to migration 060", async t => {
     const { migrate, permissions, grants } = await fixture(t);
-    await migrate("(016|02[5-9]|03[0-9]|04[0-9]|05[0-9]|060)_.*");
+    await migrate("(016|02[5-9]|03[0-9]|04[0-9]|05[0-9]|060|066|067|068|069|070)_.*");
     permissions();
     const original = adminCodes(await grants());
     assert.ok(original.includes("tenant:create"));
-    await migrate("016_.*");
+    await migrate("(016|066|067|068|069|070)_.*");
     assert.deepEqual(adminCodes(await grants()), original);
 });

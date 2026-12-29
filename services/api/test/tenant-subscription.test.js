@@ -50,7 +50,7 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
             client.release(true); // A failed migration may leave an aborted transaction and advisory lock.
         }
     }
-    await migrate("(016|055|056|057|058|059|060)_.*");
+    await migrate("(016|055|056|057|058|059|060|066|067|068|069|070)_.*");
     const latest = async () => (await one("SELECT name FROM test_migrations ORDER BY id DESC LIMIT 1")).name;
     assert.equal(await latest(), "054_participation_limit_policies");
     const a = randomUUID(), b = randomUUID(), admin = randomUUID();
@@ -61,19 +61,19 @@ test("subscription ledger and tenant identifiers on private PostgreSQL", async t
     await t.test("migration aborts on each duplicate without changing identifiers", async () => {
         for (const index of ["uq_tenants_email_normalized", "uq_tenants_cnic_canonical"]) {
             const before = (await query("SELECT id,email,owner_cnic FROM tenants ORDER BY id")).rows;
-            await assert.rejects(migrate("016_.*"), error => error.code === "23505" && error.constraint === index);
+            await assert.rejects(migrate("(016|066|067|068|069|070)_.*"), error => error.code === "23505" && error.constraint === index);
             assert.deepEqual((await query("SELECT id,email,owner_cnic FROM tenants ORDER BY id")).rows, before);
             if (index === "uq_tenants_email_normalized")
                 await query("UPDATE tenants SET email='other@example.test' WHERE id=$1", [b]);
         }
     });
     await query("UPDATE tenants SET owner_cnic='11111-1111111-1' WHERE id=$1", [b]);
-    await migrate("016_.*");
+    await migrate("(016|066|067|068|069|070)_.*");
     assert.equal(await latest(), "060_commercial_draft_items");
     await t.test("057–060 roll back to the subscription ledger and reapply in order", async () => {
-        await migrate("016_.*", "down", 4);
+        await migrate("(016|066|067|068|069|070)_.*", "down", 4);
         assert.equal(await latest(), "056_subscription_payments");
-        await migrate("016_.*");
+        await migrate("(016|066|067|068|069|070)_.*");
         const { rows } = await query("SELECT name FROM test_migrations ORDER BY id DESC LIMIT 4");
         assert.deepEqual(rows.map(r => r.name), ["060_commercial_draft_items", "059_commercial_policy_boundaries",
             "058_commercial_policies", "057_optional_sale_draft_buyer"]);
