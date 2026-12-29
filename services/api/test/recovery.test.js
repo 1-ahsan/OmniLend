@@ -30,15 +30,11 @@ test("approval requires recovery and validates the optional referrer before cons
 test("sales calls use the same sale, employee, gross amount and client",async()=>{
     const sale={id:saleId,totalAmount:"100.00",referringEmployeeId:operator.employeeId};
     const calls=[];
-    const capture=(data,c)=>{ assert.equal(c,client); calls.push(data); };
+    const capture=({client:c},data)=>{ assert.equal(c,client); calls.push(data); };
     const service=new SaleService({compensation:{recordSalesBonus:capture,reverseSalesBonus:capture}});
     for (const op of ["recordSalesBonus","reverseSalesBonus"]) await service.salesBonus(op,{actor:manager,client},sale);
     assert.equal(calls.length,2);
-    for (const call of calls) {
-        assert.equal(call.saleId,saleId);
-        assert.equal(call.employeeId,operator.employeeId);
-        assert.equal(call.amount,"100.00");
-    }
+    assert.deepEqual(calls,[{saleId,employeeId:operator.employeeId,amount:"100.00"},{saleId}]);
 });
 
 function paymentFixture(assignment,compensation) {
@@ -61,7 +57,7 @@ function paymentFixture(assignment,compensation) {
 
 test("mixed down payment credits full receipt once and reversal references original payment",async()=>{
     const calls=[];
-    const capture=(data,c)=>{assert.equal(c,connection); calls.push(data);};
+    const capture=({client:c},data)=>{assert.equal(c,connection); calls.push(data);};
     const assignment={employeeId:agent,assignmentRevision:2};
     const {service,connection}=paymentFixture(assignment,{recordRecoveryBonus:capture,reverseRecoveryBonus:capture});
     await service.confirm(operator,paymentId);
@@ -71,7 +67,7 @@ test("mixed down payment credits full receipt once and reversal references origi
     assert.equal(calls[0].employeeId,agent);
     assert.equal(calls[0].assignmentRevision,2);
     assert.equal(calls[0].amount,"30.00");
-    assert.equal(calls[1].paymentId,paymentId);
+    assert.deepEqual(calls[1],{paymentId});
     assert.equal(calls[1].employeeId,undefined);
 });
 

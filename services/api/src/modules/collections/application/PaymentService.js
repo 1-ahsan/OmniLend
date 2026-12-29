@@ -76,10 +76,12 @@ export class PaymentService {
 
     async recoveryBonus(operation,actor,client,row,assignment) {
         requirePayment(this.compensation,503,"Compensation unavailable");
-        await this.compensation[operation]({tenantId:actor.tenantId,branchId:actor.branchId,
-            saleId:row.sale_id,paymentId:row.id,amount:row.amount,receivedBy:row.received_by,
-            actorId:actor.id,actorEmployeeId:actor.employeeId,confirmedAt:row.confirmed_at,
-            reversedAt:row.closed_at,...assignment},client);
+        const ctx={actor,client};
+        if (operation==="reverseRecoveryBonus") return this.compensation.reverseRecoveryBonus(ctx,{paymentId:row.id});
+        return this.compensation.recordRecoveryBonus(ctx,{
+            paymentId:row.id,employeeId:assignment.employeeId,
+            assignmentRevision:assignment.assignmentRevision,amount:row.amount
+        });
     }
 
     confirm(actor, paymentId) {

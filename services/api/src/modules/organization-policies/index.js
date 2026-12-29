@@ -1,3 +1,7 @@
+import CompensationService from "./application/services/CompensationService.js";
+import MonthlySalary from "./application/usecases/bonus/MonthlySalary.js";
+import PostgresCompensationRepository from "./infrastructure/repositories/PostgresCompensationRepository.js";
+import { createMonthlySalaryRouter } from "./presentation/routers/monthlySalaryRouter.js";
 import { createSaleApprovalPolicyRouter } from "./presentation/routers/saleApprovalPolicyRouter.js";
 import { GetSaleApprovalPolicy, SetSaleApprovalPolicy } from "./application/usecases/commercial/SaleApprovalPolicy.js";
 import PostgresSaleApprovalPolicyRepository from "./infrastructure/repositories/PostgresSaleApprovalPolicyRepository.js";
@@ -165,3 +169,8 @@ const approvalDependencies = {
 };
 export const saleApprovalPolicyRouter = createSaleApprovalPolicyRouter(
     new GetSaleApprovalPolicy(approvalDependencies), new SetSaleApprovalPolicy(approvalDependencies), authorize);
+
+const compensationDependencies = {...bonusDependencies, repository:new PostgresCompensationRepository()};
+export const compensationService = new CompensationService(compensationDependencies);
+export const monthlySalaryRouter = createMonthlySalaryRouter(
+    new MonthlySalary(compensationDependencies, compensationService), authorize);

@@ -4,7 +4,7 @@ import { saleDraftRoutes } from "./modules/sales/sale-draft/sale-draft.module.js
 import {stockTransferRoutes} from "./modules/inventory/stock-transfer/stock-transfer.module.js";
 import express from "express";
 import { employeeRouter } from "./modules/organization-management/employee/index.js";
-import { saleApprovalPolicyRouter, commercialPricingRouter, installmentDurationRouter, participationLimitRouter, designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./modules/organization-policies/index.js";
+import { monthlySalaryRouter, saleApprovalPolicyRouter, commercialPricingRouter, installmentDurationRouter, participationLimitRouter, designationRouter, salaryPolicyRouter, managerLimitRouter, attendancePolicyRouter, holidayRouter, bonusPolicyRouter } from "./modules/organization-policies/index.js";
 import { notificationRouter } from './shared/notifications/index.js';
 import { inventoryRoutes } from "./modules/inventory/serialized-stock/inventory.module.js";
 import { vendorLedgerRoutes, vendorPaymentRoutes } from "./modules/procurement/vendor-ledger/vendor-ledger.module.js";
@@ -58,6 +58,7 @@ app.use(cors({
 
 app.use(express.json());
 
+app.use("/api/compensation", authenticate, monthlySalaryRouter);
 app.use("/api/policies/sale-approval", authenticate, saleApprovalPolicyRouter);
 app.use("/api/organization-policies/commercial-pricing", authenticate, commercialPricingRouter);
 app.use("/api/organization-policies/installment-duration", authenticate, installmentDurationRouter);

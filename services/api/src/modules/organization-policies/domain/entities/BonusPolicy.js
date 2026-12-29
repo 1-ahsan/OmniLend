@@ -30,7 +30,7 @@ export default class BonusPolicy {
     }
 
     static calculate(policy, amount) {
-        const cents = SalaryPolicy.cents(amount);
+        const cents = SalaryPolicy.cents(amount, true);
         if (cents < SalaryPolicy.cents(policy.minimum_qualifying_amount ?? 0)) return "0.00";
         let bonus;
         if (policy.calculation_type === "FIXED_AMOUNT") {

@@ -32,10 +32,11 @@ export class SaleService {
     async salesBonus(operation,{actor,client},sale) {
         if (!sale.referringEmployeeId) return;
         check(this.compensation,503,"Compensation unavailable");
-        await this.compensation[operation]({tenantId:actor.tenantId,branchId:actor.branchId,
-            saleId:sale.id,employeeId:sale.referringEmployeeId,amount:sale.totalAmount,
-            actorId:actor.id,actorEmployeeId:actor.employeeId,approvedAt:sale.approvedAt,
-            cancelledAt:sale.cancelledAt},client);
+        const ctx={actor,client};
+        if (operation==="reverseSalesBonus") return this.compensation.reverseSalesBonus(ctx,{saleId:sale.id});
+        return this.compensation.recordSalesBonus(ctx,{
+            saleId:sale.id,employeeId:sale.referringEmployeeId,amount:sale.totalAmount
+        });
     }
 
     execute(actor,action,id,body,key) {

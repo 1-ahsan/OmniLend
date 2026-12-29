@@ -28,12 +28,14 @@ export async function reversalTests(t, context, sales) {
             await sales.syncCollectionState(state,c);
             const status=state.outstanding==="0.00" ? "completed" : "approved";
             await c.query("UPDATE sales SET status=$1 WHERE tenant_id=$2 AND id=$3",[status,tenantId,state.saleId]);
+            clients.set(state.paymentId,c);
             states.set(state.saleId,state);
             return {status};
         }
     };
-    const compensation={reverseRecoveryBonus(event,c){
-        assert.equal(c,clients.get(event.saleId));
+    const compensation={reverseRecoveryBonus({actor,client},event){
+        assert.equal(actor.role,"MANAGER");
+        assert.equal(clients.get(event.paymentId),client);
         assert.ok(event.paymentId);
     }};
     const service=createPaymentService(adapter,compensation);

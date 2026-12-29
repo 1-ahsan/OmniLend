@@ -9,6 +9,8 @@ export default class PublishBonusPolicy extends BonusOperation {
             const today = await this.service.getTenantBusinessDate(actor.tenantId, null, client);
             check(data.effectiveFrom >= today, 409, "Cannot backdate a bonus policy");
             if (prior) {
+                check(Boolean(prior.automatic) === Boolean(data.automatic)
+                    && (!prior.automatic || prior.bonus_type === data.bonusType), 409, "Cannot change automatic scope");
                 check(data.effectiveFrom > today && data.effectiveFrom > prior.effective_from,
                     409, "Updates must begin after today and the previous start");
                 check(!prior.discontinued_at, 409, "Policy already discontinued");

@@ -215,10 +215,9 @@ test("Collections in disposable PostgreSQL", async t=>{
             }
         }
     });
+    await migrate("up",undefined,"016_.*",true);
     await t.test("payment HTTP, scoped history, receipt data and production Sales gates",
         child=>paymentHttp(child,{...context,operator:peer,peer:operator},sales));
-    const extension=await import("../../database/migrations/074_manager_handovers.js");
-    await extension.up({sql:sql=>pool.query(sql)});
     await t.test("aggregate custody and handovers",child=>handoverTests(child,context,service));
     await t.test("grant revoked during tenant lock wait prevents posting",async()=>{
         const p=await record(await sale(),"1000");

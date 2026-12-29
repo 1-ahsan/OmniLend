@@ -27,9 +27,9 @@ export async function fixture(t) {
     process.env.PERSON_ENCRYPTION_KEY_V1 = randomBytes(32).toString("base64");
     process.env.PERSON_LOOKUP_KEY_V1 = randomBytes(32).toString("base64");
     process.env.JWT_SECRET = randomUUID();
-    const migrate = (direction="up",count,ignorePattern="016_.*") => runner({
+    const migrate = (direction="up",count,ignorePattern="016_.*",current=false) => runner({
         databaseUrl:process.env.DATABASE_URL,dir:resolve("../database/migrations"),
-        migrationsTable:"test_migrations",ignorePattern:"07[1-4]_.*|"+ignorePattern,direction,count,log:()=>{}
+        migrationsTable:"test_migrations",ignorePattern:current ? ignorePattern : "07[1-7]_.*|"+ignorePattern,direction,count,log:()=>{}
     });
     await migrate("up",undefined,"(016|02[5-9]|0[3-9][0-9])_.*");
     ({pool} = await import("../src/config/database.js"));

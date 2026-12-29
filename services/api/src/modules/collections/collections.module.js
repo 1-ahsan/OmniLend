@@ -1,3 +1,4 @@
+import { compensationService } from "../organization-policies/index.js";
 import { saleService } from "../sales/sale/sale.module.js";
 import { SaleReceivables } from "../sales/sale/application/SaleReceivables.js";
 import { pool } from "../../config/database.js";
@@ -44,5 +45,5 @@ export function createCollectionsRoutes(saleService,compensation) {
     return createPaymentRoutes(controller);
 }
 
-export const paymentService = createPaymentService(new SaleReceivables(saleService));
+export const paymentService = createPaymentService(new SaleReceivables(saleService),compensationService);
 export const paymentRoutes = createPaymentRoutes(new PaymentController(paymentService,queries,receiptService));

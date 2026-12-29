@@ -68,8 +68,8 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
     });
     const terms={version:1,mode:"installment",months:6,downPayment:"30.00",items:[unit]};
     await call(200,manager,path+"/commercial","PUT",terms);
-    await t.test("063 through 074 replay with held draft and no stock mutation",async()=>{
-        await runner({...options,direction:"down",count:12});
+    await t.test("063 through 077 replay with held draft and no stock mutation",async()=>{
+        await runner({...options,direction:"down",count:15});
         await stock("RESERVED",0);
         await runner({...options,direction:"up"});
         await stock("RESERVED",0);
@@ -190,7 +190,7 @@ export async function saleApprovalTests(t,{pool,row,migration,base,owner,manager
             assert.equal(await row("SELECT FROM "+table+" WHERE sale_id=$1",[sale.id]),undefined);
         const reservations=await import("../../database/migrations/064_sale_reservations.js");
         await assert.rejects(uow.execute(c=>reservations.down({sql:sql=>c.query(sql)})),/Preserve sale reservation history/);
-        await assert.rejects(runner({...options,direction:"down",count:3}),/Preserve recovery history/);
+        await assert.rejects(runner({...options,direction:"down",count:6}),/Preserve recovery history/);
         await runner({...options,direction:"up"});
         await stock("RESERVED",0);
     });

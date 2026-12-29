@@ -1,8 +1,9 @@
 import { check } from "./Designation.js";
 
 export default class SalaryPolicy {
-    static cents(value) {
-        check(["number", "string"].includes(typeof value) && /^\d{1,10}(\.\d{1,2})?$/.test(String(value)),
+    static cents(value, businessAmount = false) {
+        const format = businessAmount ? /^\d{1,12}(\.\d{1,2})?$/ : /^\d{1,10}(\.\d{1,2})?$/;
+        check(["number", "string"].includes(typeof value) && format.test(String(value)),
             400, "Expected a nonnegative amount with at most two decimal places");
         const [whole, fraction = ""] = String(value).split(".");
         return BigInt(whole + fraction.padEnd(2, "0"));

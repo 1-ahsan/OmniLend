@@ -6,22 +6,9 @@ import { changeDuringWrite } from "./platform-authorization.js";
 import { waitForBlock } from "./purchase-concurrency.js";
 
 export async function deliveryTests(t,{recoveryAgentId,pool,row,manager,operator,owner,profile,call,send,tenant,uow,options,createSaleService}) {
-    const {paymentService}=await import("../src/modules/collections/collections.module.js");
-    const original=paymentService.compensation;
-    paymentService.compensation={
-        recordRecoveryBonus(event,c) {
-            assert.equal(event.employeeId,recoveryAgentId);
-            assert.equal(c.getTransactionStatus(),"T");
-        },
-        reverseRecoveryBonus(event,c) {
-            assert.ok(event.paymentId);
-            assert.equal(c.getTransactionStatus(),"T");
-        }
-    };
-    t.after(()=>{paymentService.compensation=original;});
     let serial=0;
     const policy=dueDay=>call(200,owner,"/policies/sale-approval","PUT",{minimumGuarantors:0,dueDay});
-    async function approve(downPayment,quantity=1,mode="installment") {
+    async function approve(downPayment,quantity=1,mode="installment",referringEmployeeId) {
         const n=++serial;
         const product=await row("INSERT INTO products(tenant_id,name,company,model) VALUES($1,'Issue','Test',$2) RETURNING id",
             [tenant,"Issue-"+n]);
@@ -34,7 +21,7 @@ export async function deliveryTests(t,{recoveryAgentId,pool,row,manager,operator
         const draft=await call(201,operator,"/sale-drafts","POST",{buyer:profile("923456789001"+n)});
         const path="/sale-drafts/"+draft.id;
         await call(200,operator,path+"/commercial","PUT",{version:1,mode,items,...mode==="cash"?{}:{months:7,downPayment}});
-        return call(200,manager,path+"/approve","POST",{version:2,...mode==="installment"?{recoveryAgentId}:{}});
+        return call(200,manager,path+"/approve","POST",{version:2,referringEmployeeId,...mode==="installment"?{recoveryAgentId}:{}});
     }
     const schedule=async id=>(await pool.query(`SELECT installment_no AS n,amount::text,due_date::text AS due
         FROM sale_installments WHERE sale_id=$1 ORDER BY installment_no`,[id])).rows;
@@ -212,7 +199,18 @@ export async function deliveryTests(t,{recoveryAgentId,pool,row,manager,operator
         }
     });
     await t.test("real confirmation, delivery, settlement, reversal and custody share committed evidence",async()=>{
-        const sale=await approve("30.01");
+        const {organizationPolicyService}=await import("../src/modules/organization-policies/index.js");
+        const effectiveFrom=await organizationPolicyService.getTenantBusinessDate(tenant);
+        const publish=terms=>call(201,owner,"/organization-policies/bonus-policies","POST",
+            {automatic:true,name:"Integrated bonus",effectiveFrom,...terms});
+        await publish({bonusType:"SALES",calculationType:"PERCENTAGE",percentage:"5.0000"});
+        await publish({bonusType:"RECOVERY",calculationType:"FIXED_AMOUNT",fixedAmount:"10.00"});
+        const sale=await approve("30.01",1,"installment",operator.employeeId);
+        const entries=async id=>(await pool.query(`SELECT employee_id,assignment_revision,basis,amount
+            FROM bonus_entries WHERE sale_id=$1 AND payment_id IS NOT DISTINCT FROM $2 ORDER BY created_at`,
+            [sale.id,id])).rows;
+        assert.deepEqual(await entries(null),[{employee_id:operator.employeeId,assignment_revision:null,
+            basis:"120.00",amount:"6.00"}]);
         const record=amount=>call(201,operator,"/payments","POST",{saleId:sale.id,amount});
         const confirm=p=>call(200,operator,"/payments/"+p.id+"/confirm","POST",{});
         const reverse=(p,status)=>call(status,manager,"/payments/"+p.id+"/reverse","POST",{reason:"Correction"});
@@ -229,7 +227,16 @@ export async function deliveryTests(t,{recoveryAgentId,pool,row,manager,operator
         assert.deepEqual(await schedule(sale.id),[]);
         assert.equal(await cash(),"0.00");
         assert.equal(await row("SELECT FROM payment_allocations WHERE sale_id=$1",[sale.id]),undefined);
+        assert.deepEqual(await entries(first.id),[]);
+        await pool.query("ALTER TABLE bonus_entries ADD CONSTRAINT fail_earning CHECK(false) NOT VALID");
+        try { await call(500,operator,"/payments/"+first.id+"/confirm","POST",{}); }
+        finally { await pool.query("ALTER TABLE bonus_entries DROP CONSTRAINT fail_earning"); }
+        assert.equal(await cash(),"0.00");
+        assert.deepEqual(await schedule(sale.id),[]);
         await Promise.all([confirm(first),confirm(first)]);
+        assert.equal((await row("SELECT count(*)::int AS n FROM payment_allocations WHERE payment_id=$1",[first.id])).n,2);
+        assert.deepEqual(await entries(first.id),[{employee_id:recoveryAgentId,assignment_revision:"1",
+            basis:"31.01",amount:"10.00"}]);
         await stock(sale,"SOLD");
         const lines=await schedule(sale.id);
         assert.equal(lines.length,7);
@@ -240,15 +247,62 @@ export async function deliveryTests(t,{recoveryAgentId,pool,row,manager,operator
         assert.equal(await cash(),"31.01");
         await reverse(first,409);
         const last=await record("88.99");
+        const replacement=await row(`INSERT INTO employees(tenant_id,branch_id,name,role,designation_id)
+            SELECT tenant_id,$2,'Replacement','agent',id FROM employee_designations
+            WHERE tenant_id=$1 AND system_code='RECOVERY_AGENT' RETURNING id`,[tenant,manager.branchId]);
+        const agents=await call(200,manager,"/recovery-agents");
+        assert.ok(agents.some(e=>e.id===replacement.id));
+        await call(403,operator,"/recovery-agents");
+        const assign=(expectedRevision,id)=>call(200,manager,"/sales/"+sale.id+"/reassign","POST",
+            {expectedRevision,recoveryAgentId:id,reason:"Coverage change"});
+        await assign(1,replacement.id);
+        const {saleService}=await import("../src/modules/sales/sale/sale.module.js");
+        const clock=saleService.read.clock;
+        try {
+            saleService.read.clock=()=>new Date(lines[0].due+"T19:00:00Z");
+            const late=await call(200,manager,"/recovery-agents/overdue-installments?recoveryAgentId="+replacement.id);
+            assert.equal(late.length,1);
+            assert.equal(late[0].saleId,sale.id);
+        } finally { saleService.read.clock=clock; }
         await confirm(last);
+        const original={employee_id:replacement.id,assignment_revision:"2",basis:"88.99",amount:"10.00"};
+        assert.deepEqual(await entries(last.id),[original]);
         assert.equal((await detail()).status,"completed");
         assert.equal(await cash(),"120.00");
         assert.equal(await row("SELECT FROM sale_installments WHERE sale_id=$1 AND status<>'paid'",[sale.id]),undefined);
+        await pool.query("UPDATE employees SET employment_status='inactive' WHERE id=$1",[replacement.id]);
+        assert.equal((await detail()).recoveryAgentId,null);
         await reverse(last,200);
+        assert.deepEqual(await entries(last.id),[original,{...original,amount:"-10.00"}]);
         assert.equal((await detail()).outstanding,"88.99");
         assert.equal((await row("SELECT status FROM sales WHERE id=$1",[sale.id])).status,"approved");
         assert.equal(await cash(),"31.01");
         assert.deepEqual(await schedule(sale.id),lines);
+        const unassigned=await record("1.00");
+        await confirm(unassigned);
+        assert.deepEqual(await entries(unassigned.id),[]);
+        await assign(3,recoveryAgentId);
+        assert.deepEqual(await entries(unassigned.id),[]);
+        await reverse(unassigned,200);
+        const cashPath="/cash-handovers";
+        const request=()=>call(201,manager,cashPath+"/requests","POST",{operatorId:operator.employeeId,amount:"2.00"});
+        const withdrawn=await request();
+        await call(200,manager,cashPath+"/"+withdrawn.id+"/withdraw","POST",{});
+        assert.equal(await cash(),"31.01");
+        const pending=await request();
+        const path=cashPath+"/"+pending.id;
+        await call(409,manager,path+"/decide","POST",{countedAmount:"2.00"});
+        await call(200,operator,path+"/hand-over","POST",{});
+        await call(409,manager,path+"/withdraw","POST",{});
+        for(let i=0;i<2;i++) await call(200,manager,path+"/decide","POST",{countedAmount:"2.00"});
+        assert.equal(await cash(),"29.01");
+    });
+    await t.test("referral cancellation reverses the original sale",async()=>{
+        const sale=await approve("0.00",1,"installment",operator.employeeId);
+        await call(200,manager,"/sales/"+sale.id+"/cancel","POST",{reason:"Changed plans"});
+        const result=await pool.query("SELECT id,amount,reversal_of FROM bonus_entries WHERE sale_id=$1 ORDER BY created_at",[sale.id]);
+        assert.deepEqual(result.rows.map(e=>e.amount),["6.00","-6.00"]);
+        assert.equal(result.rows[1].reversal_of,result.rows[0].id);
     });
     await t.test("cash settles on confirmation and zero upfront requires explicit delivery",async()=>{
         for (const mode of ["cash","installment"]) {

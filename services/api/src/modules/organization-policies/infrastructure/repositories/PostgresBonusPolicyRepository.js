@@ -10,11 +10,11 @@ export default class PostgresBonusPolicyRepository extends IBonusPolicyRepositor
     async read(actor, filters, client = this.pool) {
         const { policyId, policyKey, bonusType, designationId, day, active, page = 1, limit = null } = filters;
         const { rows } = await client.query(`
-            SELECT p.id,p.tenant_id,p.policy_key,p.name,p.description,p.bonus_type,p.calculation_type,
+            SELECT p.id,p.automatic,p.tenant_id,p.policy_key,p.name,p.description,p.bonus_type,p.calculation_type,
                    p.fixed_amount,p.percentage,p.minimum_qualifying_amount,p.created_by,p.created_at,
                    p.discontinued_at,p.discontinued_by,
                    p.effective_from::text AS effective_from,p.effective_to::text AS effective_to,
-                   visible.designation_ids
+                   COALESCE(visible.designation_ids, ARRAY[]::uuid[]) AS designation_ids
             FROM bonus_policies p
             CROSS JOIN LATERAL (
                 SELECT array_agg(d.id ORDER BY d.id) AS designation_ids
@@ -23,7 +23,7 @@ export default class PostgresBonusPolicyRepository extends IBonusPolicyRepositor
                 WHERE a.tenant_id=p.tenant_id AND a.bonus_policy_id=p.id
                   AND ($2::boolean OR d.branch_id IS NULL OR d.branch_id=$3)
             ) visible
-            WHERE p.tenant_id=$1 AND visible.designation_ids IS NOT NULL
+            WHERE p.tenant_id=$1 AND (visible.designation_ids IS NOT NULL OR ($2 AND p.automatic))
               AND ($4::uuid IS NULL OR p.id=$4)
               AND ($5::uuid IS NULL OR p.policy_key=$5)
               AND ($6::text IS NULL OR p.bonus_type=$6)
@@ -40,11 +40,11 @@ export default class PostgresBonusPolicyRepository extends IBonusPolicyRepositor
     async insert(actor, data, policyKey, client) {
         const { rows } = await client.query(`
             INSERT INTO bonus_policies(tenant_id,created_by,policy_key,name,description,bonus_type,
-                calculation_type,fixed_amount,percentage,minimum_qualifying_amount,effective_from,effective_to)
-            VALUES ($1,$2,COALESCE($3::uuid,gen_random_uuid()),$4,$5,$6,$7,$8,$9,$10,$11,$12)
+                calculation_type,fixed_amount,percentage,minimum_qualifying_amount,effective_from,effective_to,automatic)
+            VALUES ($1,$2,COALESCE($3::uuid,gen_random_uuid()),$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
             RETURNING id`, [actor.tenantId, actor.id, policyKey, data.name, data.description,
             data.bonusType, data.calculationType, data.fixedAmount, data.percentage,
-            data.minimumQualifyingAmount, data.effectiveFrom, data.effectiveTo]);
+            data.minimumQualifyingAmount, data.effectiveFrom, data.effectiveTo, data.automatic ?? false]);
         const policyId = rows[0].id;
         await client.query(`
             INSERT INTO bonus_policy_designations(tenant_id,bonus_policy_id,designation_id)

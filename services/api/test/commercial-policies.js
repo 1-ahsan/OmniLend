@@ -7,7 +7,7 @@ import { changeDuringWrite } from "./platform-authorization.js";
 
 export async function commercialPolicyTests(t, {pool,row,migration,base,owner,outsider,manager,peer,foreign,operator,tenant}) {
     // The shared Person fixture is at 054. Restore its exact boundary after these tests.
-    const options = { ...migration, ignorePattern:"(016|055|056|063|064|065|066|067|068|069|070|071|072|073|074)_.*" };
+    const options = { ...migration, ignorePattern:"(016|055|056|063|064|065|066|067|068|069|070|071|072|073|074|075|076|077)_.*" };
     await runner({...options,direction:"up"});
     const pricing = { minimumCashMarkupPercent:"5.25", minimumInstallmentMarkupPercent:"12.00", minimumDownPaymentPercent:"25.00" };
     const duration = { minimumMonths:3, maximumMonths:18 };
@@ -135,7 +135,7 @@ export async function commercialPolicyTests(t, {pool,row,migration,base,owner,ou
             VALUES($1,$2,1,3,'2000-01-01','2001-01-01')`,[tenant,outsider.id]),{code:"23503"});
     });
     await runner({...options,direction:"down",count:2});
-    options.ignorePattern="(016|055|056|061|062|063|064|065|066|067|068|069|070|071|072|073|074)_.*";
+    options.ignorePattern="(016|055|056|061|062|063|064|065|066|067|068|069|070|071|072|073|074|075|076|077)_.*";
     await t.test("060 rollback and reapplication preserve existing drafts and participants",async()=>{
         const draft = await call(201,manager,"../sale-drafts","POST",{guarantors:[
             {name:"Upgrade",cnic:"9234512345678",phone:"03001234567",address:"City",income:"90.00"}]});

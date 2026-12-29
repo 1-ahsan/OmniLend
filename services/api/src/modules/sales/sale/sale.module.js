@@ -6,7 +6,7 @@ import { authorizationService } from "../../../system-foundations/authorization/
 import { personService,personCorrectionService } from "../../identity/person/person.module.js";
 import { customerService } from "../../identity/customer/customer.module.js";
 import { guarantorService } from "../../identity/guarantor/guarantor.module.js";
-import { commercialPolicyService,participationLimitService } from "../../organization-policies/index.js";
+import { compensationService, commercialPolicyService,participationLimitService } from "../../organization-policies/index.js";
 import PostgresSaleApprovalPolicyRepository from "../../organization-policies/infrastructure/repositories/PostgresSaleApprovalPolicyRepository.js";
 import { commercialQuotationService } from "../quotation/quotation.module.js";
 import { assertApprovalAllowed } from "../sale-draft/sale-draft.module.js";
@@ -39,5 +39,5 @@ export function createSaleService(collections,clock=()=>new Date(),compensation)
     });
 }
 
-export const saleService = createSaleService(new PostgresAllocationReader());
+export const saleService = createSaleService(new PostgresAllocationReader(),undefined,compensationService);
 export const saleRoutes = createSaleRoutes(saleService);
