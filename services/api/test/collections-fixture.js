@@ -5,16 +5,16 @@ import { randomUUID, randomBytes } from "node:crypto";
 import { runner } from "node-pg-migrate";
 import { PostgresUnitOfWork } from "../src/config/PostgresUnitOfWork.js";
 
-export async function fixture(t) {
+export async function disposableCluster(t, close) {
     const dir = mkdtempSync(resolve(".pay-"));
     const cluster = dir + "/pg";
-    let pool, started = false;
+    let started = false;
     const env = { PATH:process.env.PATH, LC_ALL:"C", HOME:dir };
     const { REGRESSION_ROOT, REGRESSION_CTL } = process.env;
     if (REGRESSION_ROOT) Object.assign(env, { REGRESSION_ROOT, REGRESSION_CTL });
     const run = (command,...args) => execFileSync(command,["-D",cluster,...args],{env});
     t.after(async () => {
-        await pool?.end();
+        await close?.();
         if (started) run("pg_ctl","-m","fast","-w","stop");
         rmSync(dir,{recursive:true});
     });
@@ -27,6 +27,11 @@ export async function fixture(t) {
     process.env.PERSON_ENCRYPTION_KEY_V1 = randomBytes(32).toString("base64");
     process.env.PERSON_LOOKUP_KEY_V1 = randomBytes(32).toString("base64");
     process.env.JWT_SECRET = randomUUID();
+}
+
+export async function fixture(t) {
+    let pool;
+    await disposableCluster(t,()=>pool?.end());
     const migrate = (direction="up",count,ignorePattern="016_.*",current=false) => runner({
         databaseUrl:process.env.DATABASE_URL,dir:resolve("../database/migrations"),
         migrationsTable:"test_migrations",ignorePattern:current ? ignorePattern : "07[1-7]_.*|"+ignorePattern,direction,count,log:()=>{}

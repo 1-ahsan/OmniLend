@@ -1,3 +1,5 @@
+import { getDashboardFinancials } from "./modules/dashboard/application/DashboardFinancials.js";
+import { createDashboardRoutes } from "./modules/dashboard/dashboard.module.js";
 import { saleRoutes } from "./modules/sales/sale/sale.module.js";
 import { paymentRoutes, handoverRoutes } from "./modules/collections/collections.module.js";
 import { saleDraftRoutes } from "./modules/sales/sale-draft/sale-draft.module.js";
@@ -58,6 +60,7 @@ app.use(cors({
 
 app.use(express.json());
 
+app.use("/api/dashboard", authenticate, createDashboardRoutes({ getDashboardFinancials }));
 app.use("/api/compensation", authenticate, monthlySalaryRouter);
 app.use("/api/policies/sale-approval", authenticate, saleApprovalPolicyRouter);
 app.use("/api/organization-policies/commercial-pricing", authenticate, commercialPricingRouter);

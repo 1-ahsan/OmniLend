@@ -6,6 +6,12 @@ import { changeDuringWrite } from "./platform-authorization.js";
 import { waitForBlock } from "./purchase-concurrency.js";
 
 export async function deliveryTests(t,{recoveryAgentId,pool,row,manager,operator,owner,profile,call,send,tenant,uow,options,createSaleService}) {
+    const dashboard=async actor=>{
+        const result=await send(actor,"/dashboard");
+        assert.equal(result.status,200);
+        return result;
+    };
+    const delta=(after,before)=>BigInt(after.replace(".",""))-BigInt(before.replace(".",""));
     let serial=0;
     const policy=dueDay=>call(200,owner,"/policies/sale-approval","PUT",{minimumGuarantors:0,dueDay});
     async function approve(downPayment,quantity=1,mode="installment",referringEmployeeId) {
@@ -205,6 +211,7 @@ export async function deliveryTests(t,{recoveryAgentId,pool,row,manager,operator
             {automatic:true,name:"Integrated bonus",effectiveFrom,...terms});
         await publish({bonusType:"SALES",calculationType:"PERCENTAGE",percentage:"5.0000"});
         await publish({bonusType:"RECOVERY",calculationType:"FIXED_AMOUNT",fixedAmount:"10.00"});
+        const baseline=await dashboard(manager);
         const sale=await approve("30.01",1,"installment",operator.employeeId);
         const entries=async id=>(await pool.query(`SELECT employee_id,assignment_revision,basis,amount
             FROM bonus_entries WHERE sale_id=$1 AND payment_id IS NOT DISTINCT FROM $2 ORDER BY created_at`,
@@ -218,6 +225,10 @@ export async function deliveryTests(t,{recoveryAgentId,pool,row,manager,operator
         const cash=async()=>(await call(200,operator,"/payments/balance")).amount;
         await call(409,operator,"/payments","POST",{saleId:sale.id,amount:"30.00"});
         const first=await record("31.01");
+        const recorded=await dashboard(manager);
+        assert.equal(delta(recorded.sales.todayAmount,baseline.sales.todayAmount),12000n);
+        assert.deepEqual(recorded.collections,baseline.collections);
+        assert.deepEqual(recorded.receivables,baseline.receivables);
         assert.equal((await detail()).hasPendingReceipts,true);
         await call(409,manager,"/sales/"+sale.id+"/cancel","POST",{reason:"Pending"});
         await pool.query("ALTER TABLE audit_logs ADD CONSTRAINT reject_post CHECK(action<>'payment.confirmed') NOT VALID");
@@ -245,6 +256,16 @@ export async function deliveryTests(t,{recoveryAgentId,pool,row,manager,operator
         assert.equal(partial.installments[0].paid,"1.00");
         assert.equal(partial.outstanding,"88.99");
         assert.equal(await cash(),"31.01");
+        const posted=await dashboard(manager);
+        assert.deepEqual(posted.sales,recorded.sales);
+        assert.equal(delta(posted.collections.todayAmount,recorded.collections.todayAmount),3101n);
+        assert.equal(delta(posted.receivables.outstandingAmount,recorded.receivables.outstandingAmount),8899n);
+        const personal=await dashboard(operator);
+        assert.equal(personal.collections.todayAmount,"31.01");
+        assert.equal(personal.cashCustody.operatorAmount,"31.01");
+        assert.equal(personal.sales.todayAmount,undefined);
+        const organization=await dashboard(owner);
+        assert.deepEqual(organization.branches.find(b=>b.branchId===manager.branchId).sales,posted.sales);
         await reverse(first,409);
         const last=await record("88.99");
         const replacement=await row(`INSERT INTO employees(tenant_id,branch_id,name,role,designation_id)
@@ -256,6 +277,8 @@ export async function deliveryTests(t,{recoveryAgentId,pool,row,manager,operator
         const assign=(expectedRevision,id)=>call(200,manager,"/sales/"+sale.id+"/reassign","POST",
             {expectedRevision,recoveryAgentId:id,reason:"Coverage change"});
         await assign(1,replacement.id);
+        const reassigned=await dashboard(manager);
+        assert.ok(reassigned.recovery.some(r=>r.employeeId===replacement.id && r.activeSalesCount===1));
         const {saleService}=await import("../src/modules/sales/sale/sale.module.js");
         const clock=saleService.read.clock;
         try {
@@ -272,7 +295,12 @@ export async function deliveryTests(t,{recoveryAgentId,pool,row,manager,operator
         assert.equal(await row("SELECT FROM sale_installments WHERE sale_id=$1 AND status<>'paid'",[sale.id]),undefined);
         await pool.query("UPDATE employees SET employment_status='inactive' WHERE id=$1",[replacement.id]);
         assert.equal((await detail()).recoveryAgentId,null);
+        assert.equal(delta((await dashboard(manager)).collections.todayAmount,posted.collections.todayAmount),8899n);
         await reverse(last,200);
+        const reopened=await dashboard(manager);
+        assert.deepEqual(reopened.collections,posted.collections);
+        assert.ok(!reopened.recovery.some(r=>r.employeeId===replacement.id));
+        assert.deepEqual(reopened.receivables,posted.receivables);
         assert.deepEqual(await entries(last.id),[original,{...original,amount:"-10.00"}]);
         assert.equal((await detail()).outstanding,"88.99");
         assert.equal((await row("SELECT status FROM sales WHERE id=$1",[sale.id])).status,"approved");
@@ -306,6 +334,7 @@ export async function deliveryTests(t,{recoveryAgentId,pool,row,manager,operator
     });
     await t.test("cash settles on confirmation and zero upfront requires explicit delivery",async()=>{
         for (const mode of ["cash","installment"]) {
+            const initial=await dashboard(manager);
             const sale=await approve("0.00",1,mode);
             const input={saleId:sale.id,amount:sale.totalAmount};
             if (mode==="installment") {
@@ -315,6 +344,10 @@ export async function deliveryTests(t,{recoveryAgentId,pool,row,manager,operator
             const p=await call(201,operator,"/payments","POST",input);
             await call(200,operator,"/payments/"+p.id+"/confirm","POST",{});
             const detail=await call(200,manager,"/sales/"+sale.id);
+            const settled=await dashboard(manager);
+            for (const key of ["sales","collections"]) {
+                assert.equal(delta(settled[key].todayAmount,initial[key].todayAmount),delta(sale.totalAmount,"0.00"));
+            }
             assert.equal(detail.lifecycle,"settled");
             assert.equal(detail.installments.length,mode==="cash" ? 0 : 7);
             await stock(sale,"SOLD");
