@@ -1,3 +1,4 @@
+import DashboardMetrics from './DashboardMetrics.jsx';
 import { useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { getSession, permissionState, subscribeSession } from '../../auth/utils/authSession.js';
@@ -89,6 +90,7 @@ export default function DashboardSections({ manager = false }) {
     const purchasing = <Links title="Procurement" entries={procurement} />;
     return <div className="space-y-5 text-sm text-gray-700">
         <DashboardHeading role={manager ? 'Manager' : 'Data Operator'} />
+        <DashboardMetrics />
         <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">
             {manager ? <>
                 <PendingApprovals />
