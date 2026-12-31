@@ -28,6 +28,7 @@ function moduleNavigation(base) {
         canVisit(base + '/sale-drafts')
             ? { label: 'Sale Drafts', path: base + '/sale-drafts', icon: FileText }
             : { label: 'New Sale Draft', path: base + '/sale-drafts/new', icon: FileText },
+        { label: 'Cash handovers', path: base + '/cash-handovers', icon: CreditCard },
         { label: 'Sales', path: base + '/sales', icon: ShoppingCart },
         ...(base === '/manager' ? [{ label: 'Overdue recovery', path: base + '/recovery', icon: Users }] : []),
         { label: 'Guarantors', path: `${base}/guarantors`, icon: Users },

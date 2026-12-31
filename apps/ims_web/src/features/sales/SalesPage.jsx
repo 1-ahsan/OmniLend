@@ -1,5 +1,11 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
-import { useParams } from 'react-router-dom';
+import { canOpen } from '../auth/utils/portalAccess.js';
+import { CurrentBalances } from '../finance/Balances.jsx';
+import Actions from '../finance/Actions.jsx';
+import History from '../finance/History.jsx';
+import { short } from '../finance/reads.js';
+import { saleActions } from '../finance/actions.js';
+import { Link, useParams } from 'react-router-dom';
 import { BackLink, RecordLink } from '../../shared/components/RecordLink.jsx';
 import AppLayout from '../../shared/layouts/AppLayout.jsx';
 import { homePath } from '../../shared/utils/navigation.js';
@@ -56,21 +62,30 @@ function Detail({ id }) {
     const manager = getSession()?.user.accountType === 'tenant_manager';
     return <>
         <BackLink fallback={homePath() + '/sales'} />
-        {notice && <p role="status">{notice}</p>}
+        {notice && <div role="status">{notice}</div>}
         <Read result={result}>{sale => <>
-            <h2 className="font-semibold">Sale {sale.id}</h2>
+            <h2 className="font-semibold">Sale {short(sale.id)}</h2>
             <Summary sale={sale} />
+            {sale.hasPendingReceipts && <p>Pending payments exist. Review payment history before recording more.</p>}
+            <Actions row={sale} actions={saleActions(sale)} refresh={(message, data, action) => {
+                notify(action === 'record' ? <Link className="text-blue-700" to={homePath() + '/payments/' + data.id}>
+                    Payment recorded. Open payment {short(data.id)} to confirm.
+                </Link> : message);
+                result.retry();
+            }} />
             {manager && sale.mode === 'installment' && <>
-                <p>Recovery Agent · {sale.recoveryAgentId === null ? 'Unassigned' : sale.recoveryAgentId ?? 'Unavailable'}</p>
+                <p>Recovery Agent · {sale.recoveryAgentId === null ? 'Unassigned' : short(sale.recoveryAgentId)}</p>
                 {canAssign(sale) && <Assignment sale={sale} refresh={text => { notify(text); result.retry(); }} />}
             </>}
-            {manager && sale.referringEmployeeId && <p>Referring employee · {sale.referringEmployeeId}</p>}
+            {manager && sale.referringEmployeeId && <p>Referring employee · {short(sale.referringEmployeeId)}</p>}
             <h2 className="font-semibold">Installments</h2>
             {!sale.installments.length && <p>No scheduled installments.</p>}
             {sale.installments.map(row => <div key={row.id} className="border-b border-gray-200 py-2">
                 <p>#{row.installmentNo} · {row.dueDate} · {row.status}</p>
                 <p>Amount {amount(row.amount)} · Paid {amount(row.paid)} · Outstanding {amount(row.outstanding)}</p>
             </div>)}
+            <CurrentBalances />
+            {canOpen('payments') && <History saleId={sale.id} />}
         </>}</Read>
     </>;
 }
@@ -96,14 +111,16 @@ function Directory({ recovery }) {
             {rows.map(row => <article key={recovery ? row.installmentId : row.id}
                 className="space-y-2 rounded-md border border-gray-200 bg-white p-4">
                 <RecordLink className="text-blue-700" to={homePath() + '/sales/' + (recovery ? row.saleId : row.id)}>
-                    Sale {recovery ? row.saleId : row.id}
+                    Sale {short(recovery ? row.saleId : row.id)}
                 </RecordLink>
                 {recovery ? <>
-                    <p>Agent {row.recoveryAgentId} · Installment #{row.installmentNo} · Due {row.dueDate}</p>
+                    <p>Agent {short(row.recoveryAgentId)} · Installment #{row.installmentNo} · Due {row.dueDate}</p>
                     <p>Amount {amount(row.amount)} · Paid {amount(row.paid)} · Outstanding {amount(row.outstanding)}</p>
                 </> : <Summary sale={row} />}
             </article>)}
             <Pager page={page} setPage={setPage} more={more} />
+            <CurrentBalances />
+            {canOpen('payments') && <History saleId={sale.id} />}
         </>}</Read>
     </>;
 }

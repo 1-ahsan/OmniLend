@@ -1,3 +1,4 @@
+import FinancePage from '../features/finance/FinancePage.jsx';
 import SalesPage from '../features/sales/SalesPage.jsx';
 import CommercialDraftPage from '../features/saleDraft/pages/CommercialDraftPage.jsx';
 import SaleDraftEditorPage from '../features/saleDraft/pages/SaleDraftEditorPage.jsx';
@@ -54,6 +55,10 @@ function protectPage(route) {
 function moduleRoutes(base) {
     return [
         { path: `${base}/person-corrections`, element: <CorrectionsPage /> },
+        { path: `${base}/payments`, element: <FinancePage /> },
+        { path: `${base}/payments/:id`, element: <FinancePage /> },
+        { path: `${base}/cash-handovers`, element: <FinancePage cash /> },
+        { path: `${base}/cash-handovers/:id`, element: <FinancePage cash /> },
         { path: `${base}/sales`, element: <SalesPage /> },
         { path: `${base}/sales/:id`, element: <SalesPage /> },
         ...(base === '/manager' ? [{ path: '/manager/recovery', element: <SalesPage recovery /> }] : []),
