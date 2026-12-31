@@ -25,6 +25,7 @@ function Details({ id }) {
         <p>Created {new Date(data.createdAt).toLocaleString()} · Updated {new Date(data.updatedAt).toLocaleString()}</p>
         {canOpen('sale-drafts/:id/edit') && <RecordLink className="text-blue-700"
             to={homePath() + '/sale-drafts/' + data.id + '/edit'}>Edit participants</RecordLink>}
+        <RecordLink className="block text-blue-700" to={homePath() + "/sale-drafts/" + data.id + "/commercial"}>Commercial terms</RecordLink>
         <Participant label="Buyer" person={data.buyer} />
         {data.guarantors.length ? data.guarantors.map((person, index) =>
             <Participant key={index} label={'Guarantor ' + (index + 1)} person={person} />) : <p>No guarantors.</p>}

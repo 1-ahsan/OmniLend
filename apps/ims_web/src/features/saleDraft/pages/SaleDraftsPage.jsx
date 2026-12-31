@@ -37,13 +37,14 @@ function Directory() {
                 : <div className="overflow-x-auto rounded-md border border-gray-200 bg-white">
                     <table className="w-full text-left">
                         <thead className="bg-gray-50"><tr>
-                            <th className="p-3">Draft</th><th>Version</th><th>Updated</th>{discard && <th>Action</th>}
+                            <th className="p-3">Draft</th><th>Version</th><th>Updated</th><th>Pricing</th>{discard && <th>Action</th>}
                         </tr></thead>
                         <tbody>{data.map(row => <tr key={row.id} className="border-t border-gray-200">
                             <td className="p-3"><RecordLink className="text-blue-700"
                                 to={view ? homePath() + '/sale-drafts/' + row.id : null}>{row.number}</RecordLink></td>
                             <td>{row.version}</td>
                             <td>{new Date(row.updatedAt).toLocaleString()}</td>
+                            <td><RecordLink className="text-blue-700" to={homePath() + "/sale-drafts/" + row.id + "/commercial"}>Commercial terms</RecordLink></td>
                             {discard && <td className="p-3">
                                 <button className="text-red-700" onClick={() => select(row)}>Discard</button>
                             </td>}

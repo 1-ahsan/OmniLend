@@ -104,3 +104,41 @@ test('failed permission refresh fails closed without logging out on network loss
     assert.equal(hasPermission('purchase:view'), false);
     assert.equal(getSession().user.id, 'u');
 });
+
+test('commercial GET and keyed PUT require draft access independently of person permissions', async t => {
+    const { loadCommercial, loadPolicy, saveCommercial } = await import('../src/features/saleDraft/services/commercialService.js');
+    const fetch = session(t);
+    const id = crypto.randomUUID();
+    const path = '/sale-drafts/' + id + '/commercial';
+    const form = { mode: 'cash', items: [{ productId: crypto.randomUUID() }] };
+    const retry = { current: null };
+    await assert.rejects(loadCommercial(id), { status: 403 });
+    setPermissions(sessionSnapshot(), ['sale_draft:view']);
+    await assert.rejects(saveCommercial(id, 1, form, null, retry), { status: 403 });
+    await assert.rejects(loadPolicy('commercial-pricing'), { status: 403 });
+    assert.equal(fetch.mock.callCount(), 0);
+    const attempts = [];
+    let version = 1;
+    fetch.mock.mockImplementation((url, options) => {
+        assert.equal(url, path);
+        if (options.method === 'GET') return Response.json({ data: { version, items: form.items, quote: null } });
+        assert.equal(options.method, 'PUT');
+        attempts.push([options.headers['Idempotency-Key'], options.body]);
+        if (attempts.length === 1) throw new TypeError('Network');
+        if (attempts.length === 3) return Response.json({ message: 'Stale' }, { status: 409 });
+        version++;
+        return new Response(null, { status: 204 });
+    });
+    assert.equal((await loadCommercial(id)).version, 1);
+    setPermissions(sessionSnapshot(), ['sale_draft:view', 'sale_draft:update']);
+    await assert.rejects(saveCommercial(id, 1, form, null, retry), /Unable to connect/);
+    assert.ok(retry.current.key);
+    await assert.rejects(saveCommercial(id, 2, form, null, retry), /Reload/);
+    await saveCommercial(id, 1, form, null, retry);
+    assert.equal(retry.current, null);
+    assert.deepEqual(attempts[0], attempts[1]);
+    assert.equal((await loadCommercial(id)).version, 2);
+    await assert.rejects(saveCommercial(id, 2, form, null, retry), { status: 409 });
+    assert.notEqual(attempts[1][0], attempts[2][0]);
+    assert.equal(retry.current, null);
+});

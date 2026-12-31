@@ -1,3 +1,4 @@
+import CommercialDraftPage from '../features/saleDraft/pages/CommercialDraftPage.jsx';
 import SaleDraftEditorPage from '../features/saleDraft/pages/SaleDraftEditorPage.jsx';
 import SaleDraftsPage from '../features/saleDraft/pages/SaleDraftsPage.jsx';
 import SaleDraftDetailsPage from '../features/saleDraft/pages/SaleDraftDetailsPage.jsx';
@@ -55,6 +56,7 @@ function moduleRoutes(base) {
         { path: `${base}/sale-drafts`, element: <SaleDraftsPage /> },
         { path: `${base}/sale-drafts/new`, element: <SaleDraftEditorPage /> },
         { path: `${base}/sale-drafts/:id/edit`, element: <SaleDraftEditorPage /> },
+        { path: `${base}/sale-drafts/:id/commercial`, element: <CommercialDraftPage /> },
         { path: `${base}/sale-drafts/:id`, element: <SaleDraftDetailsPage /> },
         { path: `${base}/customers`, element: <PersonsPage relationship="customer" /> },
         { path: `${base}/customers/:id`, element: <CustomerDetailsPage /> },

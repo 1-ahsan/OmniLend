@@ -57,6 +57,7 @@ export function canVisit(path) {
         case 'person-corrections': return !!user.branchId && !!user.employeeId && all('person:view', 'person_correction:view');
         case 'sale-drafts/new':
             return !!user.branchId && !!user.employeeId && all('sale_draft:create', 'person:lookup');
+        case 'sale-drafts/:id/commercial': return canVisit(base + '/sale-drafts');
         case 'sale-drafts/:id/edit':
             return canVisit(base + '/sale-drafts/:id') && all('sale_draft:update', 'person:lookup');
         case 'sale-drafts': case 'sale-drafts/:id':
