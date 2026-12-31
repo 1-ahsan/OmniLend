@@ -1,9 +1,9 @@
-export const short = id => validReference(id) ? id.slice(-8) : 'Unavailable';
 import apiRequest from '../../services/api/apiClient.js';
 import { validReference } from '../../shared/utils/navigation.js';
-import { getSession, hasPermission } from '../auth/utils/authSession.js';
+import { getSession, hasPermission, sessionRevision } from '../auth/utils/authSession.js';
 import { canOpen, requireAccess } from '../auth/utils/portalAccess.js';
 
+export const short = id => validReference(id) ? id.slice(-8) : 'Unavailable';
 export const statuses = ['recorded', 'confirmed', 'voided', 'reversed', 'legacy'];
 export const actor = () => getSession()?.user;
 export const manager = () => actor()?.accountType === 'tenant_manager';
@@ -40,6 +40,21 @@ export async function history(key) {
         validReference(row?.id) && scoped(cash, row) && (!saleId || row.saleId === saleId) && (!status || row.status === status)));
     check(cash ? typeof pagination.hasMore === 'boolean' : Number.isSafeInteger(pagination.totalPages));
     return { rows: data, more: cash ? pagination.hasMore : page < pagination.totalPages };
+}
+
+// No handover status query exists. Only fetch additional pages on an explicit pending search.
+export async function pendingHistory(key) {
+    const [cash, page, status] = JSON.parse(key);
+    check(cash && status === 'pending' && Number.isSafeInteger(page) && page > 0);
+    const revision = sessionRevision();
+    const found = new Map();
+    const start = (page - 1) * 4 + 1;
+    for (let current = start; current < start + 4; current++) {
+        const { rows, more } = await history(JSON.stringify([true, current]));
+        requireAccess(revision === sessionRevision() && canOpen('cash-handovers'));
+        for (const row of rows) if (row.status === 'pending') found.set(row.id, row);
+        if (!more || current === start + 3) return { rows: [...found.values()], more, start, end: current };
+    }
 }
 
 export async function transaction(key) {

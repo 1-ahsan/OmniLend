@@ -88,6 +88,7 @@ test('details retain masked display fields and refuse foreign branch records', a
     fetch.mock.mockImplementation(() => Response.json({ data }));
     const result = await getDraft(id);
     assert.equal(result.buyer.id, id);
+    assert.equal(result.branchId, draft.branchId);
     assert.deepEqual(result.guarantors, [{ id: null, kind: 'provisional', name: 'Example', phone: '***4567' }]);
     data.branchId = 'other';
     await assert.rejects(getDraft(id));

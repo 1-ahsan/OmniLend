@@ -28,7 +28,7 @@ export async function getSale(id) {
     const { data } = await apiRequest('/sales/' + id);
     requireAccess(canOpen('sales/:id'));
     check(data?.id === id.toLowerCase() && Array.isArray(data.installments)
-        && data.installments.every(row => row.saleId === data.id));
+        && data.installments.every(row => row && (!Object.hasOwn(row, 'saleId') || row.saleId === data.id)));
     return sale(data);
 }
 

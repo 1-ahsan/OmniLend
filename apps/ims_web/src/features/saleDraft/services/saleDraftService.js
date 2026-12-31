@@ -41,7 +41,7 @@ export async function getDraft(id) {
     if (!validReference(id)) throw new Error('Invalid draft ID.');
     const { data } = await apiRequest('/sale-drafts/' + id);
     if (data?.id !== id.toLowerCase() || !Array.isArray(data.guarantors)) throw new Error('Invalid draft.');
-    return { ...summary(data), buyer: data.buyer == null ? null : participant(data.buyer), guarantors: data.guarantors.map(participant) };
+    return { ...summary(data), branchId: data.branchId, buyer: data.buyer == null ? null : participant(data.buyer), guarantors: data.guarantors.map(participant) };
 }
 
 export function discardDraft({ id, version }, key) {

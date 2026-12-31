@@ -109,7 +109,7 @@ export function refreshPermissions() {
     const snapshot = sessionSnapshot();
     const promise = apiRequest('/auth/me').then(response => {
         checkRequest(snapshot, true);
-        if (response.success !== true || !response.data?.email || !Array.isArray(response.data.permissions)) {
+        if (response.success !== true || !Array.isArray(response.data?.permissions)) {
             throw new Error('Invalid profile response.');
         }
         const { branch } = response.data;

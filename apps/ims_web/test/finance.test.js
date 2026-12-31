@@ -173,3 +173,60 @@ test('scoped reads reject out-of-branch, wrong operator and wrong transaction, p
     await assert.rejects(receipt(JSON.stringify([false, payment.id])));
     await assert.rejects(operators(1), { status: 403 });
 });
+
+test('pending search crosses empty history pages without unsupported query fields, with bounded continuation', async t => {
+    const { pendingHistory } = await import('../src/features/finance/reads.js');
+    const seen = [];
+    login(t)((url) => {
+        const page = seen.push(url);
+        assert.equal(url, '/cash-handovers?page=' + page + '&limit=25');
+        const status = page === 3 || page === 5 ? 'pending' : 'confirmed';
+        return Response.json({ data: [{ ...handover, id: crypto.randomUUID(), status }],
+            pagination: { page, limit: 25, hasMore: page < 5 } });
+    });
+    const first = await pendingHistory('[true,1,"pending"]');
+    assert.equal(first.rows.length, 1);
+    assert.equal(first.more, true);
+    assert.equal(first.end, 4);
+    assert.equal(seen.length, 4);
+    const last = await pendingHistory('[true,2,"pending"]');
+    assert.equal(last.rows.length, 1);
+    assert.equal(last.start, 5);
+    assert.equal(last.more, false);
+    assert.equal(seen.length, 5);
+});
+
+test('in-flight duplicates blocked, unresolved handover survives reopening, conflicts preserve original key', async t => {
+    const { unresolved, reconcile } = await import('../src/features/finance/actions.js');
+    const attempts = [];
+    login(t)((url, options) => {
+        assert.equal(url, '/cash-handovers');
+        attempts.push(options.headers['Idempotency-Key']);
+        if (attempts.length === 1) throw new TypeError('Interrupted');
+        return Response.json({ message: 'Reservation changed' }, { status: 409 });
+    });
+    const input = { counterpart: managerId, available: '40.00', value: '20.00' };
+    const retry = { current: null };
+    const first = execute('initiate', input, retry);
+    await assert.rejects(execute('initiate', input, { current: null }), /already in progress/);
+    await assert.rejects(first);
+    assert.ok(retry.current.key);
+    await assert.rejects(execute('initiate', input, { current: null }), /Reconcile/);
+    const reopened = { current: unresolved('initiate', input) };
+    assert.equal(reopened.current, retry.current);
+    await assert.rejects(execute('initiate', input, reopened), { status: 409 });
+    assert.deepEqual(attempts, [retry.current.key, retry.current.key]);
+    assert.equal(unresolved('initiate', input), retry.current);
+    reconcile('initiate', input, retry.current);
+    assert.equal(unresolved('initiate', input), undefined);
+});
+
+test('unresolved financial retry state clears at session invalidation', async t => {
+    const { unresolved } = await import('../src/features/finance/actions.js');
+    login(t)(() => { throw new TypeError('Offline'); });
+    const input = { row: sale, value: '20.00' };
+    await assert.rejects(execute('record', input, { current: null }));
+    assert.ok(unresolved('record', input));
+    clearSession();
+    assert.equal(unresolved('record', input), undefined);
+});

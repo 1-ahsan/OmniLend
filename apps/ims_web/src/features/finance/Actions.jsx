@@ -4,7 +4,7 @@ import PlanDialog from '../product/components/PlanDialog.jsx';
 import { minorUnits } from '../purchase/utils/amounts.js';
 import { field, primary } from '../sales/Picker.jsx';
 import { amount } from '../sales/sales.js';
-import { execute, intent } from './actions.js';
+import { execute, intent, reconcile, unresolved } from './actions.js';
 
 const labels = {
     record: 'Record payment', deliver: 'Deliver sale', cancelSale: 'Cancel sale',
@@ -24,11 +24,13 @@ const advice = {
 };
 
 function ActionDialog({ action, input, close, refresh }) {
-    const [value, change] = useState('');
+    const [previous] = useState(() => unresolved(action, input));
+    const retry = useRef(previous);
+    const [value, change] = useState(() => previous ? JSON.parse(previous.body).amount ?? '' : '');
+    const [verified, verify] = useState(false);
     const [busy, saving] = useState(false);
     const [error, report] = useState('');
-    const [uncertain, lock] = useState(false);
-    const retry = useRef(null);
+    const [uncertain, lock] = useState(!!previous);
     const pending = useRef(false);
     const blocked = busy || uncertain;
     const blocker = useBlocker(() => blocked);
@@ -39,12 +41,13 @@ function ActionDialog({ action, input, close, refresh }) {
     const counted = action === 'decide';
     const mismatch = counted && value && minorUnits(value) !== minorUnits(input.row.amount);
     const endpoint = { ...input, value };
-    const reconcile = () => refresh('Check transaction history and balances before retrying. The outcome is unconfirmed.');
+    const reload = () => refresh('Check transaction history and balances before retrying. The outcome is unconfirmed.');
     async function submit(event) {
         event.preventDefault();
         if (pending.current) return;
         try { intent(action, endpoint); } catch (e) { report(e.message); return; }
         pending.current = true;
+        verify(false);
         saving(true);
         report('');
         try {
@@ -60,7 +63,7 @@ function ActionDialog({ action, input, close, refresh }) {
                 refresh('Transaction or employee unavailable. Check current access.');
             } else if (e.status === 400) {
                 report('Check the amount, employee or reason and try again.');
-            } else reconcile();
+            } else reload();
         } finally {
             pending.current = false;
             saving(false);
@@ -81,12 +84,23 @@ function ActionDialog({ action, input, close, refresh }) {
             {counted && <p className="font-medium">{mismatch
                 ? 'A different count rejects the handover. Custody will not transfer.'
                 : 'Only an exact count confirms receipt and transfers custody.'}</p>}
+            {uncertain && <div className="space-y-2 rounded border border-amber-300 p-3">
+                <p>Earlier submission unconfirmed. Refresh records and check the outcome before starting another transaction.</p>
+                <label className="flex gap-2"><input type="checkbox" disabled={busy} checked={verified}
+                    onChange={event => verify(event.target.checked)} />
+                    I checked the records and resolved this submission.
+                </label>
+                <button type="button" disabled={!verified || busy} className="underline disabled:opacity-50" onClick={() => {
+                    reconcile(action, input, retry.current);
+                    refresh('Previous submission marked as checked. Review current balances before proceeding.');
+                }}>Close verified attempt</button>
+            </div>}
             {error && <p role="alert">{error}</p>}
             <div className="flex flex-wrap gap-3">
                 <button className={primary} disabled={busy}>
                     {busy ? 'Saving…' : uncertain ? 'Retry unchanged' : mismatch ? 'Reject with this count' : labels[action]}
                 </button>
-                <button type="button" disabled={busy} onClick={uncertain ? reconcile : close}>
+                <button type="button" disabled={busy} onClick={uncertain ? reload : close}>
                     {uncertain ? 'Refresh records' : 'Go back'}
                 </button>
             </div>

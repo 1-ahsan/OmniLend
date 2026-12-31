@@ -5,7 +5,7 @@ import { canOpen } from '../auth/utils/portalAccess.js';
 import usePurchaseData from '../purchase/hooks/usePurchaseData.js';
 import { field, Pager, Read } from '../sales/Picker.jsx';
 import { amount } from '../sales/sales.js';
-import { history, resource, short, statuses } from './reads.js';
+import { history, pendingHistory, resource, short, statuses } from './reads.js';
 
 export function Summary({ row, cash }) {
     return <div className="space-y-1">
@@ -28,20 +28,22 @@ export function Summary({ row, cash }) {
 export default function History({ cash = false, saleId, select }) {
     const [page, setPage] = useState(1);
     const [status, filter] = useState('');
-    const result = usePurchaseData(history, JSON.stringify([cash, page, cash ? '' : status, saleId]));
+    const pending = cash && status === 'pending';
+    const result = usePurchaseData(pending ? pendingHistory : history, JSON.stringify([cash, page, status, saleId]));
     return <section className="space-y-3">
         <h2 className="font-semibold">{cash ? 'Handover history' : 'Payment history'}</h2>
         <select aria-label="Transaction status" value={status} className={field}
             onChange={event => { filter(event.target.value); setPage(1); }}>
             <option value="">All statuses</option>
-            {cash ? <option value="pending">Pending on this page</option> :
+            {cash ? <option value="pending">Pending handovers</option> :
                 statuses.map(value => <option key={value}>{value}</option>)}
         </select>
         <button className="ml-3 text-blue-700" onClick={result.retry} disabled={result.loading}>Refresh history</button>
-        <Read result={result}>{({ rows, more }) => {
+        <Read result={result}>{({ rows, more, start, end }) => {
             const records = rows.filter(row => !status || row.status === status);
             return <>
-                {!records.length && <p>No matching records on this page.</p>}
+                {pending && <p>History pages {start}–{end} checked. {more ? 'Select Next to search older records.' : 'End of history.'}</p>}
+                {!records.length && <p>{pending ? 'No pending handovers in this range.' : 'No matching records on this page.'}</p>}
                 {records.map(row => <article key={row.id} className="space-y-2 rounded-md border border-gray-200 bg-white p-3">
                     <Summary row={row} cash={cash} />
                     <RecordLink className="text-blue-700" to={homePath() + '/' + resource(cash) + '/' + row.id}>

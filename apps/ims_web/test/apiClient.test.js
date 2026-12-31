@@ -245,3 +245,28 @@ test('assignment revision zero is valid, missing assignment fields never imply u
     await assert.rejects(listSales(JSON.stringify([1, 'overdue'])), /Invalid/);
     await reassign(row, agent, ' Coverage ');
 });
+
+test('sale detail accepts omitted nested saleId but rejects mismatched sale, branch and explicit installment parent', async t => {
+    const { getSale } = await import('../src/features/sales/sales.js');
+    const fetch = session(t);
+    setPermissions(sessionSnapshot(), ['sale:view']);
+    const id = crypto.randomUUID();
+    const sale = { id, branchId: 'a', mode: 'installment', lifecycle: 'active_repayment', installments: [{ id: crypto.randomUUID() }] };
+    let data = sale;
+    fetch.mock.mockImplementation(() => Response.json({ data }));
+    assert.deepEqual(await getSale(id), sale);
+    for (const patch of [{ id: crypto.randomUUID() }, { branchId: 'b' }, { installments: [{ saleId: crypto.randomUUID() }] }]) {
+        data = { ...sale, ...patch };
+        await assert.rejects(getSale(id));
+    }
+});
+
+test('branch refresh accepts missing employee contact email and preserves login identity', async t => {
+    const fetch = session(t);
+    const email = getSession().user.email;
+    fetch.mock.mockImplementation(() => Response.json({ success: true,
+        data: { branch: { id: 'a' }, email: null, permissions: ['sale:view'] } }));
+    await refreshPermissions();
+    assert.equal(getSession().user.email, email);
+    assert.ok(hasPermission('sale:view'));
+});

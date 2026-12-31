@@ -22,6 +22,7 @@ function Review({ draft, terms, refresh }) {
     const [employee, select] = useState(null);
     const [referral, enter] = useState('');
     const [reviewed, review] = useState({});
+    const [confirmed, confirm] = useState(false);
     const [busy, setBusy] = useState(false);
     const [sale, setSale] = useState(null);
     const pending = useRef(false);
@@ -32,7 +33,7 @@ function Review({ draft, terms, refresh }) {
     const installment = terms.form.mode === 'installment';
     if (installment && !canOpen('recovery')) return <p>Agent selection requires sales access.</p>;
     const people = [draft.buyer, ...draft.guarantors];
-    const ready = people.every(person => !person.id || Number.isSafeInteger(reviewed[person.id]))
+    const ready = confirmed && people.every(person => !person.id || Number.isSafeInteger(reviewed[person.id]))
         && (!installment || agent) && (!referral || validReference(referral));
 
     async function submit(event) {
@@ -59,17 +60,18 @@ function Review({ draft, terms, refresh }) {
             {people.map((person, i) => <div key={person.id ?? i}>
                 <p>{i ? 'Guarantor ' + i : 'Buyer'} · {person.name} · {person.phone}</p>
                 {person.id ? <PersonReview id={person.id} checked={reviewed[person.id]}
-                    review={value => review({ ...reviewed, [person.id]: value })} /> : <p>Provisional profile</p>}
+                    review={value => { confirm(false); review({ ...reviewed, [person.id]: value }); }} /> : <p>Provisional profile</p>}
             </div>)}
-            {installment && <Picker label="Recovery Agent (required)" load={agents} choose={choose} selected={agent} />}
+            {installment && <Picker label="Recovery Agent (required)" load={agents} choose={row => { confirm(false); choose(row); }} selected={agent} />}
             {hasPermission('employee:view') && <Picker label="Referring branch employee (optional)" load={employees}
-                selected={employee} choose={row => { select(row); enter(row?.id ?? ''); }} empty="None" />}
+                selected={employee} choose={row => { confirm(false); select(row); enter(row?.id ?? ''); }} empty="None" />}
             <label className="block">Referring employee ID (optional, including other branches)
-                <input className={field + ' block w-full'} value={referral} maxLength={36}
-                    onChange={event => { select(null); enter(event.target.value.trim()); }} />
+                <input className={field + ' block w-full'} value={referral} autoComplete="off" spellCheck={false}
+                    onChange={event => { confirm(false); select(null); enter(event.target.value.trim().toLowerCase()); }} />
             </label>
+            <p>For another branch, enter the active employee’s UUID from this organization. The server checks eligibility at approval.</p>
             {referral && !validReference(referral) && <p role="alert">Enter an employee UUID.</p>}
-            <label className="flex gap-2"><input type="checkbox" required />
+            <label className="flex gap-2"><input type="checkbox" required checked={confirmed} onChange={event => confirm(event.target.checked)} />
                 I reviewed this sale, the saved quote and all participants. Approve and reserve stock.
             </label>
             <button className={primary} disabled={!ready || busy}>{busy ? 'Approving…' : 'Approve sale'}</button>

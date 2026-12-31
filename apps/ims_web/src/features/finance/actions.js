@@ -1,6 +1,6 @@
 import apiRequest, { refreshPermissions } from '../../services/api/apiClient.js';
 import { validReference } from '../../shared/utils/navigation.js';
-import { hasPermission, sessionRevision } from '../auth/utils/authSession.js';
+import { hasPermission, sessionRevision, subscribeSession } from '../auth/utils/authSession.js';
 import { canOpen, requireAccess } from '../auth/utils/portalAccess.js';
 import { minorUnits } from '../purchase/utils/amounts.js';
 import { actor, inBranch, manager, scoped } from './reads.js';
@@ -104,25 +104,65 @@ export function intent(action, { row, value, counterpart, proof, available, sale
     return { path, body: JSON.stringify(body), keyed: ['deliver', 'record', 'request', 'initiate'].includes(action) };
 }
 
+// Keep uncertain keys in this tab's memory only, scoped to the original session and target.
+const uncertain = new Map();
+const active = new Set();
+let revisionAtOpen = sessionRevision();
+subscribeSession(() => {
+    if (revisionAtOpen === sessionRevision()) return;
+    revisionAtOpen = sessionRevision();
+    uncertain.clear();
+    active.clear();
+});
+
+function scope(action, input) {
+    return [sessionRevision(), action, input.row?.id || input.counterpart].join('/');
+}
+
+export function unresolved(action, input) {
+    return uncertain.get(scope(action, input));
+}
+
+export function reconcile(action, input, previous) {
+    const target = scope(action, input);
+    if (!active.has(target) && uncertain.get(target) === previous) uncertain.delete(target);
+}
+
 export async function execute(action, input, retry) {
+    const target = scope(action, input);
+    if (active.has(target)) throw new Error('Transaction already in progress.');
     const revision = sessionRevision();
     const request = intent(action, input);
-    if (retry.current && (retry.current.path !== request.path || retry.current.body !== request.body
-        || retry.current.revision !== revision)) throw new Error('Reconcile the earlier transaction first.');
-    await refreshPermissions();
-    requireAccess(revision === sessionRevision());
-    intent(action, input);
-    if (request.keyed) retry.current ??= { ...request, revision, key: crypto.randomUUID() };
-    const headers = request.keyed ? { 'Idempotency-Key': retry.current.key } : {};
+    const prior = uncertain.get(target);
+    if ((prior && prior !== retry.current) || (retry.current && (retry.current.path !== request.path
+        || retry.current.body !== request.body || retry.current.revision !== revision))) {
+        throw new Error('Reconcile the earlier transaction first.');
+    }
+    active.add(target);
     try {
+        await refreshPermissions();
+        requireAccess(revision === sessionRevision());
+        intent(action, input);
+        if (request.keyed) {
+            retry.current ??= { ...request, revision, key: crypto.randomUUID() };
+            uncertain.set(target, retry.current);
+        }
+        const headers = request.keyed ? { 'Idempotency-Key': retry.current.key } : {};
         const { data } = await apiRequest(request.path, { method: 'POST', body: request.body, headers });
         if (!validReference(data?.id) || (input.row && action !== 'record' && data.id !== input.row.id)) {
             throw new Error('Invalid transaction result.');
         }
+        uncertain.delete(target);
         retry.current = null;
         return data;
     } catch (error) {
-        if ([400, 401, 403, 404, 409].includes(error.status)) retry.current = null;
+        // A rejected replay cannot establish the outcome of an earlier interrupted call.
+        if (!prior && [400, 401, 403, 404, 409].includes(error.status)) {
+            uncertain.delete(target);
+            retry.current = null;
+        }
         throw error;
+    } finally {
+        active.delete(target);
     }
 }
