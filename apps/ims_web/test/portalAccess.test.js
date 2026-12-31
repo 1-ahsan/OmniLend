@@ -160,7 +160,7 @@ test('refresh compares grant sets, preserves snapshots and responds to revocatio
     const before = permissionState();
     let permissions = original;
     t.mock.method(globalThis, 'fetch', async () => Response.json({
-        success: true, data: { email: 'user@example.test', permissions },
+        success: true, data: { branch: { id: 'a' }, email: 'user@example.test', permissions },
     }));
     await refreshPermissions();
     assert.equal(permissionState(), before);
@@ -224,7 +224,7 @@ test('optional vendor, product, inventory and history denials preserve primary r
     const permissions = ['purchase:view', 'vendor:view', 'product:view', 'inventory:view', 'stock_transfer:view', 'stock_transfer:history'];
     session(true, permissions);
     t.mock.method(globalThis, 'fetch', async url => {
-        if (url === '/auth/me') return Response.json({ success: true, data: { email: 'user@example.test', permissions } });
+        if (url === '/auth/me') return Response.json({ success: true, data: { branch: { id: 'a' }, email: 'user@example.test', permissions } });
         if (url === '/purchases/p') return Response.json({ data: {
             id: 'p', branchId: 'a', vendorId: 'v', items: [{ productId: 'item', quantity: 1 }],
         } });
@@ -252,4 +252,19 @@ test('FE-FIX-01 preserves 204, rejects malformed JSON and retains position zero'
     assert.equal(await api('/discard'), null);
     await assert.rejects(api('/invalid'), { status: 200, message: /Unexpected/ });
     await assert.rejects(api('/conflict'), { ...conflict, status: 409 });
+});
+
+test('sales and approval review routes respect branch, role and participant access', () => {
+    const grants = ['sale:view', 'sale_draft:view'];
+    session(false, grants);
+    assert.equal(canVisit('/data-operator/sales'), true);
+    assert.equal(canVisit('/data-operator/sales/:id'), true);
+    assert.equal(canVisit('/data-operator/recovery'), false);
+    assert.equal(canVisit('/data-operator/sale-drafts/:id/commercial'), false);
+    session(true, [...grants, 'person:view']);
+    assert.equal(canVisit('/manager/recovery'), true);
+    assert.equal(canVisit('/manager/sale-drafts/:id/commercial'), true);
+    session(true, grants, null);
+    assert.equal(canVisit('/manager/sales'), false);
+    assert.equal(canVisit('/manager/recovery'), false);
 });

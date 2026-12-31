@@ -1,4 +1,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
+import Approval from '../../sales/Approval.jsx';
+import { canApprove } from '../../sales/sales.js';
+import { canOpen } from '../../auth/utils/portalAccess.js';
 import { useParams } from 'react-router-dom';
 import { BackLink } from '../../../shared/components/RecordLink.jsx';
 import AppLayout from '../../../shared/layouts/AppLayout.jsx';
@@ -12,6 +15,8 @@ const field = 'block w-full rounded-md border border-gray-300 bg-white px-3 py-2
 const primary = 'rounded-md bg-blue-600 px-4 py-2 text-white disabled:opacity-50';
 
 function Terms({ id, draft, duration, refresh }) {
+    const [reviewing, setReviewing] = useState(false);
+    const inventory = hasPermission('inventory:view');
     const [form, setForm] = useState(draft.form);
     const [editing, edit] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -53,6 +58,7 @@ function Terms({ id, draft, duration, refresh }) {
                 {draft.quote.map(([name, amount]) => <div key={name}><dt>{name}</dt>
                     <dd className="font-semibold tabular-nums">{amount}</dd></div>)}
             </dl>}
+            {draft.schedule?.map(row => <p key={row.fromMonth}>Months {row.fromMonth}–{row.toMonth} · {row.amount} each</p>)}
         </section>
         <fieldset className="space-y-4" disabled={busy || uncertain}>
             <h2 className="font-semibold">{editing ? 'Proposed items' : 'Saved items'}</h2>
@@ -65,9 +71,10 @@ function Terms({ id, draft, duration, refresh }) {
             </div>)}
             {!editing ? <>
                 {form.mode && <p>Mode · {form.mode}{form.mode === 'installment' && form.months && ' · ' + form.months + ' months'}</p>}
-                {hasPermission('sale_draft:update') && <button className={primary} onClick={() => edit(true)}>Edit terms</button>}
+                {!reviewing && canOpen('sale-drafts/:id/edit') && (inventory || form.items.length > 0) && <button className={primary} onClick={() => edit(true)}>Edit terms</button>}
             </> : <>
-                <CommercialStock items={form.items} add={item => change({ items: [...form.items, item] })} />
+                {inventory ? <CommercialStock items={form.items} add={item => change({ items: [...form.items, item] })} />
+                    : <p>Without inventory access you can only remove all items and clear the terms.</p>}
                 <p>Saving replaces the commercial terms. Confirm all items and the sale mode.
                     The server calculates the new quote after saving.</p>
                 <div className="grid gap-3 sm:grid-cols-3">
@@ -82,13 +89,17 @@ function Terms({ id, draft, duration, refresh }) {
                             onChange={e => change({ downPayment: e.target.value })} /></label>
                     </>}
                 </div>
-                {form.mode === 'installment' && <p>Leave down payment blank to omit it from the replacement terms.</p>}
+                {form.mode === 'installment' && <p>Blank months leave the quote incomplete. A blank down payment uses the current minimum.</p>}
                 <button className="text-blue-700" onClick={() => { setForm(draft.form); report(''); edit(false); }}>Cancel edits</button>
             </>}
         </fieldset>
+        {!editing && canApprove() && draft.quote && draft.form.mode && <>
+            {reviewing ? <Approval id={id} terms={draft} refresh={refresh} />
+                : <button className="ml-3 text-blue-700" onClick={() => setReviewing(true)}>Review for approval</button>}
+        </>}
         {error && <p role="alert" className="text-red-700">{error}</p>}
-        {editing && <button className={primary} disabled={busy} onClick={save}>
-            {busy ? 'Saving…' : uncertain ? 'Retry unchanged' : 'Save terms and refresh quote'}
+        {editing && <button className={primary} disabled={busy || (!form.items.length && !draft.form.items.length) || (!inventory && form.items.length > 0)} onClick={save}>
+            {busy ? 'Saving…' : uncertain ? 'Retry unchanged' : !form.items.length ? 'Clear commercial terms' : 'Save terms and refresh quote'}
         </button>}
         {uncertain && <button className="ml-4 text-blue-700" disabled={busy} onClick={() => refresh('Verify saved terms before proceeding.')}>Reload</button>}
     </>;

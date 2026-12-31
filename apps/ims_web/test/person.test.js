@@ -128,7 +128,7 @@ test('branch denial leaves masked details available and never publishes a sensit
     const fetch = session(t, grants);
     fetch.mock.mockImplementation(url => url.endsWith('?sensitive=true')
         ? Response.json({ message: 'Sensitive profile unavailable' }, { status: 403 })
-        : Response.json({ success: true, data: { id, email: 'user@example.test', permissions: grants } }));
+        : Response.json({ success: true, data: { id, branch: { id: 'a' }, email: 'user@example.test', permissions: grants } }));
     const results = [];
     const stop = revealPerson(id, result => results.push(result));
     await new Promise(resolve => setImmediate(resolve));

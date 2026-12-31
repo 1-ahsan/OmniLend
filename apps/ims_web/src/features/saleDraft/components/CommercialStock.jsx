@@ -1,34 +1,11 @@
 import { useState } from 'react';
-import ProductSearch from '../../product/components/ProductSearch.jsx';
-import useProducts from '../../product/hooks/useProducts.js';
-import { getSession, hasPermission } from '../../auth/utils/authSession.js';
+import { getSession } from '../../auth/utils/authSession.js';
 import useInventory from '../../inventory/hooks/useInventory.js';
 import { Pages } from '../../purchase/components/PurchaseList.jsx';
 import { productLabel } from '../../purchase/utils/productLabel.js';
 import { validReference } from '../../../shared/utils/navigation.js';
 
-function ProductPicker({ add }) {
-    const products = useProducts(true);
-    return <>
-        <ProductSearch products={products} />
-        <select className="w-full rounded border p-2" aria-label="Add product" value="" onChange={e => {
-            const product = products.rows.find(row => row.id === e.target.value);
-            if (product) add({ productId: product.id, label: productLabel(product) });
-        }}>
-            <option value="">Add product without a specific unit</option>
-            {products.rows.filter(row => validReference(row.id)).map(row =>
-                <option key={row.id} value={row.id}>{productLabel(row)}</option>)}
-        </select>
-    </>;
-}
-
-export default function CommercialStock(props) {
-    if (hasPermission('inventory:view')) return <InventoryPicker {...props} />;
-    if (hasPermission('product:view')) return <ProductPicker add={props.add} />;
-    return <p>Product or inventory access is required to browse items.</p>;
-}
-
-function InventoryPicker({ items, add }) {
+export default function CommercialStock({ items, add }) {
     const [page, setPage] = useState(1);
     const [q, search] = useState('');
     const [units, showUnits] = useState(false);

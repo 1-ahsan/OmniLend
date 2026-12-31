@@ -1,4 +1,4 @@
-import apiRequest from '../../../services/api/apiClient.js';
+import apiRequest, { refreshPermissions } from '../../../services/api/apiClient.js';
 import { getSession, hasPermission } from '../../auth/utils/authSession.js';
 import { canOpen, requireAccess } from '../../auth/utils/portalAccess.js';
 import { validReference } from '../../../shared/utils/navigation.js';
@@ -13,6 +13,7 @@ function path(id) {
 export async function loadCommercial(id) {
     const { data } = await apiRequest(path(id));
     requireAccess(canOpen('sale-drafts/:id/commercial'));
+    if (data?.id !== id.toLowerCase()) throw new Error('Draft mismatch.');
     return commercialDraft(data, getSession()?.user.branchId);
 }
 
@@ -26,11 +27,14 @@ export async function loadPolicy(resource) {
 
 export async function saveCommercial(id, version, form, duration, retry) {
     const endpoint = path(id);
-    requireAccess(hasPermission('sale_draft:update'));
+    const allowed = () => canOpen('sale-drafts/:id/edit') && (!form.items.length || hasPermission('inventory:view'));
+    requireAccess(allowed());
     const body = commercialBody(version, form, duration);
     if (retry.current && (retry.current.body !== body || retry.current.endpoint !== endpoint)) {
         throw new Error('Reload before changing an uncertain request.');
     }
+    await refreshPermissions();
+    requireAccess(allowed());
     retry.current ??= { endpoint, body, key: crypto.randomUUID() };
     try {
         await apiRequest(endpoint, { method: 'PUT', body, headers: { 'Idempotency-Key': retry.current.key } });

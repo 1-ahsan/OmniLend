@@ -26,7 +26,7 @@ function Details({ id }) {
         {canOpen('sale-drafts/:id/edit') && <RecordLink className="text-blue-700"
             to={homePath() + '/sale-drafts/' + data.id + '/edit'}>Edit participants</RecordLink>}
         <RecordLink className="block text-blue-700" to={homePath() + "/sale-drafts/" + data.id + "/commercial"}>Commercial terms</RecordLink>
-        <Participant label="Buyer" person={data.buyer} />
+        {data.buyer ? <Participant label="Buyer" person={data.buyer} /> : <p>No buyer selected.</p>}
         {data.guarantors.length ? data.guarantors.map((person, index) =>
             <Participant key={index} label={'Guarantor ' + (index + 1)} person={person} />) : <p>No guarantors.</p>}
     </>;

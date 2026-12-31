@@ -22,9 +22,10 @@ export function commercialDraft(data, branchId) {
         throw new Error('Commercial draft unavailable for this branch.');
     }
     const items = identifiers(data.items);
-    const { version, mode, months, quote } = data;
+    const { version, mode, months, quote, requestedDownPayment } = data;
+    if (requestedDownPayment != null && !decimal(requestedDownPayment)) throw new Error('Invalid down payment.');
     const form = { items, mode: modes.includes(mode) ? mode : '', months: positive(months) ? String(months) : '',
-        downPayment: decimal(quote?.downPayment) ? quote.downPayment : '' };
+        downPayment: requestedDownPayment ?? '' };
     if (quote === null) return { version, form, quote: null };
     const fields = { sellingPrice: 'Selling price', minimumDownPayment: 'Minimum down payment',
         downPayment: 'Down payment', balance: 'Balance' };
@@ -35,7 +36,12 @@ export function commercialDraft(data, branchId) {
         if (!decimal(quote[key])) throw new Error('Invalid quoted amount.');
         amounts.push([label, quote[key]]);
     }
-    return { version, form, quote: amounts };
+    const schedule = quote.installments ?? [];
+    if (!Array.isArray(schedule) || schedule.some(row => !positive(row?.fromMonth)
+        || !positive(row.toMonth) || row.toMonth < row.fromMonth || !decimal(row.amount))) {
+        throw new Error('Invalid installment schedule.');
+    }
+    return { version, form, quote: amounts, schedule };
 }
 
 export function effectivePolicy(resource, data) {
@@ -57,15 +63,17 @@ export function effectivePolicy(resource, data) {
 
 export function commercialBody(version, form, duration) {
     if (!positive(version)) throw new Error('Reload the draft.');
-    if (!modes.includes(form.mode)) throw new Error('Choose a sale mode.');
     const items = identifiers(form.items);
-    if (!items.length) throw new Error('Add at least one product.');
+    if (!items.length) return JSON.stringify({ version, items });
+    if (!modes.includes(form.mode)) throw new Error('Choose a sale mode.');
     const body = { version, items, mode: form.mode };
     if (form.mode === 'installment') {
-        if (!/^[1-9]\d*$/.test(form.months) || !positive(Number(form.months))) throw new Error('Enter whole months.');
-        body.months = Number(form.months);
-        if (duration && (body.months < duration.minimumMonths || body.months > duration.maximumMonths)) {
-            throw new Error('Duration is outside the effective policy range.');
+        if (form.months !== '') {
+            if (!/^[1-9]\d*$/.test(form.months) || Number(form.months) > 2147483647) throw new Error('Enter whole months.');
+            body.months = Number(form.months);
+            if (duration && (body.months < duration.minimumMonths || body.months > duration.maximumMonths)) {
+                throw new Error('Duration is outside the effective policy range.');
+            }
         }
         if (form.downPayment !== '') {
             if (!decimal(form.downPayment)) throw new Error('Enter a nonnegative down payment with up to two decimal places.');

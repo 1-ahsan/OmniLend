@@ -112,6 +112,12 @@ export function refreshPermissions() {
         if (response.success !== true || !response.data?.email || !Array.isArray(response.data.permissions)) {
             throw new Error('Invalid profile response.');
         }
+        const { branch } = response.data;
+        if (branch === undefined || (branch !== null && !branch?.id)) throw new Error('Invalid branch response.');
+        if ((branch?.id ?? null) !== session.user.branchId) {
+            invalidateSession(snapshot);
+            throw new Error('Branch assignment changed. Sign in again.');
+        }
         setPermissions(snapshot, response.data.permissions);
         return response.data;
     }).catch(error => {

@@ -87,7 +87,7 @@ test('expired local session stops before fetch', async t => {
 test('403 refreshes permissions once and keeps the authenticated identity', async t => {
     const fetch = session(t);
     fetch.mock.mockImplementation(url => url === '/auth/me'
-        ? Response.json({ success: true, data: { email: 'manager@example.test', permissions: ['vendor:view'] } })
+        ? Response.json({ success: true, data: { branch: { id: 'a' }, email: 'manager@example.test', permissions: ['vendor:view'] } })
         : Response.json({ message: 'Denied' }, { status: 403 }));
     await assert.rejects(request('/purchases'), { status: 403 });
     await new Promise(resolve => setImmediate(resolve));
@@ -105,7 +105,7 @@ test('failed permission refresh fails closed without logging out on network loss
     assert.equal(getSession().user.id, 'u');
 });
 
-test('commercial GET and keyed PUT require draft access independently of person permissions', async t => {
+test('commercial GET and keyed PUT require person and inventory permissions', async t => {
     const { loadCommercial, loadPolicy, saveCommercial } = await import('../src/features/saleDraft/services/commercialService.js');
     const fetch = session(t);
     const id = crypto.randomUUID();
@@ -117,11 +117,16 @@ test('commercial GET and keyed PUT require draft access independently of person 
     await assert.rejects(saveCommercial(id, 1, form, null, retry), { status: 403 });
     await assert.rejects(loadPolicy('commercial-pricing'), { status: 403 });
     assert.equal(fetch.mock.callCount(), 0);
+    setPermissions(sessionSnapshot(), ['sale_draft:view', 'person:view']);
+    const grants = ['sale_draft:view', 'sale_draft:update', 'person:view', 'person:lookup', 'inventory:view'];
     const attempts = [];
     let version = 1;
     fetch.mock.mockImplementation((url, options) => {
+        if (url === '/auth/me') return Response.json({ success: true, data: {
+            branch: { id: 'a' }, email: 'manager@example.test', permissions: grants,
+        } });
         assert.equal(url, path);
-        if (options.method === 'GET') return Response.json({ data: { version, items: form.items, quote: null } });
+        if (options.method === 'GET') return Response.json({ data: { id, version, items: form.items, quote: null } });
         assert.equal(options.method, 'PUT');
         attempts.push([options.headers['Idempotency-Key'], options.body]);
         if (attempts.length === 1) throw new TypeError('Network');
@@ -130,7 +135,9 @@ test('commercial GET and keyed PUT require draft access independently of person 
         return new Response(null, { status: 204 });
     });
     assert.equal((await loadCommercial(id)).version, 1);
-    setPermissions(sessionSnapshot(), ['sale_draft:view', 'sale_draft:update']);
+    setPermissions(sessionSnapshot(), grants.slice(0, -1));
+    await assert.rejects(saveCommercial(id, 1, form, null, retry), { status: 403 });
+    setPermissions(sessionSnapshot(), grants);
     await assert.rejects(saveCommercial(id, 1, form, null, retry), /Unable to connect/);
     assert.ok(retry.current.key);
     await assert.rejects(saveCommercial(id, 2, form, null, retry), /Reload/);
@@ -141,4 +148,100 @@ test('commercial GET and keyed PUT require draft access independently of person 
     await assert.rejects(saveCommercial(id, 2, form, null, retry), { status: 409 });
     assert.notEqual(attempts[1][0], attempts[2][0]);
     assert.equal(retry.current, null);
+});
+
+test('a changed branch or lost assignment invalidates the session before a privileged sale action', async t => {
+    const { reassign } = await import('../src/features/sales/sales.js');
+    const fetch = session(t);
+    const permissions = ['sale:view', 'sale:reassign'];
+    const original = { ...globalThis.sessionStorage };
+    const user = original.getItem('user');
+    const token = original.getItem('accessToken');
+    for (const branch of [null, { id: 'b' }]) {
+        const values = { user, accessToken: token };
+        globalThis.sessionStorage = { getItem: key => values[key] ?? null, removeItem: key => delete values[key] };
+        setPermissions(sessionSnapshot(), permissions);
+        fetch.mock.mockImplementation(url => {
+            assert.equal(url, '/auth/me');
+            return Response.json({ success: true, data: { branch, email: 'manager@example.test', permissions } });
+        });
+        await assert.rejects(reassign({ id: crypto.randomUUID(), branchId: 'a', mode: 'installment', status: 'approved',
+            recoveryAssignmentRevision: 0, recoveryAgentId: null }, crypto.randomUUID(), 'Coverage'), /Branch assignment/);
+        assert.equal(getSession(), null);
+    }
+    assert.equal(fetch.mock.callCount(), 2);
+});
+
+test('approval uses explicitly reviewed versions, installment agent and optional referral, never a draft key', async t => {
+    const { approve, approvalBody } = await import('../src/features/sales/sales.js');
+    const fetch = session(t);
+    const permissions = ['sale:view', 'sale:approve', 'sale_draft:view', 'person:view', 'sale_draft:update', 'inventory:view'];
+    const id = crypto.randomUUID(), agent = crypto.randomUUID(), referral = crypto.randomUUID();
+    const draft = { id: crypto.randomUUID(), version: 7, branchId: 'a', buyer: { kind: 'existing', id },
+        guarantors: [{ kind: 'provisional' }] };
+    const terms = { version: 7, quote: [['Selling price', '33.20']],
+        form: { mode: 'installment', months: '4', items: [{ inventoryUnitId: crypto.randomUUID() }] } };
+    const reviews = { [id]: 3 };
+    assert.throws(() => approvalBody(draft, terms, {}, agent));
+    assert.throws(() => approvalBody(draft, terms, reviews));
+    assert.throws(() => approvalBody({ ...draft, buyer: null }, terms, reviews, agent));
+    assert.throws(() => approvalBody({ ...draft, version: 6 }, terms, reviews, agent));
+    const cash = { ...terms, form: { ...terms.form, mode: 'cash' } };
+    assert.throws(() => approvalBody(draft, cash, reviews, agent));
+    assert.deepEqual(approvalBody(draft, cash, reviews), { version: 7, reviewedVersions: reviews });
+    await assert.rejects(approve(draft, terms, reviews, agent), { status: 403 });
+    setPermissions(sessionSnapshot(), permissions);
+    fetch.mock.mockImplementation((url, options) => {
+        if (url === '/auth/me') return Response.json({ success: true,
+            data: { branch: { id: 'a' }, email: 'manager@example.test', permissions } });
+        assert.equal(url, '/sale-drafts/' + draft.id + '/approve');
+        assert.equal(options.method, 'POST');
+        assert.equal(options.headers['Idempotency-Key'], undefined);
+        assert.deepEqual(JSON.parse(options.body), { version: 7, reviewedVersions: reviews,
+            recoveryAgentId: agent, referringEmployeeId: referral });
+        return Response.json({ message: 'Stale' }, { status: 409 });
+    });
+    await assert.rejects(approve(draft, terms, reviews, agent, referral), { status: 409 });
+    assert.equal(fetch.mock.callCount(), 2);
+});
+
+test('assignment revision zero is valid, missing assignment fields never imply unassigned', async t => {
+    const { canAssign, reassign, listSales, agents, overdue, employees } = await import('../src/features/sales/sales.js');
+    const fetch = session(t);
+    const permissions = ['sale:view', 'sale:reassign', 'employee:view', 'sale:approve', 'sale_draft:view',
+        'person:view', 'sale_draft:update', 'inventory:view'];
+    setPermissions(sessionSnapshot(), permissions);
+    const agent = crypto.randomUUID();
+    const row = { id: crypto.randomUUID(), branchId: 'a', mode: 'installment', status: 'approved', lifecycle: 'overdue',
+        recoveryAssignmentRevision: 0, recoveryAgentId: null };
+    assert.equal(canAssign(row), true);
+    for (const patch of [{ branchId: 'b' }, { status: 'completed' }, { mode: 'cash' },
+        { recoveryAgentId: undefined }, { recoveryAssignmentRevision: null }]) {
+        assert.equal(canAssign({ ...row, ...patch }), false);
+    }
+    await assert.rejects(reassign({ ...row, recoveryAgentId: agent }, agent, 'Coverage'));
+    await assert.rejects(reassign(row, agent, '  '));
+    assert.equal(fetch.mock.callCount(), 0);
+    fetch.mock.mockImplementation((url, options) => {
+        const pagination = { page: 1, limit: 20, hasMore: true };
+        if (url === '/auth/me') return Response.json({ success: true,
+            data: { branch: { id: 'a' }, email: 'manager@example.test', permissions } });
+        if (url === '/recovery-agents?page=1&limit=20') return Response.json({ data: [{ id: agent, name: 'Agent' }], pagination });
+        if (url === '/recovery-agents/overdue-installments?page=1&limit=20&recoveryAgentId=' + agent)
+            return Response.json({ data: [{ saleId: row.id, installmentId: crypto.randomUUID(), recoveryAgentId: agent }], pagination });
+        if (url === '/employees?page=1&limit=20&employmentStatus=active') return Response.json({ data: {
+            page: 1, items: [{ id: agent, name: 'Agent', tenant_id: 't', branch_id: 'a', employment_status: 'active', salary: '1.00' }],
+        } });
+        if (url === '/sales?page=1&limit=20&branchId=a&lifecycle=overdue')
+            return Response.json({ data: [{ ...row, branchId: 'b' }], pagination: { page: 1, totalPages: 1 } });
+        assert.equal(url, '/sales/' + row.id + '/reassign');
+        assert.equal(options.method, 'POST');
+        assert.deepEqual(JSON.parse(options.body), { expectedRevision: 0, recoveryAgentId: agent, reason: 'Coverage' });
+        return Response.json({ data: row });
+    });
+    assert.equal((await agents(1)).more, true);
+    assert.equal((await overdue(JSON.stringify([1, agent]))).rows[0].saleId, row.id);
+    assert.deepEqual((await employees(1)).rows[0], { id: agent, name: 'Agent' });
+    await assert.rejects(listSales(JSON.stringify([1, 'overdue'])), /Invalid/);
+    await reassign(row, agent, ' Coverage ');
 });
