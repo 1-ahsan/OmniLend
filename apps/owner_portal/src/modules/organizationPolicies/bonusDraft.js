@@ -6,11 +6,11 @@ import { isMoney } from './salaryPolicy.js'
 export function canManageBonus(session) {
   const user = session?.user
   return user?.accountType === 'tenant_owner' && !session.mustChangePassword &&
-    (user.permissions == null || (Array.isArray(user.permissions) && user.permissions.includes('bonus-policy:manage')))
+    (Array.isArray(user.permissions) && user.permissions.includes('bonus-policy:manage'))
 }
 
 export function canSucceed(row, latest, today) {
-  return validId(row?.id) && row.id === latest?.id && row.policy_key === latest.policy_key &&
+  return row?.automatic !== true && validId(row?.id) && row.id === latest?.id && row.policy_key === latest.policy_key &&
     !row.discontinued_at && !latest.discontinued_at && row.effective_to === latest.effective_to &&
     ['Current', 'Scheduled'].includes(bonusVersion(row, today))
 }

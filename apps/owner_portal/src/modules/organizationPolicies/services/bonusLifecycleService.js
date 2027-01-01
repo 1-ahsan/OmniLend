@@ -21,7 +21,7 @@ export async function bonusFamily(policyKey, signal) {
 
 export async function changeBonus(row, family, today, action, options) {
   const session = snapshot().session
-  if (!canManageBonus(session)) throw Object.assign(new Error('Bonus management permission required.'), { status: 403 })
+  if (row?.automatic === true || !canManageBonus(session)) throw Object.assign(new Error('Bonus management permission required.'), { status: 403 })
   const plan = lifecyclePlan(row, family, today, action, options)
   const [calendar, fresh] = await Promise.all([effectiveAttendance(), bonusFamily(row.policy_key)])
   if (session !== snapshot().session || calendar.effectiveAt !== today || fresh.length !== family.length ||

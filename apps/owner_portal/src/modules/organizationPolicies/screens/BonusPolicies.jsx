@@ -30,7 +30,11 @@ function BonusCard({ row, calendar, catalog, details, family }) {
     <Text className="text-lg font-semibold text-slate-900">{row.name}</Text>
     {details && !!row.description && <Text>{row.description}</Text>}
     <Text className="font-semibold">{bonusTerms(row)}</Text>
-    {details && <>
+    {row.automatic === true && <>
+      <Text>Automatic · All eligible employees</Text>
+      <Choice label="Automatic bonus policies" onPress={() => router.push('/organization-policies/automatic-bonuses')} />
+    </>}
+    {details && row.automatic !== true && <>
       <Text>Qualifying minimum · {row.minimum_qualifying_amount === null ? 'None' : amount(row.minimum_qualifying_amount)}</Text>
       <Text>From {row.effective_from}{row.effective_to ? ' until ' + row.effective_to + ' (exclusive)' : ' · No end date'}</Text>
       {row.discontinued_at && <Text>{row.effective_from === row.effective_to ? 'Cancellation' : 'Discontinuation'} recorded · {policyTime(row.discontinued_at, zone)}</Text>}
@@ -78,7 +82,7 @@ export default function BonusPolicies({ id }) {
   const effective = useDesignationResource(designationId ? JSON.stringify({ designationId, at }) : null,
     effectiveBonuses, 'applicable bonus policies', 'bonus')
   const manage = canManageBonus(snapshot().session)
-  const familyKey = details && manage ? stored.data?.policy_key : null
+  const familyKey = details && manage && stored.data?.automatic !== true ? stored.data?.policy_key : null
   const latest = useDesignationResource(familyKey, bonusFamily, 'the bonus policy history', 'bonus')
   const states = [calendar, catalog, stored, ...(designationId ? [effective] : []), ...(familyKey ? [latest] : [])]
   function apply(changes) {

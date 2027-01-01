@@ -3,7 +3,7 @@ import { businessDate, storedAttendance } from './attendancePolicy.js'
 export function canManageAttendance(session) {
   const user = session?.user
   return user?.accountType === 'tenant_owner' && !session.mustChangePassword &&
-    (user.permissions == null || (Array.isArray(user.permissions) && user.permissions.includes('attendance-policy:manage')))
+    (Array.isArray(user.permissions) && user.permissions.includes('attendance-policy:manage'))
 }
 
 export function draftFor(current, prior) {
