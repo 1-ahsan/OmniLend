@@ -88,6 +88,7 @@ test('details retain masked display fields and refuse foreign branch records', a
     fetch.mock.mockImplementation(() => Response.json({ data }));
     const result = await getDraft(id);
     assert.equal(result.buyer.id, id);
+    assert.equal(result.branchId, draft.branchId);
     assert.deepEqual(result.guarantors, [{ id: null, kind: 'provisional', name: 'Example', phone: '***4567' }]);
     data.branchId = 'other';
     await assert.rejects(getDraft(id));
@@ -123,9 +124,9 @@ test('editor distinguishes create, read and update permissions', t => {
     assert.equal(canVisit('/data-operator/sale-drafts/:id/edit'), true);
 });
 
-test('guarantors can precede buyer but cannot be saved alone or duplicated', () => {
+test('guarantors can be saved before a buyer and cannot be duplicated', () => {
     const first = assign([null], 1, existing);
-    assert.throws(() => draftBody(first));
+    assert.deepEqual(JSON.parse(draftBody(first)), { buyer: null, guarantors: [{ personId: id }] });
     assert.throws(() => assign(first, 0, existing));
     const complete = assign(first, 0, provisional);
     assert.throws(() => assign(complete, 2, provisional));

@@ -32,8 +32,8 @@ export function assign(people, index, person) {
 }
 
 export function draftBody(people, version) {
-    if (!people[0]) throw new Error('Add a buyer before saving.');
-    const [buyer, ...guarantors] = people.map(person => {
+    const [buyer, ...guarantors] = people.map((person, index) => {
+        if (!index && !person) return null;
         if (person.kind === 'provisional') return profileValues(person);
         if (person.kind !== 'existing' || !validReference(person.id)) throw new Error('Check participant details.');
         return { personId: person.id };

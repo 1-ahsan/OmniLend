@@ -152,9 +152,9 @@ function Editor({ draft, back, reload }) {
                     </> : <button className="text-blue-700" onClick={() => edit({ index })}>Add buyer</button>}
                 </section>)}
                 <button className="text-blue-700" onClick={() => edit({ index: people.length })}>Add guarantor</button>
-                <p>A buyer is required to save. Saving replaces the full participant list.</p>
+                <p>A buyer is required for approval. Saving replaces the full participant list.</p>
                 <div className="flex items-center gap-4">
-                    <button disabled={!dirty || !people[0] || conflict
+                    <button disabled={(draft && !dirty) || conflict
                         || !!recovery && (recovery.unavailable || recovery.key !== retryMarker)} onClick={save}
                         className="rounded-md bg-blue-600 px-4 py-2 text-white disabled:opacity-50">
                         {busy ? 'Saving…' : 'Save draft'}
