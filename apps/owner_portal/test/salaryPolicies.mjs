@@ -97,7 +97,7 @@ test('denied, inaccessible and malformed results fail closed and retry succeeds'
 
 test('policy routes belong to signed-in stack and password change blocks reads', async () => {
   const layout = readFileSync('app/_layout.jsx', 'utf8')
-  const protectedRoutes = layout.split('<Stack.Protected guard={signedIn}>')[1].split('</Stack.Protected>')[0]
+  const protectedRoutes = layout.split('<Stack.Protected guard={signedIn}>')[1].split('        </Stack.Protected>\n      </Stack>')[0]
   for (const route of ['index', 'salary/index', 'salary/create', 'salary/[id]']) {
     assert.ok(protectedRoutes.includes('name="organization-policies/' + route + '"'))
   }

@@ -10,7 +10,7 @@ export const types = ['RECEIVED', 'RETURNED_TO_VENDOR', 'TRANSFER_RESERVED', 'TR
 export function canViewInventory(session) {
   const user = session?.user
   return user?.accountType === 'tenant_owner' && !!user.tenantId && !session.mustChangePassword &&
-    (user.permissions == null || (Array.isArray(user.permissions) && user.permissions.includes('inventory:view')))
+    (Array.isArray(user.permissions) && user.permissions.includes('inventory:view'))
 }
 
 function id(value) {

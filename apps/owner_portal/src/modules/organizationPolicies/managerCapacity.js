@@ -78,8 +78,8 @@ export function activeAssignedCounts(rows, tenantId) {
 export function canManageCapacity(session) {
   const user = session?.user
   return user?.accountType === 'tenant_owner' && validId(user.tenantId) && !session.mustChangePassword &&
-    (user.permissions == null || (Array.isArray(user.permissions) &&
-      user.permissions.includes('manager-limit:view') && user.permissions.includes('manager-limit:manage')))
+    (Array.isArray(user.permissions) &&
+      user.permissions.includes('manager-limit:view') && user.permissions.includes('manager-limit:manage'))
 }
 
 export function capacityValue(value) {

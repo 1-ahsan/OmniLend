@@ -7,12 +7,13 @@ const { rememberDirectory } = await import('../src/modules/dashboard/directoryCo
 
 const owner = permissions => ({ user: { accountType: 'tenant_owner', tenantId: 'test', permissions } })
 const purchases = owner(['purchase:view'])
-const all = owner()
+const all = owner(['branch:view', 'manager:view', 'employee:view', 'vendor:view', 'stock_transfer:view',
+  'purchase:view', 'vendor_payment:view', 'purchase_return:view'])
 const total = value => ({ data: [{}], pagination: { total: value } })
 
 test('guarded sessions and explicit denials produce no cards or requests', async () => {
   const request = mock.fn()
-  for (const session of [null, owner([]), { ...all, mustChangePassword: true },
+  for (const session of [null, owner(), owner([]), { ...all, mustChangePassword: true },
     { user: { ...all.user, accountType: 'tenant_manager' } }]) {
     const board = createDashboard(session, () => {}, request)
     assert.deepEqual(board.items, [])
@@ -54,7 +55,7 @@ test('permissions restrict shortcuts independently from count requests', async (
   const board = createDashboard(session, () => {}, request)
   assert.deepEqual(board.items.map(item => item.key).sort(), ['designations', 'inventory', 'policies', 'vendor-payments'])
   await board.refresh()
-  assert.equal(request.mock.callCount(), 1)
+  assert.equal(request.mock.callCount(), 2)
   assert.equal(dashboardItems(owner(['vendor:view']))[0].href.params.status, 'active')
 })
 
@@ -191,4 +192,53 @@ test('restored owner starts fresh after login screen cleanup and failure ends lo
   assert.deepEqual(values.vendors, { error: true })
   assert.equal(request.mock.callCount(), 2)
   restored.stop()
+})
+
+const snapshot = {
+  businessDate: '2026-01-02', asOf: '2026-01-01T19:01:00.000Z',
+  sales: { todayAmount: '9999999999999999.01', todayCount: 2 },
+  collections: { todayAmount: '0.00' },
+  cashCustody: { managerAmount: '10.00' },
+  branches: [{ branchId: 'one', branchName: 'North', collections: { todayAmount: '0.00' } }],
+}
+
+test('owner totals are exact, distinct and permission scoped, including branch comparisons', async () => {
+  const { ownerMetrics } = await import('../src/modules/dashboard/metrics.js')
+  const result = ownerMetrics(owner(['branch:view', 'payment:view', 'sale:view']), snapshot)
+  assert.deepEqual(result.rows, [['Sales today', '9999999999999999.01'], ['Sales count today', '2'], ['Collections today', '0.00']])
+  assert.deepEqual(result.branches[0].rows, [['Collections today', '0.00']])
+  assert.deepEqual(ownerMetrics(owner(['payment:view']), snapshot).branches, [])
+  assert.deepEqual(ownerMetrics(owner(['payment:view']), { ...snapshot, collections: { todayAmount: 0 } }).rows,
+    [['Collections today', 'Unavailable']])
+  assert.throws(() => ownerMetrics(owner([]), snapshot))
+  assert.throws(() => ownerMetrics(owner(['inventory:view']), snapshot))
+})
+
+test('flat overview failures discard stale metrics and can be retried separately', async () => {
+  const session = owner(['sale:view'])
+  let state
+  let fail = false
+  const board = createDashboard(session, (_, value) => { state = value }, async (path, options) => {
+    assert.equal(path, '/dashboard')
+    assert.equal(options.flat, true)
+    assert.equal(options.cache, 'no-store')
+    if (fail) throw Object.assign(new Error('unavailable'), { status: 503 })
+    return snapshot
+  })
+  await board.refresh()
+  assert.equal(state.metrics.rows[1][1], '2')
+  fail = true
+  await board.refresh()
+  assert.deepEqual(state, { error: true })
+  fail = false
+  await board.refresh('metrics')
+  assert.equal(state.session, session)
+})
+
+test('omitted custody fields stay hidden while malformed present fields are unavailable', async () => {
+  const { ownerMetrics } = await import('../src/modules/dashboard/metrics.js')
+  const session = owner(['cash_handover:view'])
+  assert.deepEqual(ownerMetrics(session, snapshot).rows, [['Manager custody', '10.00']])
+  assert.deepEqual(ownerMetrics(session, { ...snapshot, cashCustody: { operatorAmount: null } }).rows,
+    [['Operator custody', 'Unavailable']])
 })

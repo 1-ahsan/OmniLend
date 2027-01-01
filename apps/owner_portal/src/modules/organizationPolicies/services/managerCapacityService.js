@@ -11,7 +11,7 @@ const options = signal => ({ signal, cache: 'no-store' })
 function ownerTenant() {
   const { user } = snapshot().session ?? {}
   if (user?.accountType !== 'tenant_owner' || !validId(user.tenantId) ||
-    (user.permissions != null && (!Array.isArray(user.permissions) || !user.permissions.includes('manager-limit:view')))) {
+    (!Array.isArray(user.permissions) || !user.permissions.includes('manager-limit:view'))) {
     throw Object.assign(new Error('Manager capacity access denied.'), { status: 403 })
   }
   return user.tenantId
@@ -60,7 +60,7 @@ export async function capacityBranches(_, signal) {
 async function managerCounts(signal) {
   const tenant = ownerTenant()
   const permissions = snapshot().session.user.permissions
-  if (permissions && !permissions.includes('manager:view')) {
+  if (!Array.isArray(permissions) || !permissions.includes('manager:view')) {
     throw Object.assign(new Error('Manager roster access denied.'), { status: 403 })
   }
   const rows = await apiRequest('/manager', options(signal))

@@ -1,4 +1,6 @@
 import { Pressable, Text, View } from 'react-native'
+import { router } from 'expo-router'
+import { Choice } from '../../src/modules/organizationPolicies/components/PolicyChoices'
 import { LogOut } from 'lucide-react-native'
 import Screen from '../../src/components/Screen'
 import { useCallback, useSyncExternalStore } from 'react'
@@ -23,6 +25,7 @@ export default function Profile() {
           </View> : null)}
         <LoadFeedback state={state} label="Loading profile" />
       </View>
+      <Choice label="Change password" onPress={() => router.push('/account-settings')} />
       <Pressable accessibilityRole="button" onPress={() => logout()} className="flex-row items-center justify-center gap-2 rounded-xl border border-red-200 bg-white p-4">
         <LogOut color="#b91c1c" size={20} />
         <Text className="font-semibold text-red-700">Sign out</Text>

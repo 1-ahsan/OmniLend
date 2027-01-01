@@ -3,7 +3,7 @@ import { apiRequest } from '../../../services/apiClient.js'
 export function canReadNotifications(session) {
   const user = session?.user
   return user?.accountType === 'tenant_owner' && !!user.tenantId && !session.mustChangePassword &&
-    (user.permissions == null || (Array.isArray(user.permissions) && user.permissions.includes('notification:own')))
+    (Array.isArray(user.permissions) && user.permissions.includes('notification:own'))
 }
 
 export const inboxFilters = ['Unread', 'All', 'Read']

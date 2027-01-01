@@ -22,6 +22,7 @@ export async function bonusContext(key, signal = new AbortController().signal) {
     effectiveAttendance('today', signal), directory('directory', signal),
     key === 'new' ? null : bonusDetail(key, signal),
   ])
+  if (prior?.automatic === true) throw new Error('Use automatic bonus policies for this rule.')
   const eligible = new Map([...catalog.names].filter(([, item]) => item.is_active === true &&
     (!item.branch_id || catalog.activeBranches.has(item.branch_id))))
   const latest = prior && await latestBonus(prior.policy_key, signal)

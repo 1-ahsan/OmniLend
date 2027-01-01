@@ -16,7 +16,7 @@ export function canViewVendor(session, section = 'directory') {
   const user = session?.user
   if (user?.accountType !== 'tenant_owner' || !user.tenantId || session.mustChangePassword) return false
   const { permissions } = user
-  const has = code => permissions == null || (Array.isArray(permissions) && permissions.includes(code))
+  const has = code => (Array.isArray(permissions) && permissions.includes(code))
   if (!has('vendor:view')) return false
   if (section === 'directory') return true
   return Object.hasOwn(sections, section) &&
