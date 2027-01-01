@@ -23,7 +23,7 @@ const page = data => ({ data, pagination: { page: 1, limit: 20, total: data.leng
 
 test('owner access respects explicit permissions and legacy sessions', async () => {
   assert.ok(canViewInventory(owner))
-  assert.ok(canViewInventory({ user: { ...user, permissions: undefined } }))
+  assert.ok(!canViewInventory({ user: { ...user, permissions: undefined } }))
   for (const session of [null, { ...owner, mustChangePassword: true },
     { user: { ...user, permissions: [] } }, { user: { ...user, accountType: 'tenant_manager' } }])
     assert.equal(canViewInventory(session), false)

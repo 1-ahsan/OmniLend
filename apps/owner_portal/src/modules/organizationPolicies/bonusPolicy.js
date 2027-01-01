@@ -18,7 +18,9 @@ export function checkBonus(row) {
     typeof row.name !== 'string' || !row.name.trim() || (row.description != null && typeof row.description !== 'string') ||
     (row.created_at != null && (typeof row.created_at !== 'string' || !Number.isFinite(Date.parse(row.created_at)))) ||
     (row.created_by != null && !validId(row.created_by)) || (row.discontinued_by != null && !validId(row.discontinued_by)) ||
-    !bonusTypes.includes(row.bonus_type) || !Array.isArray(row.designation_ids) || !row.designation_ids.length ||
+    !bonusTypes.includes(row.bonus_type) || !Array.isArray(row.designation_ids) ||
+    (row.automatic === true ? (!['SALES', 'RECOVERY'].includes(row.bonus_type) ||
+      row.designation_ids.length !== 0 || row.minimum_qualifying_amount !== null) : !row.designation_ids.length) ||
     !row.designation_ids.every(validId) || new Set(row.designation_ids).size !== row.designation_ids.length ||
     !businessDate(row.effective_from) || (row.effective_to !== null && (!businessDate(row.effective_to) ||
       row.effective_to < row.effective_from || (row.effective_to === row.effective_from && !row.discontinued_at))) ||
@@ -26,10 +28,10 @@ export function checkBonus(row) {
       !Number.isFinite(Date.parse(row.discontinued_at)))) ||
     (row.minimum_qualifying_amount !== null && !isMoney(row.minimum_qualifying_amount))) throw invalid()
   if (row.calculation_type === 'FIXED_AMOUNT') {
-    if (!isMoney(row.fixed_amount) || Number(row.fixed_amount) <= 0 || row.percentage !== null) throw invalid()
+    if (!isMoney(row.fixed_amount) || !/[1-9]/.test(row.fixed_amount) || row.percentage !== null) throw invalid()
   } else if (row.calculation_type !== 'PERCENTAGE' || row.fixed_amount !== null ||
     !['string', 'number'].includes(typeof row.percentage) || !/^\d{1,3}(\.\d{1,4})?$/.test(row.percentage) ||
-    Number(row.percentage) <= 0 || Number(row.percentage) > 100) throw invalid()
+    !/[1-9]/.test(row.percentage) || (parseInt(row.percentage, 10) >= 100 && !/^100(\.0+)?$/.test(row.percentage))) throw invalid()
   return row
 }
 

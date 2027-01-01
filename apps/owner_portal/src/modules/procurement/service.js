@@ -14,7 +14,7 @@ export function permitted(session, kind, history = false) {
   const user = session?.user
   if (user?.accountType !== 'tenant_owner' || !user.tenantId || session.mustChangePassword) return false
   const { permissions } = user
-  const has = code => permissions == null || (Array.isArray(permissions) && permissions.includes(code))
+  const has = code => (Array.isArray(permissions) && permissions.includes(code))
   if (kind === 'purchase-returns') return has('purchase_return:view') && (!history || has('purchase_return:history'))
   if (kind === 'purchases') return has('purchase:view')
   return kind === 'vendor-payments' && has('vendor_payment:view') && (!history || has('vendor_payment:history'))

@@ -4,7 +4,7 @@ import { validId } from '../branches/services/branchService.js'
 export function canManageHolidays(session) {
   const user = session?.user
   return user?.accountType === 'tenant_owner' && !session.mustChangePassword &&
-    (user.permissions == null || (Array.isArray(user.permissions) && user.permissions.includes('holiday:manage')))
+    (Array.isArray(user.permissions) && user.permissions.includes('holiday:manage'))
 }
 
 function field(value, label, max = 500) {

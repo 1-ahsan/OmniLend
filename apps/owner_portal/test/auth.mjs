@@ -121,3 +121,161 @@ test('malformed stored JSON and missing server configuration fail closed', async
     process.env.EXPO_PUBLIC_API_URL = url
   }
 })
+
+test('top-level grants win, survive restore and fail closed when missing', async () => {
+  const data = credentials()
+  data.user.permissions = ['branch:view']
+  await login({ ...data, permissions: ['inventory:view'] })
+  await restoreSession()
+  assert.deepEqual(session().user.permissions, ['inventory:view'])
+  await logout()
+  await login()
+  assert.deepEqual(session().user.permissions, [])
+})
+
+test('concurrent 403s refresh once and never replay a write', async () => {
+  const data = credentials()
+  await login({ ...data, permissions: ['sale:view', 'employee:view'] })
+  const methods = []
+  globalThis.fetch = async (url, options) => {
+    methods.push(options.method ?? 'GET')
+    if (url.endsWith('/auth/me')) return Response.json({ success: true, data: { ...data.user, permissions: ['sale:view'] } })
+    return Response.json({}, { status: 403 })
+  }
+  await Promise.all([1, 2].map(() => assert.rejects(apiRequest('/branch', { method: 'POST' }), { status: 403 })))
+  assert.deepEqual(methods, ['POST', 'POST', 'GET'])
+  assert.deepEqual(session().user.permissions, ['sale:view'])
+})
+
+test('a late permission refresh cannot revive a signed-out account', async () => {
+  const data = credentials()
+  await login({ ...data, permissions: ['sale:view'] })
+  const started = Promise.withResolvers()
+  const result = Promise.withResolvers()
+  globalThis.fetch = async url => {
+    if (!url.endsWith('/auth/me')) return Response.json({}, { status: 403 })
+    started.resolve()
+    return result.promise
+  }
+  const pending = assert.rejects(apiRequest('/branch'), { status: 403 })
+  await started.promise
+  await logout()
+  result.resolve(Response.json({ success: true, data: { ...data.user, permissions: ['employee:view'] } }))
+  await pending
+  assert.equal(session(), null)
+  assert.equal(stored, null)
+})
+
+test('legacy stored session without grants requires sign-in', async () => {
+  stored = JSON.stringify(credentials())
+  await restoreSession()
+  assert.equal(session(), null)
+  assert.equal(stored, null)
+})
+
+test('same grants in another order do not publish a fresh session after 403', async () => {
+  const data = credentials()
+  await login({ ...data, permissions: ['sale:view', 'payment:view'] })
+  const current = session()
+  globalThis.fetch = async url => url.endsWith('/auth/me')
+    ? Response.json({ success: true, data: { ...data.user, permissions: ['payment:view', 'sale:view'] } })
+    : Response.json({}, { status: 403 })
+  await assert.rejects(apiRequest('/dashboard', { flat: true }), { status: 403 })
+  assert.equal(session(), current)
+})
+
+test('flat mode returns unwrapped data only after successful reads', async () => {
+  await login()
+  const data = { businessDate: '2026-02-01' }
+  globalThis.fetch = async () => Response.json(data)
+  assert.deepEqual(await apiRequest('/dashboard', { flat: true }), data)
+  await assert.rejects(apiRequest('/dashboard'))
+  for (const status of [500, 503]) {
+    globalThis.fetch = async () => Response.json(data, { status })
+    await assert.rejects(apiRequest('/dashboard', { flat: true }), { status })
+  }
+})
+
+test('directory and policy navigation require scoped grants', async () => {
+  const { canOpenDirectory } = await import('../src/modules/auth/ownerRoutes.js')
+  const actor = credentials()
+  assert.equal(canOpenDirectory(actor, '/branches'), false)
+  actor.user.permissions = ['branch:view', 'employee:view', 'salary-policy:view']
+  assert.ok(canOpenDirectory(actor, '/branches'))
+  assert.ok(canOpenDirectory(actor, '/organization-policies/salary'))
+  assert.equal(canOpenDirectory(actor, '/organization-policies/bonus'), false)
+  assert.equal(canOpenDirectory(actor, '/employees/salary-history'), false)
+  assert.equal(canOpenDirectory({ ...actor, mustChangePassword: true }, '/branches'), false)
+})
+
+test('a foreign profile never grants access', async () => {
+  const data = credentials()
+  await login({ ...data, permissions: ['employee:view'] })
+  globalThis.fetch = async url => url.endsWith('/auth/me')
+    ? Response.json({ success: true, data: { ...data.user, tenantId: 'foreign', permissions: ['sale:view'] } })
+    : Response.json({}, { status: 403 })
+  await assert.rejects(apiRequest('/branch'), { status: 403 })
+  assert.deepEqual(session().user.permissions, [])
+})
+
+const { changePassword, passwordIssue } = await import('../src/modules/auth/authService.js')
+const sample = 'x'.repeat(12) + '1'
+const change = () => changePassword('old', sample, sample)
+
+test('ordinary change validates password requirements, confirmation and UTF-8 byte limits locally', () => {
+  for (const invalid of ['x1', '1'.repeat(12), 'x'.repeat(12), 'é'.repeat(36) + '1']) {
+    assert.ok(passwordIssue('old', invalid, invalid))
+  }
+  assert.equal(passwordIssue('old', sample, sample), '')
+  const boundary = 'é'.repeat(35) + '!!'
+  assert.equal(passwordIssue('old', boundary, boundary), '')
+  assert.ok(passwordIssue(sample, sample, sample))
+  assert.ok(passwordIssue('old', sample, sample + 'x'))
+})
+
+test('password change replaces credentials and grants, never sends confirmation or stores passwords', async () => {
+  await login()
+  const original = session().accessToken
+  const data = credentials('tenant_owner', 'access', 1800)
+  reply({ ...data, permissions: ['sale_draft:view'] })
+  assert.equal(await change(), true)
+  assert.equal(request.url, 'https://test.invalid/api/auth/change-password')
+  assert.equal(request.auth, 'Bearer ' + original)
+  assert.deepEqual(request.body, { currentPassword: 'old', newPassword: sample })
+  assert.equal(session().accessToken, data.accessToken)
+  assert.deepEqual(session().user.permissions, ['sale_draft:view'])
+  assert.equal(stored.includes(sample), false)
+  expire(original)
+  assert.ok(session())
+})
+
+test('password change blocks restricted credentials, rejects malformed results and observes auth failures', async () => {
+  await login(credentials('tenant_owner', 'replace_password'))
+  await assert.rejects(change(), /Sign in/)
+  await logout()
+  await login()
+  reply({}, 400)
+  await assert.rejects(change(), /requirements/)
+  assert.ok(session())
+  reply({}, 401)
+  await assert.rejects(change())
+  assert.equal(session(), null)
+  await login()
+  reply({ ...credentials('tenant_manager'), permissions: [] })
+  await assert.rejects(change())
+  assert.equal(session(), null)
+})
+
+test('password change is single-flight and cannot restore a logged-out session', async () => {
+  await login()
+  const deferred = Promise.withResolvers()
+  globalThis.fetch = mock.fn(() => deferred.promise)
+  const pending = change()
+  await assert.rejects(change(), /already in progress/)
+  await logout()
+  deferred.resolve(Response.json({ success: true, data: { ...credentials(), permissions: [] } }))
+  assert.equal(await pending, false)
+  assert.equal(fetch.mock.callCount(), 1)
+  assert.equal(session(), null)
+  assert.equal(stored, null)
+})

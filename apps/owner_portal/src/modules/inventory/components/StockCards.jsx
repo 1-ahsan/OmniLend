@@ -1,6 +1,8 @@
 import { displayTime as date } from '../../../components/dateOnly'
 import RecordLink from '../../procurement/RecordLink'
 import { Pressable, Text, View } from 'react-native'
+import { snapshot } from '../../auth/session'
+import { canOpenDirectory } from '../../auth/ownerRoutes'
 import { router } from 'expo-router'
 
 export const label = value => value?.replaceAll('_', ' ').toLowerCase().replace(/^./, c => c.toUpperCase())
@@ -30,6 +32,8 @@ export function ProductCard({ row, branchId }) {
       <Text className="font-semibold text-slate-900">{b.availableQuantity} available</Text>
     </View>)}
     <View className="flex-row flex-wrap gap-2">
+      {canOpenDirectory(snapshot().session, '/catalog') && <Button title="Product details" onPress={() =>
+        router.push({ pathname: '/catalog', params: { productId: row.productId } })} />}
       <Button title="Stock units" onPress={() => open('units')} />
       <Button title="Movements" onPress={() => open('movements')} />
     </View>

@@ -7,7 +7,7 @@ import { isMoney, validateSalary } from '../../organizationPolicies/salaryPolicy
 export function canAdjust(session, person) {
   const user = session?.user
   return user?.accountType === 'tenant_owner' && !session.mustChangePassword &&
-    (user.permissions == null || (Array.isArray(user.permissions) && user.permissions.includes('employee:salary'))) &&
+    (Array.isArray(user.permissions) && user.permissions.includes('employee:salary')) &&
     validId(person?.id) && validId(person.designationId) && isMoney(person.salary) &&
     ['active', 'inactive'].includes(person.employment) &&
     (person.role === 'manager' || (['agent', 'other', 'operator'].includes(person.role) && validId(person.branchId)))

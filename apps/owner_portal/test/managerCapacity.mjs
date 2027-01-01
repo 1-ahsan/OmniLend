@@ -11,7 +11,7 @@ const { saveManager, changeAssignment, changeManagerLifecycle } = await import('
 const id = n => '00000000-0000-0000-0000-00000000000' + n
 const tenant = id(1), branch = id(2), other = id(3)
 const root = '/api/organization-policies/manager-limits'
-const user = { accountType: 'tenant_owner', tenantId: tenant }
+const user = { accountType: 'tenant_owner', tenantId: tenant, permissions: ['manager-limit:view', 'manager-limit:manage', 'manager:view'] }
 const login = actor => saveSession({ user: actor, accessToken: 'token', expiresAt: Date.now() + 60000 })
 const now = '2026-12-20T00:00:00.000Z'
 const system = { id: null, source: 'system', configured: false, max_active_managers: null }
@@ -121,7 +121,7 @@ test('branch directory loads without manager access and protected navigation kee
   reply = [{ id: branch, branch_name: 'North', status: 'active', code: 'N' }]
   assert.equal((await capacityBranches(null)).at(0).name, 'North')
   assert.deepEqual(calls, ['/api/branch'])
-  const routes = readFileSync('app/_layout.jsx', 'utf8').split('<Stack.Protected guard={signedIn}>')[1].split('</Stack.Protected>')[0]
+  const routes = readFileSync('app/_layout.jsx', 'utf8').split('<Stack.Protected guard={signedIn}>')[1].split('        </Stack.Protected>\n      </Stack>')[0]
   for (const path of ['manager-limits', 'salary/index']) assert.ok(routes.includes('name="organization-policies/' + path + '"'))
 })
 

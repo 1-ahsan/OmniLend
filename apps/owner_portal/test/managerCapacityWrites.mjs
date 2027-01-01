@@ -10,7 +10,7 @@ const { saveCapacity, capacityPreview, capacityError } =
 const id = n => '00000000-0000-0000-0000-' + String(n).padStart(12, '0')
 const tenant = id(1), branch = id(2), other = id(3)
 const root = '/api/organization-policies/manager-limits'
-const owner = { user: { accountType: 'tenant_owner', tenantId: tenant }, accessToken: 'owner', expiresAt: Date.now() + 600000 }
+const owner = { user: { accountType: 'tenant_owner', tenantId: tenant, permissions: ['manager-limit:view', 'manager-limit:manage', 'manager:view'] }, accessToken: 'owner', expiresAt: Date.now() + 600000 }
 const row = { id: id(4), tenant_id: tenant, branch_id: null, max_active_managers: 4,
   effective_from: '2026-01-01T00:00:00Z', effective_to: null }
 const override = { ...row, branch_id: branch, id: id(5) }

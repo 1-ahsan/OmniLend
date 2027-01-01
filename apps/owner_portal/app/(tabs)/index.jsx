@@ -7,6 +7,8 @@ import Screen from '../../src/components/Screen'
 import { snapshot, subscribe } from '../../src/modules/auth/session'
 import { canReadNotifications } from '../../src/modules/notifications/services/notificationService'
 import NotificationBell from '../../src/modules/notifications/components/NotificationBell'
+import { canOpenDirectory } from '../../src/modules/auth/ownerRoutes'
+import { Button } from '../../src/modules/inventory/components/StockCards'
 import { createDashboard, startDashboard } from '../../src/modules/dashboard/dashboard'
 
 const icons = {
@@ -26,6 +28,35 @@ function Count({ state, retry }) {
   </Pressable>
   if (state.count == null) return <Text className="text-sm text-slate-500">Unavailable</Text>
   return <Text className="text-2xl font-bold text-teal-800">{state.count.toLocaleString()}</Text>
+}
+
+function Metrics({ rows }) {
+  return rows.map(([label, value]) => <View key={label} className="flex-row flex-wrap justify-between gap-2">
+    <Text className="text-slate-600">{label}</Text>
+    <Text className="font-semibold text-slate-900">{value}</Text>
+  </View>)
+}
+
+function Overview({ state, session, retry }) {
+  if (!state || state.loading) return <ActivityIndicator color="#0f766e" accessibilityLabel="Loading business overview" />
+  if (state.error) return <Pressable accessibilityRole="button" onPress={retry} className="p-3">
+    <Text className="font-semibold text-amber-800">Business overview unavailable · Retry</Text>
+  </Pressable>
+  if (state.session !== session) return null
+  const { businessDate, asOf, rows, branches } = state.metrics
+  return <View className="gap-3">
+    <Heading>Business overview</Heading>
+    <View className="gap-2 rounded-2xl border border-slate-200 bg-white p-4">
+      <Text className="font-semibold text-teal-800">{businessDate} · Karachi</Text>
+      <Metrics rows={rows} />
+      <Text className="text-xs text-slate-500">As of {asOf}</Text>
+    </View>
+    {!!branches.length && <Heading>By branch</Heading>}
+    {branches.map(branch => <View key={branch.id} className="gap-2 rounded-2xl border border-slate-200 bg-white p-4">
+      <Text className="text-base font-semibold text-teal-800">{branch.name}</Text>
+      <Metrics rows={branch.rows} />
+    </View>)}
+  </View>
 }
 
 function Shortcut({ item }) {
@@ -82,6 +113,10 @@ export default function Dashboard() {
       </View>
       {canReadNotifications(session) && <NotificationBell refreshKey={badgeRefresh} />}
     </View>
+
+    {board.hasMetrics && <Overview state={counts.metrics} session={session} retry={() => board.refresh('metrics')} />}
+
+    {canOpenDirectory(session, '/finance') && <Button title="Explore sales, collections and cash" onPress={() => router.push('/finance')} />}
 
     {!!organization.length && <View className="gap-3">
       <Heading>Organization</Heading>

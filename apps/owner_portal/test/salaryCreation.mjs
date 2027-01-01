@@ -18,7 +18,7 @@ const stored = { id, designation_id: null, min_salary: '0.00', max_salary: form.
 let item, policy, writes, reads, status
 beforeEach(async () => {
   process.env.EXPO_PUBLIC_API_URL = 'https://test.invalid/api'
-  await saveSession({ accessToken: 'owner', user: { accountType: 'tenant_owner' }, expiresAt: Date.now() + 60000 })
+  await saveSession({ accessToken: 'owner', user: { accountType: 'tenant_owner', permissions: ['salary-policy:manage'] }, expiresAt: Date.now() + 60000 })
   item = { id: designationId, name: 'Manager', is_system: true, is_active: true, branch_id: null }
   policy = system
   writes = []

@@ -11,8 +11,9 @@ export const modules = [
   ['Purchases', ShoppingCart, '/purchases'],
   ['Purchase Returns', Undo2, '/purchase-returns'],
   ['Vendor Payments', Banknote, '/vendor-payments'],
-  ['Salary & Bonuses', Wallet],
-  ['Products & Installment Plans', Package],
-  ['Audit Logs', ScrollText],
-  ['Settings', Settings],
+  ['Salary & Bonuses', Wallet, '/compensation'],
+  ['Products & Installment Plans', Package, '/catalog'],
+  ['Sales, Collections & Cash', Banknote, '/finance'],
+  ['Sale Drafts', ScrollText, '/sale-drafts'],
+  ['Account Settings', Settings, '/account-settings'],
 ]
