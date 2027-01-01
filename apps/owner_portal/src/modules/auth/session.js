@@ -37,8 +37,10 @@ export function ownerSession(data) {
       claims.accountType !== user.accountType ||
       (claims.purpose && !['access', 'replace_password'].includes(claims.purpose))) return null
 
+  const grants = Object.hasOwn(data, 'permissions') ? data.permissions : user.permissions
+  const permissions = Array.isArray(grants) && grants.every(code => typeof code === 'string') ? grants : []
   return {
-    accessToken, user, expiresAt: claims.exp * 1000,
+    accessToken, user: { ...user, permissions }, expiresAt: claims.exp * 1000,
     mustChangePassword: Boolean(mustChangePassword || user.mustChangePassword ||
       claims.purpose === 'replace_password'),
   }
@@ -48,8 +50,10 @@ export async function restoreSession() {
   try {
     const raw = await storage.getItemAsync(key)
     if (!raw) return publish(null)
-    const session = ownerSession(JSON.parse(raw))
-    if (session) return publish(session)
+    const saved = JSON.parse(raw)
+    const session = ownerSession(saved)
+    if (session && (session.mustChangePassword || Array.isArray(saved.user.permissions) ||
+        Array.isArray(saved.permissions))) return publish(session)
     await storage.deleteItemAsync(key)
     publish(null, 'Your session expired. Sign in again.')
   } catch {

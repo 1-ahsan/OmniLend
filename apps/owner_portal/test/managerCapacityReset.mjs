@@ -8,7 +8,7 @@ const { listCapacity, resetCapacity, resetError } = await import('../src/modules
 
 const id = n => '00000000-0000-0000-0000-00000000000' + n
 const tenant = id(1), branch = id(2)
-const owner = { user: { accountType: 'tenant_owner', tenantId: tenant }, accessToken: 'owner', expiresAt: Date.now() + 60000 }
+const owner = { user: { accountType: 'tenant_owner', tenantId: tenant, permissions: ['manager-limit:view', 'manager-limit:manage', 'manager:view'] }, accessToken: 'owner', expiresAt: Date.now() + 60000 }
 const base = '/api/organization-policies/manager-limits'
 const now = '2026-12-20T00:00:00Z', later = '2090-01-01T00:00:00Z'
 const system = { id: null, source: 'system', configured: false, max_active_managers: null }

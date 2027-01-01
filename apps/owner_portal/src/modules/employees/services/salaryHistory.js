@@ -10,7 +10,7 @@ const sources = { system: 'System default', tenant: 'Organization default', desi
 export function canViewSalaryHistory(session) {
   const user = session?.user
   return user?.accountType === 'tenant_owner' && !session.mustChangePassword &&
-    (user.permissions == null || (Array.isArray(user.permissions) && user.permissions.includes('employee:history')))
+    (Array.isArray(user.permissions) && user.permissions.includes('employee:history'))
 }
 
 export function historyRows(rows, id, tenant) {

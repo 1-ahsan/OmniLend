@@ -67,7 +67,7 @@ test('only confirmed single and bulk reads trigger badge refresh', async () => {
 })
 
 test('notification route and badge require an eligible owner', () => {
-  const user = { accountType: 'tenant_owner', tenantId: id }
+  const user = { accountType: 'tenant_owner', tenantId: id, permissions: ['notification:own'] }
   assert.ok(canReadNotifications({ user }))
   assert.ok(canReadNotifications({ user: { ...user, permissions: ['notification:own'] } }))
   assert.ok(!canReadNotifications({ user: { ...user, permissions: [] } }))

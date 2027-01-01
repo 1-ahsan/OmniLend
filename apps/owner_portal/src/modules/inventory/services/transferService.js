@@ -10,7 +10,7 @@ export function canViewTransfers(session, history = false) {
   const user = session?.user
   if (user?.accountType !== 'tenant_owner' || !user.tenantId || session.mustChangePassword) return false
   const permissions = user.permissions
-  return permissions == null || (Array.isArray(permissions) && permissions.includes('stock_transfer:view') &&
+  return (Array.isArray(permissions) && permissions.includes('stock_transfer:view') &&
     (!history || permissions.includes('stock_transfer:history')))
 }
 

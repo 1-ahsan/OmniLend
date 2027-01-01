@@ -1,3 +1,5 @@
+import { canOpenDirectory } from '../auth/ownerRoutes.js'
+import { ownerMetrics, canReadMetrics } from './metrics.js'
 import { apiRequest } from '../../services/apiClient.js'
 import { canViewInventory } from '../inventory/services/inventoryService.js'
 import { canViewTransfers } from '../inventory/services/transferService.js'
@@ -16,7 +18,7 @@ export function dashboardItems(session) {
   const user = session?.user
   if (user?.accountType !== 'tenant_owner' || !user.tenantId || session.mustChangePassword) return []
   const { permissions } = user
-  const has = code => permissions == null || (Array.isArray(permissions) && permissions.includes(code))
+  const has = code => (Array.isArray(permissions) && permissions.includes(code))
   const items = []
   function add(group, key, title, route, status, path) {
     items.push({ group, key, title, route, status, path,
@@ -35,8 +37,7 @@ export function dashboardItems(session) {
   }
   if (canViewInventory(session)) add('shortcut', 'inventory', 'Inventory', '/inventory')
   if (has('designation:view')) add('shortcut', 'designations', 'Designations', '/designations')
-  if (['salary-policy', 'manager-limit', 'attendance-policy', 'holiday', 'bonus-policy']
-    .some(resource => has(resource + ':view') || has(resource + ':manage'))) {
+  if (canOpenDirectory(session, '/organization-policies')) {
     add('shortcut', 'policies', 'Organization policies', '/organization-policies')
   }
   return items
@@ -56,6 +57,8 @@ export function readTotal(key, response) {
 // Each source owns its in-flight request. Refocusing starts a new generation after blur.
 export function createDashboard(session, publish, request = apiRequest) {
   const items = dashboardItems(session)
+  const sources = canReadMetrics(session)
+    ? [...items, { key: 'metrics', path: '/dashboard' }] : items
   const pending = new Map()
   function load({ key, path }) {
     if (!path) {
@@ -63,12 +66,17 @@ export function createDashboard(session, publish, request = apiRequest) {
       return Promise.resolve()
     }
     if (pending.has(path)) return pending.get(path).promise
-    const targets = items.filter(item => item.path === path)
+    const targets = sources.filter(item => item.path === path)
     const controller = new AbortController()
     const { signal } = controller
     const promise = Promise.resolve().then(async () => {
       if (signal.aborted) return
       try {
+        if (path === '/dashboard') {
+          const data = await request(path, { signal, cache: 'no-store', flat: true })
+          if (!signal.aborted) publish(key, { metrics: ownerMetrics(session, data), session })
+          return
+        }
         const response = await request(path, { signal, cache: 'no-store', dataEnvelope: true })
         if (!signal.aborted) {
           for (const target of targets) publish(target.key, { count: readTotal(target.key, response) })
@@ -92,8 +100,9 @@ export function createDashboard(session, publish, request = apiRequest) {
   }
   return {
     items,
+    hasMetrics: canReadMetrics(session),
     refresh(key) {
-      return Promise.all(items.filter(item => item.group !== 'shortcut' && (!key || item.key === key)).map(load))
+      return Promise.all(sources.filter(item => item.group !== 'shortcut' && (!key || item.key === key)).map(load))
     },
     cancel() {
       for (const entry of pending.values()) entry.controller.abort()
