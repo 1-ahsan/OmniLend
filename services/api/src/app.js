@@ -46,7 +46,7 @@ app.get("/health", (req, res) => {
 });
 
 app.use(cors({
-    origin: [
+    origin: process.env.DEMO_CORS_ORIGINS?.split(",") ?? [
         "http://localhost:4271",
         "http://127.0.0.1:4271",
         "http://localhost:4272",

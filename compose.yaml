@@ -1,0 +1,99 @@
+name: omnilend_demo
+x-api: &api
+  build:
+    context: .
+    dockerfile: demo/Dockerfile
+    target: backend
+    args: { SOURCE: services/api }
+  environment: &env
+    DATABASE_URL: postgresql://demo:local_demo_only@db:5432/omnilend_demo
+    PORT: "4270"
+    NODE_ENV: production
+    DEMO_CORS_ORIGINS: http://localhost:${ADMIN_PORT:-4271},http://localhost:${IMS_PORT:-4272},http://127.0.0.1:${ADMIN_PORT:-4271},http://127.0.0.1:${IMS_PORT:-4272}
+  volumes: ["keys:/keys:ro"]
+x-web: &web
+  depends_on:
+    api: {condition: service_healthy}
+  command: ["./node_modules/.bin/vite","--host","0.0.0.0","--port","5173","--strictPort"]
+  healthcheck:
+    test: ["CMD","node","-e","fetch('http://127.0.0.1:5173').then(r=>process.exit(+!r.ok))"]
+    interval: 5s
+    retries: 20
+x-build: &build
+  context: .
+  dockerfile: demo/Dockerfile
+  target: frontend
+services:
+  db:
+    image: postgres:17
+    # Migration 043–045 use Karachi local time for timestamp-without-zone ledger rows.
+    command: ["postgres", "-c", "timezone=Asia/Karachi"]
+    environment:
+      POSTGRES_DB: omnilend_demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: local_demo_only
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U demo -d omnilend_demo"]
+      interval: 3s
+      retries: 30
+  migrate:
+    <<: *api
+    volumes: ["keys:/keys"]
+    command: ["node","demo/launch.mjs","initialize"]
+    depends_on:
+      db: {condition: service_healthy}
+  seed:
+    <<: *api
+    environment:
+      <<: *env
+      DEMO_SEED: fictional-only
+    command: ["node","demo/launch.mjs","seed"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+  api:
+    <<: *api
+    depends_on:
+      seed: {condition: service_completed_successfully}
+    ports: ["${API_BIND:-127.0.0.1}:${API_PORT:-4270}:4270"]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:4270/health').then(r=>process.exit(+!r.ok))"]
+      interval: 4s
+      retries: 20
+  admin:
+    <<: *web
+    build:
+      <<: *build
+      args: { SOURCE: apps/admin-panel/apps/web }
+    environment:
+      VITE_API_BASE_URL: ${WEB_API_ORIGIN:-http://localhost:${API_PORT:-4270}}
+    ports: ["127.0.0.1:${ADMIN_PORT:-4271}:5173"]
+  ims:
+    <<: *web
+    build:
+      <<: *build
+      args: { SOURCE: apps/ims_web }
+    environment:
+      VITE_API_BASE_URL: ${WEB_API_ORIGIN:-http://localhost:${API_PORT:-4270}}/api
+      VITE_AUTH_LOGIN_ENDPOINT: /auth/login
+      VITE_APP_NAME: OmniLend
+    ports: ["127.0.0.1:${IMS_PORT:-4272}:5173"]
+  owner:
+    <<: *web
+    build:
+      <<: *build
+      args: { SOURCE: apps/owner_portal }
+    command: ["./node_modules/.bin/expo","start","--offline","--port","${METRO_PORT:-8081}","--max-workers","2"]
+    environment:
+      CI: "1"
+      EXPO_NO_TELEMETRY: "1"
+      REACT_NATIVE_PACKAGER_HOSTNAME: ${LAN_HOST:-localhost}
+      EXPO_PUBLIC_API_URL: ${MOBILE_API_URL:-http://${LAN_HOST:-localhost}:${API_PORT:-4270}/api}
+    ports: ["${METRO_BIND:-127.0.0.1}:${METRO_PORT:-8081}:${METRO_PORT:-8081}"]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:${METRO_PORT:-8081}/status').then(r=>r.text()).then(t=>process.exit(+!t.includes('running')))"]
+      interval: 6s
+      retries: 30
+volumes:
+  pgdata:
+  keys:
