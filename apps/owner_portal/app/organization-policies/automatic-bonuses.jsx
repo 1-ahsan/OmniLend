@@ -1,3 +1,5 @@
+import { router } from 'expo-router'
+import { canOpenDirectory } from '../../src/modules/auth/ownerRoutes'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
 import DatePicker from '../../src/components/DatePicker'
@@ -102,6 +104,8 @@ export default function AutomaticBonuses() {
   return <ScrollView className="bg-slate-50" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
     refreshControl={!editor ? <RefreshControl refreshing={rules.refreshing} onRefresh={() => { rules.reload(); calendar.reload() }} /> : undefined}>
     <View className="gap-3 p-5 pb-12">
+      {!editor && canOpenDirectory(session, '/compensation') &&
+        <Choice label="Monthly salary preview and settlement" onPress={() => router.push('/compensation')} />}
       <Text className="text-slate-600">These rules apply across the organization. Reversals offset earlier awards.</Text>
       {editor && manage ? <RuleEditor prior={editor.prior} bonusType={bonusType} today={today} close={close} /> : <>
         <View className="flex-row gap-2">

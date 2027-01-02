@@ -98,7 +98,7 @@ test('optional purchase lookups cannot mask primary denial or expiry', async t =
     let primary = 200;
     let related = 503;
     t.mock.method(globalThis, 'fetch', async url => {
-        if (url === '/auth/me') return Response.json({ success: true, data: { email: 'manager@example.test', permissions: grants } });
+        if (url === '/auth/me') return Response.json({ success: true, data: { branch: { id: 'a' }, email: 'manager@example.test', permissions: grants } });
         if (url === '/purchases/' + id) return Response.json({ data: {
             id, branchId: 'a', vendorId: id, items: [{ productId: id, quantity: 1 }],
         } }, { status: primary });

@@ -109,8 +109,14 @@ export function refreshPermissions() {
     const snapshot = sessionSnapshot();
     const promise = apiRequest('/auth/me').then(response => {
         checkRequest(snapshot, true);
-        if (response.success !== true || !response.data?.email || !Array.isArray(response.data.permissions)) {
+        if (response.success !== true || !Array.isArray(response.data?.permissions)) {
             throw new Error('Invalid profile response.');
+        }
+        const { branch } = response.data;
+        if (branch === undefined || (branch !== null && !branch?.id)) throw new Error('Invalid branch response.');
+        if ((branch?.id ?? null) !== session.user.branchId) {
+            invalidateSession(snapshot);
+            throw new Error('Branch assignment changed. Sign in again.');
         }
         setPermissions(snapshot, response.data.permissions);
         return response.data;

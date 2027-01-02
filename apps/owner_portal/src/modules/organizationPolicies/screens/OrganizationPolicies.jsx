@@ -21,7 +21,7 @@ const policies = [
   ['Manager Capacity Policies', Users, '/organization-policies/manager-limits', canManageCapacity, '/organization-policies/manager-limits?create=1'],
   ['Attendance Policies', Clock, '/organization-policies/attendance', canManageAttendance, '/organization-policies/attendance/configure'],
   ['Holidays', CalendarDays, '/organization-policies/holidays', canManageHolidays, '/organization-policies/add-holiday'],
-  ['Automatic Bonuses', Award, '/organization-policies/automatic-bonuses', () => false],
+  ['Automatic Bonuses', Award, '/organization-policies/automatic-bonuses', canManageBonus, '/organization-policies/automatic-bonuses'],
   ['Bonus Policies', Award, '/organization-policies/bonus', canManageBonus, '/organization-policies/configure-bonus'],
 ]
 

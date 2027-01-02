@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { canOpen } from '../../auth/utils/portalAccess.js';
 import AppLayout from '../../../shared/layouts/AppLayout.jsx';
 import { RecordLink } from '../../../shared/components/RecordLink.jsx';
 import { useDirectoryState, useRestoreScroll } from '../../../shared/hooks/useDirectoryState.js';
@@ -52,6 +54,12 @@ function Directory({ relationship, title }) {
     const [lookup, setLookup] = useState(hasPermission('person:search') ? null : {});
     return <div className="space-y-5 text-sm">
         <h1 className="text-xl font-semibold text-gray-800">{title}</h1>
+        {relationship && canOpen('sale-drafts/new') && <div className="space-y-2">
+            <Link className="inline-block rounded bg-blue-700 px-4 py-2 font-medium text-white" to={homePath() + '/sale-drafts/new'}>
+                {relationship === 'customer' ? 'Add Customer' : 'Add Guarantor'}
+            </Link>
+            <p>Add the {relationship === 'customer' ? 'buyer' : 'guarantor'} in a sale draft. Registration completes when a manager approves the sale.</p>
+        </div>}
         <PersonSearch relationship={relationship} filters={filters} onSearch={change} lookup={!!lookup} onLookup={value => {
             if (value === null) setLookup(null);
             else if (value === undefined) setLookup({});

@@ -41,7 +41,7 @@ export async function getDraft(id) {
     if (!validReference(id)) throw new Error('Invalid draft ID.');
     const { data } = await apiRequest('/sale-drafts/' + id);
     if (data?.id !== id.toLowerCase() || !Array.isArray(data.guarantors)) throw new Error('Invalid draft.');
-    return { ...summary(data), buyer: participant(data.buyer), guarantors: data.guarantors.map(participant) };
+    return { ...summary(data), branchId: data.branchId, buyer: data.buyer == null ? null : participant(data.buyer), guarantors: data.guarantors.map(participant) };
 }
 
 export function discardDraft({ id, version }, key) {
@@ -64,7 +64,7 @@ export async function loadEditor(id) {
     const { data } = await apiRequest('/sale-drafts/' + id);
     requireAccess(canOpen('sale-drafts/:id/edit'));
     if (data?.id !== id.toLowerCase() || !Array.isArray(data.guarantors)) throw new Error('Invalid draft.');
-    return { ...summary(data), buyer: editable(data.buyer), guarantors: data.guarantors.map(editable) };
+    return { ...summary(data), buyer: data.buyer == null ? null : editable(data.buyer), guarantors: data.guarantors.map(editable) };
 }
 
 export async function saveDraft(id, body, retry, active) {

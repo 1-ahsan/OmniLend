@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ActivityIndicator, ScrollView, Text, TextInput, View } from 'react-native'
-import { usePreventRemove } from 'expo-router'
+import { canOpenDirectory } from '../src/modules/auth/ownerRoutes'
+import { router, usePreventRemove } from 'expo-router'
 import LoadFeedback from '../src/components/LoadFeedback'
 import { snapshot, subscribe } from '../src/modules/auth/session'
 import { Choice } from '../src/modules/organizationPolicies/components/PolicyChoices'
@@ -124,6 +125,8 @@ export default function Compensation() {
   const employee = selected?.session === session ? selected?.employee : null
   return <ScrollView className="bg-slate-50" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
     <View className="gap-3 p-5 pb-12">
+      {!employee && canOpenDirectory(session, '/organization-policies/automatic-bonuses') &&
+        <Choice label="Sales and recovery bonus rules" onPress={() => router.push('/organization-policies/automatic-bonuses')} />}
       {employee ? <MonthlySalary employee={employee} session={session} reset={() => setSelected(null)} /> :
         <EmployeePicker directory={session?.user.permissions.includes('employee:view')}
           choose={person => setSelected({ session, employee: person })} />}
